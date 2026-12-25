@@ -16,7 +16,6 @@ export interface RoomHooks {
 }
 
 const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
-const price = (n: number): string => (n === 0 ? 'Yours' : short(n));
 
 /** The right-hand column. Every item of the menu opens another room there. */
 export class Rooms {
@@ -56,6 +55,11 @@ export class Rooms {
     this.hooks.opened(name);
   }
 
+  /** The heading of the open room, for people who hear the page. */
+  get title(): string {
+    return this.rooms.get(this.current)?.querySelector('.headline')?.getAttribute('aria-label') ?? '';
+  }
+
   /** Brings every number and mark on the page in line with what is saved. */
   refresh(): void {
     const { save, character } = this;
@@ -76,8 +80,9 @@ export class Rooms {
       const owned = save.owned.includes(id);
       mark(b, worn);
       b.classList.toggle('is-owned', owned);
-      const label = b.querySelector('small');
-      if (label) label.textContent = worn ? 'On' : owned ? 'Yours' : price(Number(b.dataset.price));
+      const cost = Number(b.dataset.price);
+      find('small', b).textContent = worn ? 'On' : owned ? 'Yours' : short(cost);
+      b.setAttribute('aria-label', `${b.dataset.name}, ${owned ? 'yours' : `${cost.toLocaleString('en')} fans`}`);
     });
   }
 
@@ -112,10 +117,10 @@ export class Rooms {
 
   private fillShop(): void {
     find('#knits').append(...KNITS.map((k) => {
-      const button = make('button', { type: 'button', 'data-id': k.id, 'data-price': String(k.price), 'aria-label': `${k.name} sweater` });
+      const button = make('button', { type: 'button', 'data-id': k.id, 'data-price': String(k.price), 'data-name': `${k.name} sweater` });
       const dot = document.createElement('i');
       dot.style.background = `linear-gradient(120deg, ${css(k.wool.lit)} 30%, ${css(k.wool.deep)} 110%)`;
-      button.append(dot, text('small', price(k.price)));
+      button.append(dot, text('small', ''));
       button.addEventListener('click', () => {
         if (!this.buy(k.id, k.price, button)) return;
         this.save.knit = k.id;
@@ -124,10 +129,10 @@ export class Rooms {
       return wrap(button);
     }));
     find('#extras').append(...EXTRAS.map((x, i) => {
-      const button = make('button', { type: 'button', 'data-id': x.id, 'data-price': String(x.price) });
+      const button = make('button', { type: 'button', 'data-id': x.id, 'data-price': String(x.price), 'data-name': x.name });
       const picture = document.createElement('i');
       thumb(picture, TOYS.length + i);
-      button.append(picture, text('b', x.name), text('small', price(x.price)));
+      button.append(picture, text('b', x.name), text('small', ''));
       button.addEventListener('click', () => {
         const { save } = this;
         if (!this.buy(x.id, x.price, button)) return;

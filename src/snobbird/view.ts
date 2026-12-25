@@ -1,4 +1,5 @@
 import { find } from '../shared/dom.ts';
+import { Sharpness } from '../shared/sharpness.ts';
 import type { Bird } from './bird/Bird.ts';
 import { fetchParts } from './bird/parts.ts';
 import type { Performer } from './performer.ts';
@@ -21,8 +22,7 @@ export class View {
   private readonly goal = { x: 0, y: 0, unit: 1 };
   private settled = false;
   private visible = true;
-  private ratio = Math.min(2, Math.max(devicePixelRatio, 1.25));
-  private slow = 0;
+  private readonly sharp = new Sharpness(Math.min(2, Math.max(devicePixelRatio, 1.25)), 1);
 
   constructor(touch: boolean) {
     this.light = touch || (navigator.hardwareConcurrency ?? 8) <= 4;
@@ -106,7 +106,7 @@ export class View {
     if (!this.bird || !this.visible) return;
     this.bird.setPose(performer.update(Math.min(ms / 1000, 0.1)));
     this.bird.render();
-    this.watch(ms);
+    if (!document.hidden && this.sharp.feed(ms)) this.layout();
   }
 
   private layout(): void {
@@ -115,17 +115,7 @@ export class View {
     if (width < 2 || height < 2) return;
     this.bird?.layout(
       { width, height, scale: unit, x: x - left, y: y - top },
-      Math.min(this.ratio, Math.sqrt(MOST_PIXELS / (width * height))),
+      Math.min(this.sharp.ratio, Math.sqrt(MOST_PIXELS / (width * height))),
     );
-  }
-
-  /** Lowers the pixel ratio when most frames take too long. */
-  private watch(ms: number): void {
-    if (document.hidden || ms > 200) return;
-    this.slow = this.slow * 0.96 + (ms > 24 ? 0.04 : 0);
-    if (this.slow < 0.55 || this.ratio <= 1) return;
-    this.ratio = Math.max(1, this.ratio * 0.82);
-    this.slow = 0;
-    this.layout();
   }
 }

@@ -14,6 +14,8 @@
 /* --u is one pixel of the 1920 x 1080 drawing the page is measured from */
 :root {
   --u: min(calc(100vw / 1920), calc(100vh / 1080));
+  --vh: 1vh;
+  --dvh: 1vh;
   --cream: #fbf9ef;
   --wine: #4a0f24;
   --coral: #f4845a;
@@ -27,6 +29,8 @@
 @supports (height: 100svh) {
   :root {
     --u: min(calc(100vw / 1920), calc(100svh / 1080));
+    --vh: 1svh;
+    --dvh: 1dvh;
   }
 }
 
@@ -99,8 +103,7 @@ a {
 
 .stage {
   position: relative;
-  height: 100vh;
-  height: 100svh;
+  height: calc(var(--vh) * 100);
   overflow: hidden;
   isolation: isolate;
   -webkit-user-select: none;
@@ -163,12 +166,13 @@ a {
   height: 100%;
 }
 
-/* --unit and --eye place the still where the 3D bird will stand */
+/* --unit and --eye place the still where the 3D bird will stand; the same sums are in view.ts */
 .bird-still {
   --unit: calc(var(--u) * 267);
+  --eye: min(36.1%, calc(var(--unit) * 1.75));
   position: absolute;
   left: calc(50% - var(--bird-unit, var(--unit)) * 2.3221);
-  top: calc(var(--bird-eye, 36.1%) - var(--bird-unit, var(--unit)) * 1.4607);
+  top: calc(var(--bird-eye, var(--eye)) - var(--bird-unit, var(--unit)) * 1.4607);
   width: calc(var(--bird-unit, var(--unit)) * 4.6442);
   max-width: none;
   height: auto;
@@ -304,6 +308,7 @@ a {
   font-size: max(13px, calc(var(--u) * 18));
   transition: width 0.4s var(--settle), opacity 0.25s, padding 0.4s var(--settle);
   appearance: none;
+  visibility: hidden;
 }
 
 .search input::placeholder {
@@ -322,6 +327,7 @@ a {
   width: max(120px, calc(var(--u) * 210));
   padding-left: calc(var(--u) * 22);
   opacity: 1;
+  visibility: visible;
 }
 
 .more {
@@ -884,6 +890,11 @@ a {
   width: 100%;
 }
 
+/* a tap on the logo would load the page anew in the middle of a game */
+.is-playing .brand {
+  pointer-events: none;
+}
+
 .is-playing.is-shaken .bird {
   animation: shake 0.36s linear;
 }
@@ -1085,7 +1096,7 @@ a {
   top: calc(100% - var(--u) * 168);
   width: calc(var(--u) * 276);
   height: calc(var(--u) * 276);
-  translate: -50% -50%;
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
@@ -1114,7 +1125,7 @@ a {
 }
 
 @keyframes orbit {
-  to { rotate: -1turn; }
+  to { transform: rotate(-1turn); }
 }
 
 /* speech bubble */
@@ -1305,7 +1316,7 @@ a {
 
   .stage {
     height: auto;
-    min-height: 100svh;
+    min-height: calc(var(--vh) * 100);
     padding: 0 20px max(28px, env(safe-area-inset-bottom));
   }
 
@@ -1349,8 +1360,9 @@ a {
     grid-row: 2;
     grid-column: 1 / -1;
     gap: 6px;
-    margin: 0 -20px;
-    padding: 0 20px 8px;
+    /* the lower padding is there for the shadow of the current item */
+    margin: 0 -20px -14px;
+    padding: 0 20px 22px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -1402,7 +1414,9 @@ a {
     position: relative;
     left: 50%;
     width: 100vw;
-    height: clamp(270px, 48svh, 112vw);
+    /* leaves room for everything down to START on a short phone */
+    --box: clamp(196px, min(calc(var(--vh) * 48), calc(var(--vh) * 100 - 372px)), 112vw);
+    height: var(--box);
     margin: -16px 0 0 -50vw;
     -webkit-mask-image: linear-gradient(#000 72%, transparent 97%);
     mask-image: linear-gradient(#000 72%, transparent 97%);
@@ -1420,14 +1434,15 @@ a {
   .stats { order: 4; }
 
   .bird-still {
-    --unit: min(15.1svh, 30.2vw);
+    --unit: min(calc(var(--box) * 0.27), 31vw);
+    --eye: calc(var(--unit) * 1.36);
   }
 
   .room {
     position: relative;
     inset: auto;
     width: auto;
-    margin-top: -5.5svh;
+    margin-top: calc(var(--vh) * -5.5);
   }
 
   .tag {
@@ -1576,7 +1591,7 @@ a {
 
   .is-gaming .stage {
     display: block;
-    height: 100svh;
+    height: calc(var(--dvh) * 100);
     min-height: 0;
     padding: 0;
   }
@@ -1705,6 +1720,18 @@ a {
 
   .top {
     grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+
+  /* one row for logo, menu and tools, so that START stays in sight */
+  .nav {
+    grid-row: 1;
+    grid-column: 2;
+    margin: 0 0 -22px;
+    padding: 0 16px 22px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
   }
 
   .bird {
@@ -1714,7 +1741,7 @@ a {
     top: 0;
     left: auto;
     width: auto;
-    height: calc(100svh - 70px);
+    --box: calc(var(--vh) * 100 - 70px);
     margin: 0 0 0 -20px;
   }
 
@@ -1728,12 +1755,12 @@ a {
   }
 
   .headline {
-    font-size: clamp(34px, 7vw, 60px);
+    font-size: clamp(30px, min(7vw, calc(var(--vh) * 11.5)), 60px);
   }
 
   .side-eye {
     left: 9%;
-    top: calc(100svh - 80px);
+    top: calc(var(--vh) * 100 - 80px);
   }
 
   .bubble {

@@ -32,6 +32,7 @@ npm run dev
 | `src/snobbird/game/` | Rules, feathers and sounds of the game; `play.ts` runs it on the page |
 | `src/snobbird/rooms.ts` | The rooms of the menu |
 | `src/snobbird/closet.ts` | Birds, sweaters, extras and their prices |
+| `src/shared/` | Pointer ring, picture quality for slow devices, small helpers |
 | `src/veldrah/` | Second page; the later chapters are in `chapters.ts` |
 | `src/veldrah/scene/` | Sky, water and tree |
 | `scripts/sculpt.ts` | Rebuilds `public/bird.bin` after a change to the bird's shape: `npm run sculpt` |

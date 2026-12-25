@@ -78,6 +78,11 @@ export class Temper {
     this.hideTimer = window.setTimeout(() => this.hush(), hold);
   }
 
+  /** Says something only to people who hear the page. */
+  announce(words: string): void {
+    this.says.textContent = words;
+  }
+
   hush(): void {
     clearTimeout(this.hideTimer);
     this.bubble.classList.remove('is-said');

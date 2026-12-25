@@ -72,8 +72,8 @@ vec4 sky(vec2 p) {
   float day = smoothstep(1.15, 1.95, uHour);
   float stars = smoothstep(0.16, 0.5, h) * (1.0 - day);
 
-  // drifting clusters of the galaxy
-  float drift = uHour * 610.0 + uTime * 1.6;
+  // drifting clusters of the galaxy; they swing back, or a page left open would lose them
+  float drift = uHour * 610.0 + 300.0 * sin(uTime / 187.5);
   vec2 g = (p - vec2(255.0 + drift, 120.0)) / 1080.0;
   g = mat2(0.8, 0.6, -0.6, 0.8) * g;
   float veil = fbm(g * vec2(4.4, 9.0) + 2.0);

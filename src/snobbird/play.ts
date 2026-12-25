@@ -69,6 +69,7 @@ export class Play {
     find('#leave').addEventListener('click', () => this.end(null));
     addEventListener('keydown', (e) => {
       if (!this.on) return;
+      this.carryOn();
       if (e.key === 'Escape') this.end(null);
       if (!(e.code in KEYS) || e.metaKey || e.ctrlKey) return;
       e.preventDefault();
@@ -82,10 +83,13 @@ export class Play {
       });
     }
     document.addEventListener('visibilitychange', () => {
-      this.paused = document.hidden;
       if (document.hidden) this.sounds.sleep();
-      else if (this.on) this.sounds.wake();
+      if (!this.on) return;
+      this.paused = true;
+      this.tell('Paused', true);
     });
+    // whoever leaves in the middle of a game keeps what it has earned so far
+    addEventListener('pagehide', () => this.end(null));
   }
 
   /** Fetches and builds the game while the visitor is still looking around. */
@@ -169,7 +173,17 @@ export class Play {
   /** Where the visitor points, in page pixels. */
   point(x: number, y: number): void {
     this.aim = { x, y };
-    if (this.on) this.cursor.follow(x, y);
+    if (!this.on) return;
+    this.carryOn();
+    this.cursor.follow(x, y);
+  }
+
+  /** After a break the game waits for the first sign of the player. */
+  private carryOn(): void {
+    if (!this.paused || document.hidden) return;
+    this.paused = false;
+    this.hint.classList.remove('is-told');
+    this.sounds.wake();
   }
 
   /** The most pressing thing on its way, in page pixels, for the arrow. */
@@ -254,12 +268,12 @@ export class Play {
     return { x: head.x + x * head.unit, y: head.y - y * head.unit };
   }
 
-  private tell(words: string): void {
+  private tell(words: string, stay = false): void {
     const { hint } = this;
     hint.textContent = words;
     hint.classList.add('is-told');
     clearTimeout(this.telling);
-    this.telling = window.setTimeout(() => hint.classList.remove('is-told'), HINT);
+    if (!stay) this.telling = window.setTimeout(() => hint.classList.remove('is-told'), HINT);
   }
 
   /** Points that rise from the place where something was judged. */

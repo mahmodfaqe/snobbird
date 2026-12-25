@@ -52,6 +52,15 @@ export function keep(save: Save): void {
   }
 }
 
+/** Keeps up with a second window of the same browser, so that neither undoes what the other did. */
+export function follow(save: Save, changed: () => void): void {
+  addEventListener('storage', (e) => {
+    if (e.key !== KEY) return;
+    Object.assign(save, load());
+    changed();
+  });
+}
+
 /** 950, 12.4k, 1.2m */
 export function short(n: number): string {
   if (n < 1000) return String(n);

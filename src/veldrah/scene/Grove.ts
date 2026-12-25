@@ -98,6 +98,7 @@ export class Grove {
         uniform float uTime;
         uniform float uPan;
         uniform float uGrown;
+        uniform vec2 uPixel;
         uniform float uGust;
 
         float hourly(float night, float sunset, float day) {
@@ -151,25 +152,9 @@ export class Grove {
           vec2 p = framePoint();
           vec3 c;
           float near = uPan * 4.0;
-          if (p.y < ${HORIZON.toFixed(1)}) {
-            vec4 s = skyAt(p);
-            c = s.rgb;
-            vec2 q = p + vec2(uPan * 10.0 - uHour * 420.0 - uTime * 1.5, uHour * 26.0);
-            float a = 0.24;
-            q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q;
-            float star = starLayer(q, 15.0, 0.34, 0.35) * 0.6
-              + starLayer(q + 40.0, 31.0, 0.42, 0.9) * 0.9
-              + starLayer(q + 90.0, 88.0, 0.4, 1.7);
-            c += vec3(1.0, 0.93, 0.88) * star * s.a;
-
-            // the ring that hangs over the crown
-            vec2 ring = p - vec2(mix(1752.0, 1300.0, smoothstep(0.0, 1.0, uHour)), mix(154.0, 236.0, smoothstep(0.0, 1.0, uHour)));
-            float rd = abs(length(ring) - 70.0);
-            float turn = atan(ring.y, ring.x);
-            float glowRing = exp(-rd * 0.62) + exp(-rd * 0.085) * 0.22;
-            float beads = 0.62 + 0.38 * sin(turn * 2.0 + 0.8) + 1.5 * exp(-pow((turn - 1.75) * 9.0, 2.0)) + 1.2 * exp(-pow((turn + 0.15) * 12.0, 2.0));
-            c += vec3(1.0, 0.62, 0.28) * glowRing * beads * 0.82 * (1.0 - smoothstep(1.0, 1.35, uHour));
-          } else {
+          // starts a few pixels above the waterline, under the sky: at the edge of a branch the
+          // graphics card guesses how blurred the reflection is, and that guess is a dark line
+          if (p.y > ${HORIZON.toFixed(1)} - 3.0 / uPixel.x) {
             float depth = p.y - ${HORIZON.toFixed(1)};
             float slope = depth / 234.0;
             float wave = fbm(vec2(p.x * 0.0052, depth * 0.075 / (0.35 + slope) - uTime * 0.22)) - 0.5;
@@ -193,6 +178,25 @@ export class Grove {
             vec3 stone = vec3(0.028, 0.008, 0.01) + hourly(vec3(0.2, 0.055, 0.02), vec3(0.17, 0.06, 0.035), vec3(0.13, 0.08, 0.065)) * smoothstep(0.42, 0.72, grit);
             stone += hourly(vec3(0.75, 0.27, 0.08), vec3(0.62, 0.26, 0.13), vec3(0.5, 0.33, 0.25)) * crest * (0.1 + grit * 0.55);
             c = mix(c, stone, rock);
+          }
+          if (p.y < ${HORIZON.toFixed(1)}) {
+            vec4 s = skyAt(p);
+            c = s.rgb;
+            vec2 q = p + vec2(uPan * 10.0 - uHour * 420.0 - uTime * 1.5, uHour * 26.0);
+            float a = 0.24;
+            q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q;
+            float star = starLayer(q, 15.0, 0.34, 0.35) * 0.6
+              + starLayer(q + 40.0, 31.0, 0.42, 0.9) * 0.9
+              + starLayer(q + 90.0, 88.0, 0.4, 1.7);
+            c += vec3(1.0, 0.93, 0.88) * star * s.a;
+
+            // the ring that hangs over the crown
+            vec2 ring = p - vec2(mix(1752.0, 1300.0, smoothstep(0.0, 1.0, uHour)), mix(154.0, 236.0, smoothstep(0.0, 1.0, uHour)));
+            float rd = abs(length(ring) - 70.0);
+            float turn = atan(ring.y, ring.x);
+            float glowRing = exp(-rd * 0.62) + exp(-rd * 0.085) * 0.22;
+            float beads = 0.62 + 0.38 * sin(turn * 2.0 + 0.8) + 1.5 * exp(-pow((turn - 1.75) * 9.0, 2.0)) + 1.2 * exp(-pow((turn + 0.15) * 12.0, 2.0));
+            c += vec3(1.0, 0.62, 0.28) * glowRing * beads * 0.82 * (1.0 - smoothstep(1.0, 1.35, uHour));
           }
 
           // crown sways, trunk stands

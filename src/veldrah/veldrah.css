@@ -14,6 +14,8 @@
 /* --u is one pixel of the 1920 x 1080 drawing the page is measured from */
 :root {
   --u: min(calc(100vw / 1920), calc(100vh / 1080));
+  --vh: 1vh;
+  --lvh: 1vh;
   --ink: #fff3ea;
   --night: #0d0508;
   --display: "Italiana", "Didot", "Bodoni 72", serif;
@@ -24,6 +26,8 @@
 @supports (height: 100svh) {
   :root {
     --u: min(calc(100vw / 1920), calc(100svh / 1080));
+    --vh: 1svh;
+    --lvh: 1lvh;
   }
 }
 
@@ -80,8 +84,7 @@ a {
 
 .stage {
   position: relative;
-  height: 100vh;
-  height: 100svh;
+  height: calc(var(--vh) * 100);
   overflow: hidden;
   isolation: isolate;
   -webkit-user-select: none;
@@ -261,6 +264,7 @@ a {
   font-size: max(15px, calc(var(--u) * 22));
   appearance: none;
   transition: width 0.45s var(--settle), opacity 0.25s;
+  visibility: hidden;
 }
 
 .search input::placeholder {
@@ -278,6 +282,7 @@ a {
 .search.is-open input {
   width: max(110px, calc(var(--u) * 190));
   opacity: 1;
+  visibility: visible;
 }
 
 /* title */
@@ -631,7 +636,7 @@ button:disabled {
     align-content: start;
     gap: 0 14px;
     height: auto;
-    min-height: 100svh;
+    min-height: calc(var(--vh) * 100);
     padding: 0 20px max(28px, env(safe-area-inset-bottom));
     overflow: clip;
   }
@@ -639,7 +644,7 @@ button:disabled {
   #scene,
   .dusk {
     position: fixed;
-    height: 100lvh;
+    height: calc(var(--lvh) * 100);
   }
 
   .dusk {
@@ -710,7 +715,7 @@ button:disabled {
     position: static;
     grid-column: 1 / -1;
     width: 100%;
-    margin: 23svh 0 0;
+    margin: calc(var(--vh) * 23) 0 0;
   }
 
   .story {
@@ -719,7 +724,7 @@ button:disabled {
     grid-column: 1 / -1;
     width: auto;
     max-width: 560px;
-    margin-top: 21svh;
+    margin-top: calc(var(--vh) * 21);
   }
 
   /* travels with the words, so that they stay readable where they pass over the tree */
@@ -824,11 +829,11 @@ button:disabled {
 
 @media (max-height: 519px) and (min-aspect-ratio: 13/10) {
   .title {
-    margin-top: 12svh;
+    margin-top: calc(var(--vh) * 12);
   }
 
   .story {
-    margin-top: 30svh;
+    margin-top: calc(var(--vh) * 30);
   }
 
   .columns {

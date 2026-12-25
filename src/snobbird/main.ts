@@ -6,7 +6,7 @@ import { Performer, type Mood } from './performer.ts';
 import { Play } from './play.ts';
 import { Rooms, type RoomName } from './rooms.ts';
 import { Runway } from './runway.ts';
-import { load } from './save.ts';
+import { follow as followStorage, load } from './save.ts';
 import { Temper } from './temper.ts';
 import { View } from './view.ts';
 
@@ -54,6 +54,8 @@ function dress(): void {
   const knit = KNITS.find((k) => k.id === save.knit) ?? KNITS[0];
   view.bird?.dress(rooms.character.coat, knit.wool);
   view.bird?.wardrobe.wear(save.extras);
+  const extras = save.extras.length ? `, with ${save.extras.join(' and ')}` : '';
+  find('#canvas').setAttribute('aria-label', `${rooms.character.name}, a sulking ostrich in a turtleneck (${knit.name.toLowerCase()})${extras}. Eyes and head follow your pointer.`);
 }
 
 function walk(): void {
@@ -121,6 +123,7 @@ const nav = setUpNav((room) => {
   rooms.open(room as RoomName);
   history.replaceState(null, '', room === 'lobby' ? location.pathname : `#${room}`);
   if (room !== 'runway' && from !== room) react('pfft', 3, -1);
+  temper.announce(rooms.title);
   if (view.compact.matches) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
 });
 
@@ -157,6 +160,8 @@ function touchBird(x: number, y: number, pressed: boolean): void {
 const CONTROLS = 'a, button, input, .card, .room';
 
 function follow(e: PointerEvent, pressed: boolean): void {
+  // a second finger or the palm of a hand must not pull the gaze away
+  if (!e.isPrimary) return;
   stopScript();
   pointer = { x: e.clientX, y: e.clientY };
   play.point(e.clientX, e.clientY);
@@ -283,14 +288,17 @@ void Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))
   const wanted = location.hash.slice(1);
   if (nav.show(wanted)) rooms.open(wanted as RoomName);
 });
-view.wake(performer).then(async () => {
+view.wake(performer).then(() => {
   dress();
   // the address may have led straight to the runway, before there was anyone to walk
   if (rooms.current === 'runway') walk();
-  await play.prepare();
-  settle('ready');
-}).catch((error: unknown) => {
-  // the still picture stays in place where WebGL is missing
-  console.warn('3D bird unavailable', error);
+  return play.prepare();
+}).then(() => settle('ready'), (error: unknown) => {
+  // without WebGL the still picture stays in place, without the game the bird only says nope
+  console.warn(view.bird ? 'Game unavailable' : '3D bird unavailable', error);
   settle('never');
+});
+followStorage(save, () => {
+  rooms.refresh();
+  if (!runway.walking) dress();
 });

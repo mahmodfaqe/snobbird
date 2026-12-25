@@ -1,4 +1,5 @@
 import { all, find, wait } from '../shared/dom.ts';
+import { Sharpness } from '../shared/sharpness.ts';
 import { Grove } from './scene/Grove.ts';
 import { setUpStory } from './story.ts';
 
@@ -41,8 +42,7 @@ const sky = {
   },
 };
 
-let ratio = Math.min(light ? 1.5 : 2, devicePixelRatio);
-let slow = 0;
+const sharp = new Sharpness(Math.min(light ? 1.5 : 2, devicePixelRatio), 0.75);
 let grown = 0;
 let film = 0;
 let grove: Grove | null = null;
@@ -53,7 +53,7 @@ async function open(): Promise<void> {
   const scene = new Grove(canvas);
   const fit = (): void => {
     const { clientWidth: w, clientHeight: h } = canvas;
-    scene.layout(w, h, Math.min(ratio, Math.sqrt(MOST_PIXELS / Math.max(1, w * h))));
+    scene.layout(w, h, Math.min(sharp.ratio, Math.sqrt(MOST_PIXELS / Math.max(1, w * h))));
   };
   fit();
   addEventListener('resize', fit);
@@ -91,14 +91,7 @@ async function open(): Promise<void> {
     sky.update(now);
     grown = calm ? 1 : Math.min(1, grown + dt / 3.4);
     if (shown && whole) scene.render(calm ? 20 : 20 + (now - born) / 1000, dt, sky.hour, grown);
-    if (!document.hidden && ms < 200) {
-      slow = slow * 0.96 + (ms > 26 ? 0.04 : 0);
-      if (slow > 0.55 && ratio > 0.75) {
-        ratio = Math.max(0.75, ratio * 0.8);
-        slow = 0;
-        fit();
-      }
-    }
+    if (!document.hidden && sharp.feed(ms)) fit();
     if (!calm || now - born < 400) requestAnimationFrame(frame);
   };
   const still = (now: number): void => { if (calm) frame(now); };
