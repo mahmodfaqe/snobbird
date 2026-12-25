@@ -349,19 +349,27 @@ a {
   font: 400 max(15px, calc(var(--u) * 22)) / 1.2 var(--display);
 }
 
-.designs a {
+.tools .designs :is(a, button) {
   display: block;
+  width: 100%;
+  height: auto;
+  text-align: left;
   padding: max(9px, calc(var(--u) * 13)) max(12px, calc(var(--u) * 18));
   border-radius: calc(var(--u) * 18);
 }
 
-.designs a:hover {
+.designs :is(a, button):hover {
   background: rgb(74 15 36 / 0.09);
 }
 
 .designs a[aria-current] {
   color: #fff;
   background: var(--wine);
+}
+
+/* on a computer the offer to install waits in the menu, a phone gets a button of its own */
+.tools .get {
+  display: none;
 }
 
 /* headline */
@@ -529,7 +537,7 @@ a {
 
 .is-here .tag { animation: appear 0.35s linear both; }
 .is-here .line span { animation: letter 0.5s var(--spring) calc(var(--i) * 0.032s) both; }
-.is-here > :is(ul, p:not(.tag), dl, .actions) { animation: from-below-soft 0.5s var(--settle) 0.24s both; }
+.is-here > :is(ul, p:not(.tag), dl, .actions, .verdict) { animation: from-below-soft 0.5s var(--settle) 0.24s both; }
 .is-here > :nth-child(4) { animation-delay: 0.36s; }
 
 .room button {
@@ -628,12 +636,12 @@ a {
   margin: calc(var(--u) * 50) 0 0 calc(var(--u) * -3);
 }
 
-/* pictures of the obstacles and the extras, four in a row */
+/* pictures of the obstacles, the extras and the food, four in a row */
 .shame i,
 .extras i {
   display: block;
   aspect-ratio: 1;
-  background: url("thumbs.webp") calc(var(--x) * 33.3333%) calc(var(--y) * 50%) / 400% 300%;
+  background: url("thumbs.webp") calc(var(--x) * 33.3333%) calc(var(--y) * 33.3333%) / 400% 400%;
 }
 
 .shame {
@@ -674,6 +682,52 @@ a {
   color: var(--wine);
   font: 400 max(22px, calc(var(--u) * 46)) / 1 var(--display);
   letter-spacing: 0;
+}
+
+.medals {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(24px, 1fr));
+  gap: calc(var(--u) * 9);
+  width: calc(var(--u) * 560);
+  margin: calc(var(--u) * 24) 0 0 calc(var(--u) * 9);
+}
+
+.medals button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(255 243 205 / 0.13);
+  color: rgb(255 248 224 / 0.5);
+  transition: background-color 0.25s, scale 0.3s var(--spring);
+}
+
+.medals button:hover {
+  background: rgb(255 243 205 / 0.28);
+}
+
+.medals .is-won,
+.medals .is-won:hover {
+  background: linear-gradient(150deg, #f9d678, var(--coral));
+  box-shadow: 0 calc(var(--u) * 4) calc(var(--u) * 12) rgb(74 40 10 / 0.28);
+  color: var(--wine);
+}
+
+.medals svg {
+  width: 60%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.medal {
+  min-height: 1.4em;
+  margin: calc(var(--u) * 12) 0 0 calc(var(--u) * 13);
+  font-size: max(12px, calc(var(--u) * 19));
+  font-weight: 700;
 }
 
 .knits {
@@ -736,6 +790,51 @@ a {
   font-size: max(13px, calc(var(--u) * 23));
   font-weight: 900;
   line-height: 1.25;
+}
+
+.menu {
+  margin-top: calc(var(--u) * 44);
+}
+
+.menu i {
+  width: max(56px, calc(var(--u) * 134));
+}
+
+.menu b {
+  text-transform: capitalize;
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 14);
+  margin: calc(var(--u) * 30) 0 0 calc(var(--u) * 9);
+}
+
+.verdict button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: max(34px, calc(var(--u) * 54));
+  height: max(34px, calc(var(--u) * 54));
+  border-radius: 50%;
+  background: rgb(255 243 205 / 0.15);
+  transition: background-color 0.25s;
+}
+
+.verdict button:hover {
+  background: rgb(255 243 205 / 0.28);
+}
+
+.verdict svg {
+  width: max(18px, calc(var(--u) * 28));
+}
+
+.verdict p {
+  min-height: 1.3em;
+  font-size: max(14px, calc(var(--u) * 27));
+  font-weight: 800;
+  line-height: 1.3;
 }
 
 .is-refused {
@@ -861,8 +960,8 @@ a {
   width: 52%;
 }
 
-#sound[aria-pressed="true"] .mute,
-#sound[aria-pressed="false"] .waves {
+[data-sound][aria-pressed="true"] .off,
+[data-sound][aria-pressed="false"] .waves {
   display: none;
 }
 
@@ -914,6 +1013,322 @@ a {
   touch-action: none;
 }
 
+/* the portrait */
+
+.snap {
+  position: absolute;
+  right: calc(var(--u) * 24);
+  bottom: calc(var(--u) * 24);
+  display: grid;
+  place-items: center;
+  width: max(30px, calc(var(--u) * 48));
+  height: max(30px, calc(var(--u) * 48));
+  border-radius: 50%;
+  background: rgb(255 243 205 / 0.16);
+  transition: background-color 0.25s, scale 0.3s var(--spring);
+}
+
+.snap:hover {
+  background: rgb(255 243 205 / 0.32);
+}
+
+.snap:active {
+  scale: 0.92;
+}
+
+.snap svg {
+  width: 58%;
+  aspect-ratio: 1;
+}
+
+.snap-big {
+  display: grid;
+  place-items: center;
+  width: max(46px, calc(var(--u) * 101));
+  padding: 0;
+}
+
+.snap-big svg {
+  width: 42%;
+  aspect-ratio: 1;
+}
+
+.is-playing .snap {
+  display: none;
+}
+
+dialog:not([open]) {
+  display: none;
+}
+
+.frame {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+  max-width: none;
+  max-height: none;
+  padding: 14px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--cream);
+  color: var(--wine);
+}
+
+.frame:focus-visible {
+  outline: none;
+}
+
+.frame[open] {
+  animation: framed 0.45s var(--spring);
+}
+
+.frame::backdrop {
+  background: rgb(46 20 14 / 0.66);
+}
+
+.frame img {
+  display: block;
+  width: min(84vw, 460px, calc((var(--vh) * 100 - 130px) * 0.8));
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: 18px;
+}
+
+.frame-tools {
+  display: flex;
+  gap: 9px;
+  margin-top: 13px;
+}
+
+.frame-tools > * {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  height: 52px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px var(--wine);
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.frame-tools > a {
+  background: var(--wine);
+  color: var(--cream);
+}
+
+.frame-tools > :last-child {
+  flex: 0 0 52px;
+}
+
+.frame-tools svg {
+  width: 24px;
+}
+
+/* the drawn pointer stays under a dialog, so the real one comes back */
+.has-cursor .frame,
+.has-cursor .frame * {
+  cursor: auto !important;
+}
+
+.has-cursor .frame :is(a, button) {
+  cursor: pointer !important;
+}
+
+/* how to install it with Safari */
+
+.how {
+  width: min(88vw, 420px);
+  padding: 26px 24px 20px;
+}
+
+.how h2 {
+  font: 400 27px / 1.12 var(--display);
+}
+
+.how ol {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.how li {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 14px;
+  align-items: center;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.how li svg {
+  width: 34px;
+}
+
+.how .frame-tools button {
+  flex: 1;
+  background: var(--wine);
+  color: var(--cream);
+}
+
+/* the account */
+
+.account {
+  width: min(92vw, 430px);
+  max-height: calc(var(--dvh) * 100 - 20px);
+  padding: 26px 24px 16px;
+  overflow: auto;
+}
+
+.account h2 {
+  font: 400 29px / 1.12 var(--display);
+  outline: none;
+}
+
+.account-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 16px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(74 15 36 / 0.09);
+}
+
+.account-tabs button {
+  height: 42px;
+  border-radius: 999px;
+  font-size: 15.5px;
+  font-weight: 800;
+}
+
+.account-tabs button[aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 2px 9px rgb(74 15 36 / 0.16);
+}
+
+.account-lead {
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.account form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.account label {
+  display: grid;
+  gap: 5px;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+
+.account input {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px rgb(74 15 36 / 0.34);
+  color: inherit;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.account input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2.5px var(--wine);
+}
+
+.account-secret {
+  position: relative;
+  display: block;
+}
+
+.account-secret input {
+  padding-right: 54px;
+}
+
+.account-secret button {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+
+.account-secret svg {
+  width: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  opacity: 0.6;
+}
+
+.account-secret [aria-pressed="true"] svg {
+  opacity: 1;
+}
+
+.account-note {
+  min-height: 1.35em;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.account .frame-tools {
+  margin-top: 0;
+}
+
+.account [type="submit"] {
+  background: var(--wine);
+  color: var(--cream);
+}
+
+.account [aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.account-more {
+  display: flex;
+  min-height: 44px;
+  margin-top: 8px;
+}
+
+.account-more span {
+  align-self: center;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.account-more button {
+  padding: 0 2px;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.claim {
+  margin: calc(var(--u) * 24) 0 0 calc(var(--u) * 9);
+  padding: max(8px, calc(var(--u) * 12)) 0;
+  font-size: max(13px, calc(var(--u) * 21));
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
 /* the show */
 
 .backdrop {
@@ -939,6 +1354,17 @@ a {
 
 .is-show .line-b {
   color: var(--coral);
+}
+
+/* the mirror */
+
+.is-vain .bird::before {
+  background: radial-gradient(48% 56% at 50% 46%, rgb(255 226 236 / 0.72), rgb(255 206 200 / 0.26) 56%, transparent);
+  opacity: 1;
+}
+
+.is-vain .backdrop {
+  filter: saturate(0.8) brightness(1.06);
 }
 
 .flash {
@@ -1249,6 +1675,7 @@ a {
 .play .nav button:nth-of-type(5) { animation-delay: 0.58s; }
 .play .nav button:nth-of-type(1) { animation-delay: 1s; }
 .play .nav button:nth-of-type(6) { animation-delay: 0.72s; }
+.play .nav button:nth-of-type(7) { animation-delay: 0.66s; }
 .play .nav-glide { animation: appear 0.35s linear 0.8s both; }
 
 .play .tools .search { animation: pop 0.5s var(--spring) 0.95s both; }
@@ -1291,6 +1718,7 @@ a {
 .play .stat:nth-of-type(3) > i > i { animation-delay: 2.2s; }
 .play .stat:nth-of-type(4) > i > i { animation-delay: 2.35s; }
 
+@keyframes framed { from { opacity: 0; transform: translateY(30px) rotate(-3deg) scale(0.9); } }
 @keyframes wait { to { translate: 9px 0; } }
 @keyframes refuse { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 @keyframes gain { from { opacity: 0; transform: translate(-50%, -30%) scale(0.5); } 18% { opacity: 1; transform: translate(-50%, -60%) scale(1.12); } 60% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -190%); } }
@@ -1402,13 +1830,24 @@ a {
     font-size: 16px;
   }
 
+  .tools .get:not([hidden]) {
+    display: grid;
+  }
+
+  /* on a phone the way to the account is in the menu */
+  .tools .me {
+    display: none;
+  }
+
+  .claim { margin: 14px 0 0 2px; padding: 11px 0; font-size: 16px; }
+
   .designs {
     border-radius: 20px;
     padding: 7px;
     font-size: 18px;
   }
 
-  .designs a {
+  .tools .designs :is(a, button) {
     border-radius: 14px;
   }
 
@@ -1547,6 +1986,8 @@ a {
   .shame li { padding: 6px 8px 7px; border-radius: 18px; }
   .shame b { font-size: 16px; }
   .best { margin: 14px 0 0 2px; font-size: 13px; }
+  .medals { grid-template-columns: repeat(5, 1fr); gap: 9px; width: auto; max-width: 360px; margin: 14px 0 0; }
+  .medal { margin: 9px 0 0 2px; font-size: 15px; }
   .best b { font-size: 30px; }
 
   .knits { justify-content: space-between; gap: 4px; max-width: 420px; }
@@ -1558,6 +1999,13 @@ a {
   .extras button { padding: 9px 6px 11px; border-radius: 20px; }
   .extras i { width: 72px; }
   .extras b { font-size: 16px; }
+  .menu { margin-top: 16px; }
+  .menu i { width: 84px; }
+  .verdict { gap: 11px; margin: 14px 0 0; }
+  .verdict p { scroll-margin-bottom: 92px; }
+  .verdict button { width: 42px; height: 42px; }
+  .verdict svg { width: 22px; }
+  .verdict p { font-size: 17px; }
 
   .result { gap: 26px; margin: 12px 0 0 2px; }
   .result dt { font-size: 10.5px; }
@@ -1660,6 +2108,9 @@ a {
   .small, .facts dt, .level { font-size: 11.5px; }
   .name { font-size: 19px; }
   .rank { top: 0; padding: 4px 10px; font-size: 10.5px; }
+  .player { position: relative; inset: auto; }
+  .snap { right: 16px; bottom: 16px; width: 42px; height: 42px; }
+  .snap-big { width: 60px; padding: 0; }
   .facts { margin-top: 16px; padding-top: 14px; }
   .facts dd { font-size: 20px; }
   .stats-head { margin-bottom: 14px; }

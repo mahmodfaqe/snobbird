@@ -2,14 +2,31 @@
 
 Two animated landing pages in TypeScript and Three.js.
 
-- [snobbird](https://mahmodfaqe.github.io/snobbird/): a sulking ostrich in 3D whose eyes and head follow the pointer. START NOW opens a short game, and every item of the menu has a room of its own.
-- [Veldrah](https://mahmodfaqe.github.io/snobbird/veldrah/): a tree in blossom over still water while the sky turns from night to day, with a story in four chapters.
+- [snobbird](https://mahmodfaqe.github.io/snobbird/): a sulking ostrich in 3D whose eyes and head follow the pointer. START NOW opens a short game, and every item of the menu has a room of its own. In the last one it eats: pasta, shawarma and pizza.
+- [Veldrah](https://mahmodfaqe.github.io/snobbird/veldrah/): a tree in blossom over still water while the sky turns from night to day, with a story in four chapters. The ashes ask for a name, and the fire takes it into the crown.
 
-The design follows a showreel by the design studio ARKKHE: the layout, the motion and the wording of the two opening views are theirs. The code, the 3D bird, the tree, the lettering and the pictures were made for this project, and so were the game, the rooms behind the menu and chapters two to four.
+The design follows a showreel by the design studio ARKKHE: the layout, the motion and the wording of the two opening views are theirs. The code, the 3D bird, the tree, the lettering and the pictures were made for this project, and so were the game, the rooms behind the menu, the food, the sounds and chapters two to four.
 
 ## The game
 
-Things keep coming at the bird. Hold the pointer, a finger or the arrow keys on one until it pops, and let the hearts through. Three hits end the game. The fans it earns buy sweaters and extras in the shop. Everything is kept in the browser's own storage; nothing is sent anywhere.
+Things keep coming at the bird. Hold the pointer, a finger or the arrow keys on one until it pops, but let the hearts and the food through. A look into the mirror slows time down. Three hits end the game. The fans it earns buy sweaters and extras in the shop, and there are ten medals to win.
+
+## As an app
+
+Both pages can be installed from the browser and then open without a connection. The build writes `sw.js` with the list of all files; pages come from the network while there is one, so a new version shows at once. On iPhones the install button explains the way through Safari.
+
+## Accounts
+
+Without an account everything stays in the browser's own storage and nothing is sent anywhere. With one, fans, sweaters, medals and dinners are the same on every device: Firebase Authentication knows who somebody is (e-mail and password), and Cloud Firestore keeps one document for each account. What two devices have done apart is added up, not overwritten.
+
+The page offers accounts once there is a Firebase project behind it:
+
+1. In the Firebase console, create a project and add a web app to it.
+2. Authentication: turn on the provider Email/Password.
+3. Firestore Database: create a database in production mode, and under Rules publish the content of `firestore.rules`.
+4. Put the project ID and the web API key into `src/account/config.ts`.
+
+Both values are meant to be public. A service account key must never get into this repository: it would open every document. The rules give each visitor nothing but the document with their own ID.
 
 ## Run it
 
@@ -31,14 +48,20 @@ npm run dev
 | `src/snobbird/performer.ts` | Turns pointer movement, pokes and scenes into poses |
 | `src/snobbird/game/` | Rules, feathers and sounds of the game; `play.ts` runs it on the page |
 | `src/snobbird/rooms.ts` | The rooms of the menu |
+| `src/snobbird/dinner.ts` | Serves a dish and lets the bird eat it; the food itself is in `bird/food.ts` |
 | `src/snobbird/closet.ts` | Birds, sweaters, extras and their prices |
+| `src/snobbird/medals.ts`, `portrait.ts` | What the medals ask for, and the poster to save or share |
 | `src/snobbird/route.ts` | Rooms and games as steps in the browser's history, so that Back works |
+| `src/account/` | Sign-in, storage, and the joining of two devices |
+| `firestore.rules` | Who may read and write what is stored for the accounts |
+| `src/app/` | Offline worker and install button |
 | `404.html` | Shown by GitHub Pages for addresses that do not exist; holds the name of the repository in `<base>` |
 | `src/shared/` | Pointer ring, picture quality for slow devices, small helpers |
 | `src/veldrah/` | Second page; the later chapters are in `chapters.ts` |
-| `src/veldrah/scene/` | Sky, water and tree |
-| `scripts/sculpt.ts` | Rebuilds `public/bird.bin` after a change to the bird's shape: `npm run sculpt` |
+| `src/veldrah/scene/` | Sky, water, tree and burning names |
+| `src/veldrah/ambience.ts` | Wind, water, embers and crickets |
+| `scripts/sculpt.ts` | Rebuilds `src/snobbird/bird/bird.bin` after a change to the bird's shape: `npm run sculpt` |
 | `scripts/lettering.ts` | Prints the paths of the VELDRAH title: `npm run lettering` |
-| `studio/` | Repaints the still pictures; open `/studio/` in the dev server |
+| `studio/` | Repaints the still pictures and the icons; open `/studio/` in the dev server |
 
 Fonts: Titan One, Nunito, Italiana and Cormorant Garamond, under the SIL Open Font License. The licences of the fonts and of Three.js are in `public/licenses.txt` and are published with the site.

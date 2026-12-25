@@ -60,6 +60,8 @@ export class Feathers {
     }), MANY);
     this.mesh.geometry.setAttribute('tone', new InstancedBufferAttribute(new Float32Array(MANY * 3).fill(1), 3));
     this.mesh.frustumCulled = false;
+    // until something bursts they would all lie in one place, in full size
+    this.mesh.visible = false;
     this.pool = Array.from({ length: MANY }, () => ({
       at: new Vector3(), speed: new Vector3(), spin: new Vector3(), turn: new Quaternion(), size: 1, life: 0,
     }));

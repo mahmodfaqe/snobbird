@@ -1,0 +1,19 @@
+rules_version = '2';
+
+// Paste this into the Firebase console: Firestore Database, Rules, Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One document for each account, named after it: what the bird has. It is open to nobody else.
+    // Whatever is not mentioned here stays closed to everybody.
+    match /saves/{visitor} {
+      function own() {
+        return request.auth != null && request.auth.uid == visitor;
+      }
+      allow get, delete: if own();
+      allow create, update: if own()
+        && request.resource.data.keys().hasOnly(['data'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 8000;
+    }
+  }
+}

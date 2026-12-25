@@ -1,5 +1,8 @@
+import { keepOffline } from '../app/install.ts';
 import { all, find, wait } from '../shared/dom.ts';
 import { Sharpness } from '../shared/sharpness.ts';
+import { Ambience } from './ambience.ts';
+import { setUpNaming } from './naming.ts';
 import { Grove } from './scene/Grove.ts';
 import { setUpStory } from './story.ts';
 
@@ -46,6 +49,7 @@ const sharp = new Sharpness(Math.min(light ? 1.5 : 2, devicePixelRatio), 0.75);
 let grown = 0;
 let film = 0;
 let grove: Grove | null = null;
+const ambience = new Ambience();
 /** Draws one frame where nothing moves by itself. */
 let redraw = (): void => {};
 
@@ -89,6 +93,7 @@ async function open(): Promise<void> {
     last = now;
     const dt = Math.min(0.1, ms / 1000);
     sky.update(now);
+    ambience.tune(sky.hour);
     grown = calm ? 1 : Math.min(1, grown + dt / 3.4);
     if (shown && whole) scene.render(calm ? 20 : 20 + (now - born) / 1000, dt, sky.hour, grown);
     if (!document.hidden && sharp.feed(ms)) fit();
@@ -117,7 +122,21 @@ function toHour(hour: number, button?: HTMLButtonElement): void {
 
 function setUpHours(): void {
   hours.forEach((button) => button.addEventListener('click', () => toHour(Number(button.dataset.hour), button)));
-  find('#ashes').addEventListener('click', () => grove?.blow());
+}
+
+/** Wind in the crown, to be seen and heard. */
+function blow(): void {
+  grove?.blow();
+  ambience.gust();
+}
+
+function setUpSound(): void {
+  const hear = find<HTMLButtonElement>('#hear');
+  hear.addEventListener('click', () => {
+    hear.setAttribute('aria-pressed', String(ambience.toggle()));
+    ambience.tune(sky.hour);
+  });
+  document.addEventListener('visibilitychange', () => ambience.rest(document.hidden));
 }
 
 function endFilm(): void {
@@ -198,14 +217,17 @@ async function tell(): Promise<void> {
 setUpHours();
 setUpFilm();
 setUpSearch();
+setUpSound();
+setUpNaming(calm, () => grove, blow);
 setUpStory(calm, (chapter, index) => {
   toHour(chapter.hour);
-  if (index === 3) grove?.blow();
+  if (index === 3) blow();
 });
 const scene = open().catch((error: unknown) => {
   // without WebGL a still picture stands in, and the story can still be read
   console.warn('Scene unavailable', error);
   stage.classList.add('is-plain');
-  for (const button of [...hours, find<HTMLButtonElement>('#ashes')]) button.disabled = true;
+  for (const button of hours) button.disabled = true;
 });
 void Promise.race([scene, wait(PATIENCE)]).then(tell);
+keepOffline('../');

@@ -1,0 +1,31 @@
+{
+  "id": "/snobbird/",
+  "name": "snobbird",
+  "short_name": "snobbird",
+  "description": "A long-necked diva who judges every obstacle in sight.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#b89d5d",
+  "theme_color": "#ab8e50",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-full.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "shot-phone-1.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Why so snobby?" },
+    { "src": "shot-phone-2.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Dinner is served" },
+    { "src": "shot-wide.webp", "sizes": "1440x810", "type": "image/webp", "form_factor": "wide", "label": "Stare at them until they pop" }
+  ],
+  "shortcuts": [
+    { "name": "Dinner", "url": "./#dinner" },
+    { "name": "The shop", "url": "./#shop" },
+    { "name": "Hall of shame", "url": "./#shame" },
+    { "name": "Veldrah", "url": "./veldrah/" }
+  ]
+}

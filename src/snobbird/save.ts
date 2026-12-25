@@ -1,22 +1,24 @@
 import type { Extra } from './bird/wardrobe.ts';
-import type { Toy } from './game/rules.ts';
+import type { Dish, Toy } from './game/rules.ts';
 
-/** What is kept between visits, on this device only. */
+/** What is kept between visits, on this device and in the account if there is one. */
 export interface Save {
   fans: number;
   best: number;
   judged: Partial<Record<Toy, number>>;
+  eaten: Partial<Record<Dish, number>>;
   owned: string[];
   bird: string;
   knit: string;
   extras: Extra[];
+  medals: string[];
   sound: boolean;
 }
 
 const KEY = 'snobbird';
 
-const fresh = (): Save => ({
-  fans: 12400, best: 0, judged: {}, owned: ['cherry'], bird: 'snobsworth', knit: 'cherry', extras: [], sound: true,
+export const fresh = (): Save => ({
+  fans: 12400, best: 0, judged: {}, eaten: {}, owned: ['cherry'], bird: 'snobsworth', knit: 'cherry', extras: [], medals: [], sound: true,
 });
 
 export function load(): Save {
@@ -30,7 +32,7 @@ export function load(): Save {
 }
 
 /** Takes over only what has the expected type, so that a damaged entry cannot stop the page. */
-function repair(kept: Partial<Save>): Save {
+export function repair(kept: Partial<Save>): Save {
   const save = fresh();
   for (const key of Object.keys(save) as (keyof Save)[]) {
     const value = kept[key];
@@ -44,12 +46,18 @@ function repair(kept: Partial<Save>): Save {
   return save;
 }
 
+const listeners: (() => void)[] = [];
+
+/** Calls back each time something was saved. */
+export const whenKept = (listener: () => void): void => { listeners.push(listener); };
+
 export function keep(save: Save): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(save));
   } catch {
     // nothing to do: the visit goes on without being remembered
   }
+  for (const listener of listeners) listener();
 }
 
 /** Keeps up with a second window of the same browser, so that neither undoes what the other did. */

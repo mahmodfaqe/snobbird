@@ -18,6 +18,11 @@
   <link rel="canonical" href="https://mahmodfaqe.github.io/snobbird/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/touch-snobbird.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="snobbird">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/src/fonts/titan-one.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/src/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/src/snobbird/snobbird.css">
@@ -44,6 +49,7 @@
       <path d="M32 26c4 0 5 6 8 9s10 3 11 7-3 5-7 3-8-3-12-3-8 1-12 3-8 1-7-3 8-4 11-7 4-9 8-9z" fill="var(--horn)"/>
       <path d="M16 42.5c6-3.5 11-4 16-4s10 .5 16 4" fill="none" stroke="#3b0c1c" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>
     </symbol>
+    <symbol id="i-camera" viewBox="0 0 28 28"><path d="M4 9.5h4.5l1.8-3h7.4l1.8 3H24v13H4zM14 11.5a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 44 34">
       <path d="M2 17h38M40 17C31 16.2 25 9.8 24.2 2M40 17c-9 .8-15 7.2-15.8 15" pathLength="1" fill="none" stroke="currentColor" style="stroke-width:var(--pen,3.2)" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
@@ -53,7 +59,7 @@
     <div class="backdrop" aria-hidden="true"></div>
 
     <div class="bird" id="bird">
-      <img class="bird-still" src="/bird-still.webp" alt="" width="1240" height="1080" decoding="async" fetchpriority="high">
+      <img class="bird-still" src="/src/snobbird/bird-still.webp" alt="" width="1240" height="1080" decoding="async" fetchpriority="high">
       <canvas id="canvas" role="img" aria-label="A sulking ostrich in a red turtleneck. Its eyes and head follow your pointer."></canvas>
     </div>
 
@@ -72,6 +78,7 @@
         <button type="button" data-go="runway">Runway</button>
         <button type="button" data-go="shame">Hall of shame</button>
         <button type="button" data-go="shop">Shop</button>
+        <button type="button" data-go="dinner" data-words="food pasta shawarma pizza">Dinner</button>
       </nav>
       <div class="tools">
         <form class="search" id="search" role="search">
@@ -80,6 +87,12 @@
             <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="12.5" cy="12.5" r="9.2" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="m19.4 19.4 5 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
           </button>
         </form>
+        <button type="button" class="me" data-account="sign" aria-label="Sign in" hidden>
+          <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4.2a5.3 5.3 0 1 0 0 10.6 5.3 5.3 0 0 0 0-10.6zM4.2 24.2c.8-4.3 4.7-6.6 9.8-6.6s9 2.3 9.8 6.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        </button>
+        <button type="button" class="get" data-install aria-label="Install the app" hidden>
+          <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4v13M8.5 12l5.5 5.5 5.5-5.5M5 23.5h18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
         <div class="more">
           <button type="button" id="more" aria-label="More designs" aria-expanded="false" aria-controls="designs">
             <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><circle cx="5" cy="5" r="1.9"/><circle cx="14" cy="5" r="2.3"/><circle cx="23" cy="5" r="1.9"/><circle cx="5" cy="14" r="2.3"/><circle cx="14" cy="14" r="1.9"/><circle cx="23" cy="14" r="2.3"/><circle cx="5" cy="23" r="1.9"/><circle cx="14" cy="23" r="2.3"/><circle cx="23" cy="23" r="1.9"/></svg>
@@ -87,6 +100,8 @@
           <ul class="designs" id="designs" hidden>
             <li><a href="./" aria-current="page">snobbird</a></li>
             <li><a href="./veldrah/">Veldrah</a></li>
+            <li><button type="button" data-account="word" hidden>Sign in</button></li>
+            <li><button type="button" data-install hidden>Install the app</button></li>
           </ul>
         </div>
       </div>
@@ -161,6 +176,8 @@
       <h2 class="headline" id="shame-title" aria-label="Hall of shame"><span class="line line-a" data-letters aria-hidden="true" translate="no">HALL OF</span><span class="line line-b" data-letters aria-hidden="true" translate="no">SHAME</span></h2>
       <ul class="shame" id="shame"></ul>
       <p class="best">BEST <b id="best">0</b></p>
+      <ul class="medals" id="medals"></ul>
+      <p class="medal" id="medal" role="status"></p>
     </section>
 
     <section class="room" data-room="shop" aria-labelledby="shop-title" hidden>
@@ -171,6 +188,19 @@
       <h2 class="headline" id="shop-title" aria-label="The shop"><span class="line line-a" data-letters aria-hidden="true" translate="no">THE</span><span class="line line-b" data-letters aria-hidden="true" translate="no">SHOP</span></h2>
       <ul class="knits" id="knits"></ul>
       <ul class="extras" id="extras"></ul>
+    </section>
+
+    <section class="room" data-room="dinner" aria-labelledby="dinner-title" hidden>
+      <p class="tag">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-seal"/></svg>
+        <span>A snobbird game</span>
+      </p>
+      <h2 class="headline" id="dinner-title" aria-label="Dinner is served"><span class="line line-a" data-letters aria-hidden="true" translate="no">DINNER IS</span><span class="line line-b" data-letters aria-hidden="true" translate="no">SERVED</span></h2>
+      <ul class="extras menu" id="menu"></ul>
+      <div class="verdict">
+        <button type="button" data-sound aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h4.5L15 5.5v17L8.5 17H4z" fill="currentColor"/><path class="waves" d="M19 10.5a5 5 0 0 1 0 7M22 7.5a9.5 9.5 0 0 1 0 13"/><path class="off" d="m19.5 11 5.5 6m0-6-5.5 6"/></svg></button>
+        <p id="verdict" role="status"></p>
+      </div>
     </section>
 
     <section class="room" data-room="over" aria-labelledby="over-title" hidden>
@@ -187,7 +217,9 @@
       <div class="actions">
         <button type="button" class="start" id="again"><span class="start-label"><span>AGAIN</span></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
         <button type="button" class="quiet" id="home">LOBBY</button>
+        <button type="button" class="quiet snap-big" data-portrait aria-label="Take a portrait"><svg aria-hidden="true"><use href="#i-camera"/></svg></button>
       </div>
+      <button type="button" class="claim" data-account="guest" hidden>Keep these fans on every device</button>
     </section>
 
     <section class="card player" aria-label="Player">
@@ -204,6 +236,7 @@
         <div><dt>EGO</dt><dd class="hot">MAX</dd></div>
         <div><dt>FANS</dt><dd id="who-fans">12.4k</dd></div>
       </dl>
+      <button type="button" class="snap" data-portrait aria-label="Take a portrait"><svg aria-hidden="true"><use href="#i-camera"/></svg></button>
     </section>
 
     <section class="card stats" aria-label="Snob stats">
@@ -217,8 +250,8 @@
       <p class="score" translate="no"><b id="score">0</b><span>FANS</span><i id="times">x1</i></p>
       <p class="hint" id="hint" role="status"></p>
       <div class="hud-tools">
-        <button type="button" id="sound" aria-pressed="true" aria-label="Sound">
-          <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h4.5L15 5.5v17L8.5 17H4z" fill="currentColor"/><path class="waves" d="M19 10.5a5 5 0 0 1 0 7M22 7.5a9.5 9.5 0 0 1 0 13"/><path class="mute" d="m19.5 11 5.5 6m0-6-5.5 6"/></svg>
+        <button type="button" id="sound" data-sound aria-pressed="true" aria-label="Sound">
+          <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h4.5L15 5.5v17L8.5 17H4z" fill="currentColor"/><path class="waves" d="M19 10.5a5 5 0 0 1 0 7M22 7.5a9.5 9.5 0 0 1 0 13"/><path class="off" d="m19.5 11 5.5 6m0-6-5.5 6"/></svg>
         </button>
         <button type="button" id="leave" aria-label="Leave the game">
           <svg viewBox="0 0 28 28" aria-hidden="true"><path d="m7 7 14 14M21 7 7 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
@@ -238,6 +271,22 @@
     <p class="unseen" id="says" role="status"></p>
   </main>
 
+  <dialog class="frame how" id="how" aria-labelledby="how-title" autofocus>
+    <h2 id="how-title">Put the bird on your Home Screen</h2>
+    <ol>
+      <li><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 17V4M9.5 8 14 3.5 18.5 8M9 11.5H6V24h16V11.5h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tap <b>Share</b> in the bar of Safari. It may hide behind the three dots.</span></li>
+      <li><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M9 4h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9a5 5 0 0 1 5-5zM14 9.5v9M9.5 14h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Choose <b>Add to Home Screen</b>. If it is not there, tap <b>View More</b> first.</span></li>
+    </ol>
+    <div class="frame-tools"><button type="button" data-close>FINE</button></div>
+  </dialog>
+  <dialog class="frame" id="frame" aria-label="Portrait" autofocus>
+    <img id="picture" alt="">
+    <div class="frame-tools">
+      <a id="keep" download>SAVE</a>
+      <button type="button" id="send">SHARE</button>
+      <button type="button" id="shut" aria-label="Close"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="m7 7 14 14M21 7 7 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    </div>
+  </dialog>
   <div class="cursor" id="cursor" aria-hidden="true"><i></i><span></span></div>
   <script type="module" src="/src/snobbird/main.ts"></script>
 </body>

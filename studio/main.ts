@@ -1,11 +1,13 @@
 import { Mesh, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { Bird } from '../src/snobbird/bird/Bird.ts';
+import sculpt from '../src/snobbird/bird/bird.bin?url';
+import { createDish, SERVED } from '../src/snobbird/bird/food.ts';
 import { fetchParts } from '../src/snobbird/bird/parts.ts';
 import { restPose } from '../src/snobbird/bird/pose.ts';
 import { createToy, STANCE } from '../src/snobbird/bird/toys.ts';
 import { Wardrobe } from '../src/snobbird/bird/wardrobe.ts';
 import { EXTRAS } from '../src/snobbird/closet.ts';
-import { TOYS } from '../src/snobbird/game/rules.ts';
+import { DISHES, TOYS } from '../src/snobbird/game/rules.ts';
 import { Grove } from '../src/veldrah/scene/Grove.ts';
 import { COAL, FIGURE } from './shaders.ts';
 
@@ -105,14 +107,36 @@ function offer(name: string, canvas: HTMLCanvasElement): void {
 /** The bird at rest, shown until the 3D one is ready. Same frame as .bird in the page. */
 async function birdStill(): Promise<void> {
   const canvas = document.createElement('canvas');
-  const bird = new Bird(canvas, await fetchParts('/bird.bin', 70000));
+  const bird = new Bird(canvas, await fetchParts(sculpt, 70000));
   bird.layout({ width: 1240, height: 1080, scale: 267, x: 620, y: 390 }, 1);
   bird.setPose(restPose());
   bird.render();
   offer('bird-still', canvas);
+  icon(bird, 'icon-512', 512, 0.36);
+  icon(bird, 'icon-full', 512, 0.28);
 }
 
-/** Obstacles and extras on one sheet, four in a row, in the order the page expects. */
+/** The head on gold, for home screens. Android cuts its own shape out of the full one, so there it is smaller. */
+function icon(bird: Bird, name: string, size: number, head: number): void {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext('2d')!;
+  c.fillStyle = '#c3a55f';
+  c.fillRect(0, 0, size, size);
+  const glow = c.createRadialGradient(size / 2, size * 0.44, 0, size / 2, size * 0.44, size * 0.68);
+  ([[0, '#f7ecab'], [0.45, '#ead791'], [1, '#b8975a']] as const).forEach(([at, colour]) => glow.addColorStop(at, colour));
+  c.fillStyle = glow;
+  c.fillRect(0, 0, size, size);
+  // painted larger and reduced, which keeps the down fine, and longer, so that the shoulders fade out below the edge
+  const large = 1100;
+  const place = { x: large / 2, y: large * 0.45, scale: large * head };
+  const picture = bird.picture(large, large * 1.7, place, { ...restPose(), yaw: 0.16, roll: 0.05, gazeX: -0.2 });
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(picture, 0, 0, picture.width, picture.width, 0, 0, size, size);
+  offer(name, canvas);
+}
+
+/** Obstacles, extras and food on one sheet, four in a row, in the order the page expects. */
 function thumbs(): void {
   const cell = 176;
   const canvas = document.createElement('canvas');
@@ -122,7 +146,7 @@ function thumbs(): void {
   const camera = new PerspectiveCamera(20, 1, 0.5, 20);
   const sheet = document.createElement('canvas');
   sheet.width = cell * 4;
-  sheet.height = cell * 3;
+  sheet.height = cell * 4;
   const c = sheet.getContext('2d')!;
   const wide: Record<string, number> = { shades: 2.2, crown: 0.86, bow: 0.76 };
   const lift: Record<string, number> = { crown: -0.04, bow: 0.02, shades: -0.06 };
@@ -139,7 +163,12 @@ function thumbs(): void {
     mesh.rotation.set(...STANCE[kind]);
     return { mesh, view: 0.76, up: 0 };
   });
-  [...toys, ...extras].forEach(({ mesh, view, up }, i) => {
+  const dishes = DISHES.map((dish) => {
+    const mesh = createDish(dish);
+    mesh.rotation.set(...SERVED[dish]);
+    return { mesh, view: 1.06, up: dish === 'pasta' ? 0.02 : 0 };
+  });
+  [...toys, ...extras, ...dishes].forEach(({ mesh, view, up }, i) => {
     const scene = new Scene();
     scene.add(mesh);
     camera.position.set(0, -up, view / 2 / Math.tan((10 * Math.PI) / 180));

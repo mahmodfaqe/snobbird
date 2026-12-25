@@ -1,10 +1,11 @@
 import { restPose, type Pose } from './bird/pose.ts';
 import { clamp, mix, smoothstep } from './bird/sdf.ts';
+import { VANITY } from './game/rules.ts';
 
 export type Mood = 'hmph' | 'ugh' | 'nope' | 'pfft';
-export type Act = 'roll' | 'gasp' | 'side' | 'faint' | 'strut';
+export type Act = 'roll' | 'gasp' | 'side' | 'faint' | 'strut' | 'vain';
 
-const ACT_LENGTH: Record<Act, number> = { roll: 2.3, gasp: 2.2, side: 2.8, faint: 4.2, strut: 9.6 };
+const ACT_LENGTH: Record<Act, number> = { roll: 2.3, gasp: 2.2, side: 2.8, faint: 4.2, strut: 9.6, vain: VANITY };
 
 /** 0 to 1 and back between four moments, for easing an act in and out. */
 const swell = (t: number, a: number, b: number, c: number, d: number): number =>
@@ -31,6 +32,8 @@ class Spring {
 }
 
 const MAX_STEP = 1 / 120;
+/** seconds a mouthful needs down the neck */
+const GULP = 0.85;
 
 /** Turns what the visitor does into poses for the bird. */
 export class Performer {
@@ -64,6 +67,10 @@ export class Performer {
   /** 0 to 1 while the bird stares something down. */
   private stare = 0;
   private stareTo = 0;
+  private gape = 0;
+  private gapeTo = 0;
+  private biteAt = -99;
+  private chewing = 0;
   private readonly calm: boolean;
 
   constructor(calm: boolean) {
@@ -131,6 +138,24 @@ export class Performer {
 
   setStare(on: boolean): void {
     this.stareTo = on ? 1 : 0;
+  }
+
+  /** Opens the bill, 0 to 1. It stays like that until it is told otherwise or bites. */
+  open(wide: number): void {
+    this.gapeTo = wide;
+  }
+
+  /** Snaps shut, chews for so many seconds and swallows. */
+  bite(chew: number): void {
+    this.gapeTo = 0;
+    this.gape *= 0.35;
+    this.biteAt = this.time;
+    this.chewing = chew;
+  }
+
+  /** Seconds a mouthful takes from the bite until it is down. */
+  static meal(chew: number): number {
+    return chew + GULP;
   }
 
   private blink(long: boolean): void {
@@ -237,6 +262,22 @@ export class Performer {
     pose.dragX = pullX;
     pose.dragY = pullY;
     pose.breath = Math.sin(time * 1.35) * 0.006 * idle;
+    this.swallow(dt);
+  }
+
+  /** Bill, cheeks and neck while something is eaten. */
+  private swallow(dt: number): void {
+    const { pose } = this;
+    this.gape += (this.gapeTo - this.gape) * (1 - Math.exp(-dt * (this.gapeTo > this.gape ? 15 : 24)));
+    const t = this.time - this.biteAt;
+    const full = this.chewing > 0 ? smoothstep(0, 0.1, t) * (1 - smoothstep(this.chewing - 0.1, this.chewing + 0.12, t)) : 0;
+    const beat = t * 17;
+    pose.gape = this.gape + full * 0.13 * (0.5 + 0.5 * Math.sin(beat));
+    pose.chew = full * Math.sin(beat * 0.5);
+    pose.stuffed = full * (0.7 + 0.3 * Math.sin(beat));
+    const down = clamp((t - this.chewing) / GULP, 0, 1);
+    pose.gulp = mix(-0.72, -1.6, down);
+    pose.lump = Math.max(0, Math.sin(down * Math.PI)) ** 0.6;
   }
 
   /** What the running act changes; without one, the head goes where it was going. */
@@ -293,6 +334,13 @@ export class Performer {
       s.gazeY = 0.34;
       s.shut = swell(t, 0.75, 1.1, 3.2, 3.5);
       s.lids = 0.28 * swell(t, 3.35, 3.5, 3.8, 4.2);
+    } else if (this.act === 'vain') {
+      // goes on looking where it was looking, only rather pleased with itself
+      const k = swell(t, 0, 0.5, VANITY - 0.8, VANITY);
+      s.pitch = pitch + 0.13 * k;
+      s.roll = Math.sin(t * 1.5) * 0.12 * k * force;
+      s.lids = -0.13 * k;
+      s.squint = 0.25 * k;
     } else {
       const k = swell(t, 0, 0.7, 8.9, 9.6);
       const step = Math.sin((t / 9.6) * Math.PI * 5);

@@ -1,17 +1,17 @@
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, ConeGeometry,
   CylinderGeometry, DoubleSide, Euler, ExtrudeGeometry, Matrix4, Mesh, Quaternion, ShaderMaterial,
-  Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector3,
+  Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, Vector4,
 } from 'three';
 import { random } from '../../shared/random.ts';
-import type { Toy } from '../game/rules.ts';
+import type { Dish, Kind, Toy } from '../game/rules.ts';
 import { linear } from './plumes.ts';
 import { STUDIO } from './shaders.ts';
 
-type Triple = [number, number, number];
+export type Triple = [number, number, number];
 type Paint = number | ((x: number, y: number, z: number) => number);
 
-interface Piece {
+export interface Piece {
   shape: BufferGeometry;
   paint: Paint;
   at?: Triple;
@@ -66,10 +66,19 @@ export function compose(pieces: Piece[]): BufferGeometry {
   return g;
 }
 
-/** Lacquer, rubber or felt in the same studio light as the bird. */
-export const toyMaterial = (): ShaderMaterial => new ShaderMaterial({
+/**
+ * Lacquer, rubber or felt in the same studio light as the bird. With a colour for the inside it is food:
+ * each bite is a ball, centre and radius, that takes a piece away.
+ */
+export const toyMaterial = (inside?: number): ShaderMaterial => new ShaderMaterial({
   side: DoubleSide,
-  uniforms: { uDoom: { value: 0 }, uTime: { value: 0 } },
+  defines: inside === undefined ? {} : { BITTEN: 1 },
+  uniforms: {
+    uDoom: { value: 0 },
+    uTime: { value: 0 },
+    uBite: { value: [0, 1, 2].map(() => new Vector4(0, 0, 0, 0)) },
+    uInside: { value: new Vector3(...linear(inside ?? 0)) },
+  },
   vertexShader: /* glsl */ `
     attribute vec3 tint;
     attribute float gloss;
@@ -78,9 +87,11 @@ export const toyMaterial = (): ShaderMaterial => new ShaderMaterial({
     varying vec3 vNormal;
     varying vec3 vWorld;
     varying vec3 vTint;
+    varying vec3 vRest;
     varying float vGloss;
     void main() {
       vec3 p = position;
+      vRest = position;
       p += sin(vec3(63.0, 71.0, 57.0) * uTime + p.yzx * 11.0) * 0.011 * uDoom;
       vec4 world = modelMatrix * vec4(p, 1.0);
       vWorld = world.xyz;
@@ -92,24 +103,42 @@ export const toyMaterial = (): ShaderMaterial => new ShaderMaterial({
   `,
   fragmentShader: /* glsl */ `
     uniform float uDoom;
+    uniform vec4 uBite[3];
+    uniform vec3 uInside;
     varying vec3 vNormal;
     varying vec3 vWorld;
     varying vec3 vTint;
+    varying vec3 vRest;
     varying float vGloss;
     ${STUDIO}
     void main() {
       vec3 n = normalize(vNormal);
+      vec3 tint = vTint;
+      float rim = 1.0;
+      #ifdef BITTEN
+        for (int i = 0; i < 3; i++) {
+          if (uBite[i].w <= 0.0) continue;
+          vec2 d = vRest.xy - uBite[i].xy;
+          float away = length(d) - uBite[i].w * (1.0 + 0.055 * sin(atan(d.y, d.x) * 13.0));
+          if (away < 0.0) discard;
+          rim = min(rim, smoothstep(0.0, 0.03, away));
+        }
+        if (!gl_FrontFacing) {
+          float crumb = fract(sin(dot(floor(vRest * 26.0), vec3(12.9, 78.2, 37.7))) * 43758.5);
+          tint = uInside * (0.55 + crumb * 0.75);
+        }
+      #endif
       if (!gl_FrontFacing) n = -n;
       vec3 v = normalize(cameraPosition - vWorld);
-      vec3 c = vTint * daylight(n, 0.24, 1.0) * 1.12;
+      vec3 c = tint * daylight(n, 0.24, 1.0) * 1.12;
       vec3 r = reflect(-v, n);
       float fresnel = 0.045 + 0.6 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
       c += reflection(r, mix(0.75, 0.05, vGloss)) * fresnel * vGloss;
       float metal = smoothstep(0.9, 1.0, vGloss);
-      c = mix(c, reflection(r, 0.12) * vTint * 1.5 + c * 0.25, metal);
+      c = mix(c, reflection(r, 0.12) * tint * 1.5 + c * 0.25, metal);
       c += KEY_COLOR * panel(r, KEY, KEY_U, KEY_V, vec2(0.34, 0.3), mix(0.6, 0.1, vGloss)) * 0.24 * vGloss;
       float grey = dot(c, vec3(0.32, 0.5, 0.18));
-      c = mix(c, vec3(0.72, 0.64, 0.7) * grey * 0.6, uDoom * 0.9);
+      c = mix(c, vec3(0.72, 0.64, 0.7) * grey * 0.6, uDoom * 0.9) * mix(0.72, 1.0, rim);
       gl_FragColor = vec4(display(c), 1.0);
     }
   `,
@@ -317,20 +346,39 @@ export function heart(): BufferGeometry {
   return compose([{ shape: g, paint: 0xf0486e, gloss: 0.9 }]);
 }
 
-const MAKERS: Record<Toy, () => BufferGeometry> = { cone, cactus, donut, duck, clock, ball, sandal, disco };
+function mirror(): BufferGeometry {
+  const flat: Triple = [Math.PI / 2, 0, 0];
+  const glint = (x: number, y: number, long: number): Piece => ({
+    shape: new BoxGeometry(0.018, long, 0.004), paint: 0xffffff, at: [x, y, 0.016], turn: [0, 0, -0.7], gloss: 0.2,
+  });
+  return compose([
+    { shape: new TorusGeometry(0.19, 0.03, 18, 72), paint: GOLD, at: [0, 0.1, 0], size: [0.88, 1.04, 1], gloss: 1 },
+    { shape: new CylinderGeometry(0.19, 0.19, 0.024, 64), paint: 0xcfe0ea, at: [0, 0.1, 0], turn: flat, size: [0.88, 1, 1.04], gloss: 0.9 },
+    glint(-0.05, 0.15, 0.13), glint(-0.01, 0.13, 0.07),
+    { shape: new SphereGeometry(0.036, 20, 14), paint: 0xf0486e, at: [0, 0.325, 0], gloss: 0.9 },
+    { shape: new CapsuleGeometry(0.032, 0.17, 8, 20), paint: GOLD, at: [0, -0.23, 0], gloss: 1 },
+    { shape: new SphereGeometry(0.042, 20, 14), paint: GOLD, at: [0, -0.35, 0], gloss: 1 },
+  ]);
+}
+
+/** Everything but the food, which has models of its own in food.ts. */
+type Thing = Exclude<Kind, Dish>;
+
+const MAKERS: Record<Thing, () => BufferGeometry> = { cone, cactus, donut, duck, clock, ball, sandal, disco, heart, mirror };
 
 /** How each toy is turned when it is shown to the viewer. */
-export const STANCE: Record<Toy, Triple> = {
+export const STANCE: Record<Toy | 'mirror', Triple> = {
+  mirror: [0.08, 0.3, -0.4],
   cone: [0.28, 0.5, 0], cactus: [0.2, 0.2, 0], donut: [-0.35, 0.4, 0], duck: [0.2, -0.7, 0],
   clock: [0.1, -0.35, 0.08], ball: [0.35, 0.4, 0.3], sandal: [-0.75, 0.3, 0.5], disco: [0.25, 0.2, 0],
 };
 
 const made = new Map<string, BufferGeometry>();
 
-export function createToy(kind: Toy | 'heart'): Mesh<BufferGeometry, ShaderMaterial> {
+export function createToy(kind: Thing): Mesh<BufferGeometry, ShaderMaterial> {
   let geometry = made.get(kind);
   if (!geometry) {
-    geometry = kind === 'heart' ? heart() : MAKERS[kind]();
+    geometry = MAKERS[kind]();
     made.set(kind, geometry);
   }
   const mesh = new Mesh(geometry, toyMaterial());

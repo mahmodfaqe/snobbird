@@ -1,10 +1,12 @@
 import { all, find } from '../shared/dom.ts';
 import { EXTRAS, FLOCK, KNITS, type Character } from './closet.ts';
-import { TOYS } from './game/rules.ts';
+import { DISHES, TOYS, type Dish } from './game/rules.ts';
+import { award, MEDALS, NO_DEEDS } from './medals.ts';
+import { VERDICTS } from './menu.ts';
 import type { Act, Mood } from './performer.ts';
 import { keep, short, type Save } from './save.ts';
 
-export type RoomName = 'lobby' | 'flock' | 'drama' | 'runway' | 'shame' | 'shop' | 'over';
+export type RoomName = 'lobby' | 'flock' | 'drama' | 'runway' | 'shame' | 'shop' | 'dinner' | 'over';
 
 export interface RoomHooks {
   /** Puts the saved bird, sweater and extras on the model. */
@@ -12,6 +14,7 @@ export interface RoomHooks {
   act(name: Act): void;
   say(mood: Mood): void;
   walk(): void;
+  serve(dish: Dish): void;
   opened(name: RoomName): void;
 }
 
@@ -22,6 +25,7 @@ export class Rooms {
   current: RoomName = 'lobby';
   private readonly save: Save;
   private readonly hooks: RoomHooks;
+  private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly rooms = new Map(all<HTMLElement>('[data-room]').map((e) => [e.dataset.room as RoomName, e]));
 
   constructor(save: Save, hooks: RoomHooks) {
@@ -29,7 +33,9 @@ export class Rooms {
     this.hooks = hooks;
     this.fillFlock();
     this.fillShame();
+    this.fillMedals();
     this.fillShop();
+    this.fillMenu();
     all<HTMLButtonElement>('[data-act]').forEach((button) => {
       button.addEventListener('click', () => hooks.act(button.dataset.act as Act));
     });
@@ -60,6 +66,28 @@ export class Rooms {
     return this.rooms.get(this.current)?.querySelector('.headline')?.getAttribute('aria-label') ?? '';
   }
 
+  /** Marks the dish on the table, or none. */
+  serve(dish: Dish | null): void {
+    all<HTMLButtonElement>('#menu button').forEach((b) => mark(b, b.dataset.id === dish));
+    if (dish) find('#verdict').textContent = '';
+  }
+
+  /** Counts an empty plate and lets the bird have the last word. */
+  finish(dish: Dish): void {
+    const { save } = this;
+    const many = save.eaten[dish] ?? 0;
+    save.eaten[dish] = many + 1;
+    const medal = award(save, NO_DEEDS);
+    keep(save);
+    this.serve(null);
+    this.refresh();
+    const words = VERDICTS[dish][many % VERDICTS[dish].length];
+    const line = find<HTMLElement>('#verdict');
+    line.textContent = medal ? `${words} Medal: ${medal.name}.` : words;
+    // on a short phone it may be behind the bar of the browser
+    line.scrollIntoView({ block: 'nearest', behavior: this.calm ? 'auto' : 'smooth' });
+  }
+
   /** Brings every number and mark on the page in line with what is saved. */
   refresh(): void {
     const { save, character } = this;
@@ -74,6 +102,16 @@ export class Rooms {
       find('b', li).textContent = String(many);
       li.classList.toggle('is-unseen', many === 0);
     });
+    all<HTMLButtonElement>('#menu button').forEach((b) => {
+      const many = save.eaten[b.dataset.id as Dish] ?? 0;
+      find('small', b).textContent = many ? `x${many}` : 'Not yet';
+    });
+    all<HTMLButtonElement>('#medals button').forEach((b, i) => {
+      const won = save.medals.includes(MEDALS[i].id);
+      b.classList.toggle('is-won', won);
+      b.setAttribute('aria-label', `${MEDALS[i].name}, ${won ? 'won' : 'not yet'}`);
+    });
+    find('#medal').textContent = `${save.medals.length} of ${MEDALS.length} medals`;
     all<HTMLButtonElement>('#knits button, #extras button').forEach((b) => {
       const id = b.dataset.id ?? '';
       const worn = save.knit === id || (save.extras as string[]).includes(id);
@@ -115,6 +153,19 @@ export class Rooms {
     }));
   }
 
+  private fillMedals(): void {
+    const line = find<HTMLElement>('#medal');
+    find('#medals').append(...MEDALS.map(({ name, how, sign }) => {
+      const button = make('button', { type: 'button' });
+      button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${sign}"/></svg>`;
+      const tell = (): void => { line.textContent = `${name}: ${how.charAt(0).toLowerCase()}${how.slice(1)}`; };
+      button.addEventListener('click', tell);
+      button.addEventListener('pointerenter', tell);
+      button.addEventListener('focus', tell);
+      return wrap(button);
+    }));
+  }
+
   private fillShop(): void {
     find('#knits').append(...KNITS.map((k) => {
       const button = make('button', { type: 'button', 'data-id': k.id, 'data-price': String(k.price), 'data-name': `${k.name} sweater` });
@@ -143,6 +194,17 @@ export class Rooms {
     }));
   }
 
+  private fillMenu(): void {
+    find('#menu').append(...DISHES.map((dish, i) => {
+      const button = make('button', { type: 'button', 'data-id': dish, 'aria-pressed': 'false' });
+      const picture = document.createElement('i');
+      thumb(picture, TOYS.length + EXTRAS.length + i);
+      button.append(picture, text('b', dish), text('small', ''));
+      button.addEventListener('click', () => this.hooks.serve(dish));
+      return wrap(button);
+    }));
+  }
+
   private buy(id: string, cost: number, button: HTMLElement): boolean {
     const { save } = this;
     if (save.owned.includes(id)) return true;
@@ -159,6 +221,7 @@ export class Rooms {
   }
 
   private changed(mood: Mood): void {
+    award(this.save, NO_DEEDS);
     keep(this.save);
     this.refresh();
     this.hooks.dress();

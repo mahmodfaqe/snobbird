@@ -1,13 +1,20 @@
+import { READY } from '../account/config.ts';
+import { keepOffline, setUpInstall } from '../app/install.ts';
 import { Cursor } from '../shared/cursor.ts';
 import { all, find } from '../shared/dom.ts';
 import { KNITS } from './closet.ts';
+import type { Dinner } from './dinner.ts';
+import type { Dish, Tally } from './game/rules.ts';
+import { Sounds } from './game/sounds.ts';
+import { award, NO_DEEDS } from './medals.ts';
 import { setUpNav } from './nav.ts';
 import { Performer, type Mood } from './performer.ts';
 import { Play } from './play.ts';
+import { Portrait } from './portrait.ts';
 import { Rooms, type RoomName } from './rooms.ts';
 import { Route } from './route.ts';
 import { Runway } from './runway.ts';
-import { follow as followStorage, load } from './save.ts';
+import { follow as followStorage, keep, load } from './save.ts';
 import { Temper } from './temper.ts';
 import { View } from './view.ts';
 
@@ -31,11 +38,15 @@ for (const line of all<HTMLElement>('[data-letters]')) {
 }
 
 const save = load();
+// some medals are won on the other page
+award(save, NO_DEEDS);
 const performer = new Performer(calm);
 const temper = new Temper();
 const cursor = new Cursor(find('#cursor'), 'a, button, input');
 const view = new View(touch);
 const runway = new Runway(calm);
+const portrait = new Portrait();
+const sounds = new Sounds(save.sound);
 const { head } = view;
 
 let pointer: { x: number; y: number } | null = null;
@@ -45,6 +56,11 @@ addEventListener('pointerdown', () => { keyboard = false; }, true);
 let lastPoke = -Infinity;
 let inside: 'face' | 'wool' | null = null;
 let script: number[] = [];
+let lastGame: Tally | null = null;
+let dinner: Dinner | null = null;
+let kitchen: 'coming' | 'open' | 'never' = 'coming';
+/** what somebody asked for before the kitchen was open */
+let ordered: Dish | null = null;
 
 /** Puts the focus on a button for people with a keyboard. Others would only see a stray ring. */
 function land(button: string, heading: string): void {
@@ -70,6 +86,29 @@ function react(mood: Mood, cost: number, side = 1): void {
   temper.spend(cost);
 }
 
+/** The bird has no eyes for the pointer while it plays or eats. */
+const occupied = (): boolean => play.on || dinner?.busy === true;
+
+function serve(dish: Dish): void {
+  if (!dinner) {
+    if (kitchen === 'never') react('nope', 3);
+    else rooms.serve(ordered = dish);
+    return;
+  }
+  stopScript();
+  performer.endAct();
+  temper.hush();
+  sounds.wake();
+  rooms.serve(dish);
+  dinner.serve(dish, () => temper.say('nom', 900), () => {
+    rooms.finish(dish);
+    temper.say('meh');
+    sounds.rest();
+    if (pointer && !touch) look(pointer.x, pointer.y);
+    else performer.release();
+  });
+}
+
 const rooms = new Rooms(save, {
   dress,
   act: (name) => {
@@ -83,7 +122,14 @@ const rooms = new Rooms(save, {
     temper.say(mood);
   },
   walk,
+  serve,
   opened: (name) => {
+    if (name !== 'dinner' && (ordered || dinner?.busy)) {
+      ordered = null;
+      dinner?.stop();
+      rooms.serve(null);
+      sounds.rest();
+    }
     if (runway.walking && name !== 'runway') {
       runway.stop();
       performer.endAct();
@@ -93,7 +139,7 @@ const rooms = new Rooms(save, {
   },
 });
 
-const play = new Play(view, performer, temper, cursor, save, {
+const play = new Play(view, performer, temper, cursor, sounds, save, {
   began: () => {
     stopScript();
     if (runway.walking) runway.stop();
@@ -108,6 +154,7 @@ const play = new Play(view, performer, temper, cursor, save, {
       land('#start', '#title');
       return;
     }
+    lastGame = result;
     performer.perform('faint');
     find('#won').textContent = `+${result.score.toLocaleString('en')}`;
     find('#judged').textContent = String(result.judged);
@@ -139,11 +186,13 @@ function show(room: string): void {
 }
 
 const route = new Route((room) => {
+  portrait.close();
   play.leave();
   show(room);
 });
 
 function look(x: number, y: number): void {
+  if (dinner?.busy) return;
   performer.watch((x - head.x) / head.unit, (head.y - y) / head.unit);
 }
 
@@ -166,7 +215,7 @@ function touchBird(x: number, y: number, pressed: boolean): void {
   const at = part(x, y);
   const entered = at !== inside;
   inside = at;
-  if (!at || (!entered && !pressed) || performer.acting) return;
+  if (!at || (!entered && !pressed) || performer.acting || dinner?.busy) return;
   if (now - lastPoke < (pressed ? 350 : 1500)) return;
   lastPoke = now;
   if (at === 'face') react('hmph', 28, x < head.x ? -1 : 1);
@@ -204,7 +253,7 @@ addEventListener('touchmove', (e) => {
 }, { passive: true });
 addEventListener('touchend', () => {
   window.setTimeout(() => {
-    if (play.on) return;
+    if (occupied()) return;
     pointer = null;
     performer.release();
   }, 1600);
@@ -219,7 +268,7 @@ document.documentElement.addEventListener('pointerleave', (e) => {
   if (e.pointerType === 'touch' || play.on) return;
   pointer = null;
   inside = null;
-  performer.release();
+  if (!occupied()) performer.release();
 });
 
 /** Opening sequence. Until the visitor moves, the bird eyes each part as it arrives. */
@@ -271,6 +320,17 @@ find('#home').addEventListener('click', () => {
   show('lobby');
   route.leaveGame();
 });
+for (const button of all<HTMLButtonElement>('[data-portrait]')) {
+  button.addEventListener('click', () => {
+    if (!view.bird) {
+      react('nope', 3);
+      return;
+    }
+    runway.fire();
+    const tally = rooms.current === 'over' ? lastGame : null;
+    void portrait.take({ bird: view.bird, character: rooms.character, fans: save.fans, tally });
+  });
+}
 find('#watch').addEventListener('click', () => {
   pointer = null;
   open();
@@ -286,6 +346,26 @@ function pointArrow(dt: number): void {
   arrow.style.setProperty('--aim', `${aim.toFixed(1)}deg`);
 }
 
+/** Answers whoever has ordered before there was a kitchen. */
+function openKitchen(table: Dinner | null): void {
+  dinner = table;
+  kitchen = table ? 'open' : 'never';
+  if (!ordered) return;
+  const dish = ordered;
+  ordered = null;
+  rooms.serve(null);
+  serve(dish);
+}
+
+async function setTable(): Promise<void> {
+  const { bird } = view;
+  if (!bird) return;
+  const { Dinner: Table } = await import('./dinner.ts');
+  const table = new Table(bird, performer, sounds);
+  await table.prepare();
+  openKitchen(table);
+}
+
 let last = performance.now();
 function frame(now: number): void {
   const ms = now - last;
@@ -293,12 +373,13 @@ function frame(now: number): void {
   const dt = Math.min(ms / 1000, 0.1);
   cursor.update(dt);
   play.update(dt);
+  dinner?.update(dt);
   pointArrow(dt);
   view.frame(ms, performer);
   requestAnimationFrame(frame);
 }
 
-if (import.meta.env.DEV) Object.assign(window, { snobbird: { play, view, performer, save, rooms } });
+if (import.meta.env.DEV) Object.assign(window, { snobbird: { play, view, performer, save, rooms, serve, keep: () => keep(save) } });
 
 requestAnimationFrame(frame);
 void Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]).then(() => {
@@ -310,12 +391,25 @@ view.wake(performer).then(() => {
   // the address may have led straight to the runway, before there was anyone to walk
   if (rooms.current === 'runway') walk();
   return play.prepare();
-}).then(() => settle('ready'), (error: unknown) => {
+}).then(() => {
+  settle('ready');
+  return setTable();
+}).catch((error: unknown) => {
   // without WebGL the still picture stays in place, without the game the bird only says nope
   console.warn(view.bird ? 'Game unavailable' : '3D bird unavailable', error);
-  settle('never');
+  if (game === 'coming') settle('never');
+  openKitchen(null);
 });
-followStorage(save, () => {
+setUpInstall();
+keepOffline('./');
+/** Something else has changed what is saved: another window, or the account. */
+const catchUp = (): void => {
   rooms.refresh();
   if (!runway.walking) dress();
-});
+};
+followStorage(save, catchUp);
+if (READY) {
+  import('../account/dialog.ts').then(({ setUpAccount }) => setUpAccount(save, catchUp), (error: unknown) => {
+    console.warn('Accounts unavailable', error);
+  });
+}

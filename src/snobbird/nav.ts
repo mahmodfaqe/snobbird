@@ -50,7 +50,7 @@ export function setUpNav(onPick: (room: string) => void): Nav {
   };
   const match = (): HTMLButtonElement | undefined => {
     const wanted = input.value.trim().toLowerCase();
-    return wanted ? buttons.find((b) => b.textContent.toLowerCase().includes(wanted)) : undefined;
+    return wanted ? buttons.find((b) => `${b.textContent} ${b.dataset.words ?? ''}`.toLowerCase().includes(wanted)) : undefined;
   };
   input.addEventListener('input', () => rest(match() ?? current, true));
   input.addEventListener('keydown', (e) => {
@@ -84,6 +84,7 @@ export function setUpNav(onPick: (room: string) => void): Nav {
     more.setAttribute('aria-expanded', String(open));
   };
   more.addEventListener('click', () => show(designs.hidden !== false));
+  designs.addEventListener('click', () => show(false));
   document.addEventListener('pointerdown', (e) => {
     if (!designs.hidden && e.target instanceof Element && !e.target.closest('.more')) show(false);
   });

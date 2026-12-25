@@ -1,0 +1,228 @@
+import { fresh, keep, repair, whenKept, type Save } from '../snobbird/save.ts';
+import { enter, erase, forgot, renew } from './firebase.ts';
+import { read, wipe, write } from './firestore.ts';
+import { merge, pack, words, type Kept } from './merge.ts';
+import { Refused, type Trouble } from './trouble.ts';
+
+const KEY = 'snobbird-account';
+/** milliseconds from a change until it is sent, so that several go together */
+const PAUSE = 2000;
+/** a visitor who comes back after this long may have played elsewhere */
+const AWAY = 60000;
+const RETRY = 30000;
+
+/** What this device knows about the account it belongs to. */
+interface Link {
+  uid: string;
+  email: string;
+  /** empty once Firebase has ended the session; the link stays, so that signing in again loses nothing */
+  refresh: string;
+  /** what device and account last agreed on */
+  base: Kept;
+  /** the version of the document that was */
+  seen: string | null;
+}
+
+export type State = 'out' | 'kept' | 'saving' | 'waiting' | 'again';
+
+function recall(): Link | null {
+  try {
+    const link = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Link | null;
+    return link?.uid ? { ...link, base: pack(repair(link.base)) } : null;
+  } catch {
+    return null;
+  }
+}
+
+function remember(link: Link | null): void {
+  if (link) localStorage.setItem(KEY, JSON.stringify(link));
+  else localStorage.removeItem(KEY);
+}
+
+/** Two windows of one browser must not send the same news twice. */
+const alone = <T>(work: () => Promise<T>): Promise<T> =>
+  ('locks' in navigator ? navigator.locks.request(KEY, work) as Promise<T> : work());
+
+/** Keeps the saved state of this device and that of the account the same. */
+export class Account {
+  state: State = 'out';
+  private readonly save: Save;
+  /** something came from the account */
+  private readonly changed: () => void;
+  /** the state is another one now */
+  private readonly told: () => void;
+  private token = { value: '', until: 0 };
+  private timer = 0;
+  private hidden = 0;
+
+  constructor(save: Save, changed: () => void, told: () => void) {
+    this.save = save;
+    this.changed = changed;
+    this.told = told;
+  }
+
+  /** Looks who was here last and begins to keep up. */
+  start(): void {
+    whenKept(() => this.soon(PAUSE));
+    addEventListener('online', () => this.soon(0, true));
+    addEventListener('storage', (e) => {
+      if (e.key === KEY) this.look();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        this.hidden = Date.now();
+        // whatever is waiting goes now, there may be no later
+        if (this.timer) this.soon(0);
+      } else if (Date.now() - this.hidden > AWAY) this.soon(0, true);
+    });
+    this.look();
+    if (this.state !== 'out') this.soon(0, true);
+  }
+
+  get email(): string {
+    return recall()?.email ?? '';
+  }
+
+  async enter(create: boolean, email: string, password: string): Promise<void> {
+    const visitor = await enter(create, email, password);
+    const old = recall();
+    const mine = old?.uid === visitor.uid;
+    // what another account has left on this device does not belong to this one
+    if (old && !mine) this.put(pack(fresh()));
+    remember({
+      uid: visitor.uid, email: visitor.email, refresh: visitor.refresh,
+      base: mine ? old.base : pack(fresh()), seen: mine ? old.seen : null,
+    });
+    this.token = { value: visitor.token, until: visitor.until };
+    this.tell('saving');
+    await this.exchange(true);
+  }
+
+  forgot(email: string): Promise<void> {
+    return forgot(email);
+  }
+
+  /** The device goes back to how it was before anybody played on it. */
+  async leave(): Promise<void> {
+    if (this.state !== 'again') await this.exchange(false);
+    this.forget();
+    this.put(pack(fresh()));
+  }
+
+  /** Removes the account and everything it kept. What is on this device stays. */
+  async erase(password: string): Promise<void> {
+    const { token, uid } = await enter(false, this.email, password);
+    await alone(async () => {
+      await wipe(token, uid);
+      await erase(token);
+      this.forget();
+    });
+  }
+
+  private forget(): void {
+    clearTimeout(this.timer);
+    this.timer = 0;
+    this.token = { value: '', until: 0 };
+    remember(null);
+    this.tell('out');
+  }
+
+  private look(): void {
+    const link = recall();
+    this.tell(!link ? 'out' : !link.refresh ? 'again' : words(pack(this.save)) === words(link.base) ? 'kept' : 'saving');
+  }
+
+  private tell(state: State): void {
+    if (state === this.state) return;
+    this.state = state;
+    this.told();
+  }
+
+  private soon(ms: number, pull = false): void {
+    if (this.state === 'out' || this.state === 'again') return;
+    clearTimeout(this.timer);
+    const go = (): void => {
+      this.timer = 0;
+      this.exchange(pull).catch((error: unknown) => {
+        if (this.state !== 'waiting') return;
+        console.warn('Not saved to the account yet', error);
+        this.timer = window.setTimeout(go, RETRY);
+      });
+    };
+    if (ms === 0) go();
+    else this.timer = window.setTimeout(go, ms);
+  }
+
+  /** Sends what is new here. With pull it first looks whether another device has sent something. */
+  private async exchange(pull: boolean): Promise<void> {
+    try {
+      await alone(() => this.agree(pull));
+      this.tell('kept');
+    } catch (error) {
+      const trouble: Trouble = error instanceof Refused ? error.trouble : 'other';
+      if (trouble === 'again') {
+        const link = recall();
+        if (link) remember({ ...link, refresh: '' });
+        this.tell('again');
+      } else this.tell('waiting');
+      throw error;
+    }
+  }
+
+  private async agree(pull: boolean): Promise<void> {
+    // read anew each time, another window may have been here
+    const link = recall();
+    if (!link?.refresh) return;
+    if (!pull && words(pack(this.save)) === words(link.base)) return;
+    this.tell('saving');
+    try {
+      await this.trade(link, await this.pass(link), pull);
+    } catch (error) {
+      if (!(error instanceof Refused) || error.trouble !== 'stale') throw error;
+      this.token.until = 0;
+      await this.trade(recall() ?? link, await this.pass(link), true);
+    }
+  }
+
+  private async trade(link: Link, token: string, pull: boolean): Promise<void> {
+    let { base, seen } = link;
+    let look = pull || seen === null;
+    for (let tries = 0; tries < 5; tries++) {
+      let there = base;
+      if (look) {
+        const stored = await read(token, link.uid);
+        there = pack(stored ? repair(stored.data) : fresh());
+        seen = stored?.seen ?? null;
+        // an account that is still empty takes over this device as it is
+        if (!stored) base = there;
+      }
+      const here = pack(this.save);
+      const both = merge(base, here, there);
+      const known = seen !== null && words(both) === words(there);
+      const now = known ? seen : await write(token, link.uid, both, seen);
+      if (now) {
+        // the game went on while this was on its way
+        const latest = merge(here, pack(this.save), both);
+        remember({ ...link, refresh: recall()?.refresh ?? link.refresh, base: both, seen: now });
+        if (words(latest) !== words(pack(this.save))) this.put(latest);
+        return;
+      }
+      look = true;
+    }
+    throw new Refused('other', 'the document keeps changing');
+  }
+
+  private async pass(link: Link): Promise<string> {
+    if (this.token.value && Date.now() < this.token.until) return this.token.value;
+    const { token, until, refresh } = await renew(link.refresh);
+    this.token = { value: token, until };
+    if (refresh !== link.refresh) remember({ ...link, refresh });
+    return token;
+  }
+
+  private put(kept: Kept): void {
+    Object.assign(this.save, kept);
+    keep(this.save);
+    this.changed();
+  }
+}

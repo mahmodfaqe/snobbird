@@ -1,6 +1,10 @@
-/** Small sounds made on the spot. Nothing plays before the visitor starts the game. */
+/** long enough for the last notes, in milliseconds */
+const QUIET_AFTER = 2500;
+
+/** Small sounds made on the spot. Nothing plays before the visitor starts the game or orders a dish. */
 export class Sounds {
   on: boolean;
+  private resting = 0;
   private context: AudioContext | null = null;
   private out: GainNode | null = null;
 
@@ -10,6 +14,7 @@ export class Sounds {
 
   /** Browsers only allow sound that starts from a click or a tap. */
   wake(): void {
+    clearTimeout(this.resting);
     if (!this.on) return;
     if (!this.context) {
       const Context = window.AudioContext;
@@ -25,6 +30,12 @@ export class Sounds {
   /** Picks up again where a browser has stopped the sound by itself. */
   resume(): void {
     if (this.on && this.context && this.context.state !== 'running') void this.context.resume();
+  }
+
+  /** Lets the last notes ring out first. */
+  rest(): void {
+    clearTimeout(this.resting);
+    this.resting = window.setTimeout(() => this.sleep(), QUIET_AFTER);
   }
 
   sleep(): void {
@@ -56,6 +67,35 @@ export class Sounds {
     this.tone('triangle', 622, 415, 0.32, 0.3, 0.05);
   }
 
+  /** A dish is put down. */
+  plate(): void {
+    this.tone('sine', 1760, 1755, 0.5, 0.2);
+    this.tone('sine', 2794, 2780, 0.32, 0.12, 0.02);
+  }
+
+  crunch(): void {
+    [0, 0.07, 0.13, 0.2].forEach((wait, i) => this.puff(0.05, 1500 + i * 420, 0.5 - i * 0.08, wait));
+    this.tone('triangle', 240, 130, 0.12, 0.3);
+  }
+
+  /** Spaghetti on its way in, rising to the end. */
+  slurp(length: number): void {
+    this.puff(length, 520, 0.95, 0, 2600);
+    this.tone('sine', 1300, 2400, 0.09, 0.14, length - 0.05);
+  }
+
+  /** Down the neck, after so many seconds. */
+  gulp(wait: number): void {
+    this.tone('sine', 360, 110, 0.17, 0.5, wait);
+    this.tone('triangle', 540, 210, 0.13, 0.22, wait + 0.03);
+  }
+
+  /** The mirror: time slows down. */
+  shimmer(): void {
+    [1047, 1319, 1568, 2093, 2637].forEach((f, i) => this.tone('sine', f, f * 0.995, 0.75, 0.24, i * 0.085));
+    this.tone('triangle', 523, 392, 1.1, 0.2);
+  }
+
   level(): void {
     [523, 659, 784].forEach((f, i) => this.tone('triangle', f, f, 0.22, 0.46, i * 0.085));
   }
@@ -80,21 +120,30 @@ export class Sounds {
     osc.stop(at + length + 0.03);
   }
 
-  private puff(length: number, pitch: number, loud: number): void {
+  /** Breath of noise around a pitch, which can glide to another one. */
+  private puff(length: number, pitch: number, loud: number, wait = 0, to = pitch): void {
     if (!this.on || !this.context || !this.out) return;
     const { context } = this;
     const many = Math.ceil(context.sampleRate * length);
     const noise = context.createBuffer(1, many, context.sampleRate);
     const data = noise.getChannelData(0);
-    for (let i = 0; i < many; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / many) ** 2;
+    // a long breath bubbles and swells, a short one only fades
+    const swell = to !== pitch;
+    for (let i = 0; i < many; i++) {
+      const t = i / many;
+      const shape = swell ? t * (1 - t ** 8) * (0.65 + 0.35 * Math.sin(t * length * 130)) : (1 - t) ** 2;
+      data[i] = (Math.random() * 2 - 1) * shape;
+    }
     const source = context.createBufferSource();
     source.buffer = noise;
     const filter = context.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.value = pitch;
+    const at = context.currentTime + wait;
+    filter.frequency.setValueAtTime(pitch, at);
+    filter.frequency.exponentialRampToValueAtTime(to, at + length);
     const gain = context.createGain();
     gain.gain.value = loud;
     source.connect(filter).connect(gain).connect(this.out);
-    source.start();
+    source.start(at);
   }
 }

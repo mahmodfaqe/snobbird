@@ -61,10 +61,30 @@ vec3 display(vec3 c) {
 }
 `;
 
+/** The line between the halves of the bill, and how far the lower one moves when it opens. x: open, y: chewing */
+export const BILL = /* glsl */ `
+uniform vec2 uGape;
+float mouth(float x) {
+  float a = abs(x);
+  return -0.352 - 0.03 * exp(-x * x / 0.016) - 0.135 * pow(a / 0.7, 2.6);
+}
+vec3 jaw(float x) {
+  float middle = max(0.0, 1.0 - x * x / 0.436);
+  float drop = uGape.x * 0.33 * pow(middle, 0.68);
+  return vec3(uGape.y * 0.06 * middle, -drop, -drop * 0.3);
+}
+vec3 raise(vec3 p) {
+  return vec3(0.0, uGape.x * 0.035 * smoothstep(0.3, 0.8, p.z) * smoothstep(0.66, 0.2, abs(p.x)), 0.0);
+}
+`;
+
 /** Bends the neck. weight runs from 0 in the collar to 1 in the skull. */
 export const POSE = /* glsl */ `
 uniform vec4 uHeadTurn;
 uniform vec4 uNeckTurn;
+/** x: height of a lump in the neck, y: its size, z: full cheeks */
+uniform vec3 uMeal;
+${BILL}
 
 vec3 turn(vec4 q, vec3 v) {
   return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
@@ -85,7 +105,19 @@ void bend(inout vec3 p, inout vec3 n, inout vec3 t, vec4 q, float low, float hig
   n = turn(r, n);
   t = turn(r, t);
 }
+/** Chin and cheeks follow the bill, and what was eaten travels down. */
+void eat(inout vec3 p) {
+  float chin = smoothstep(-0.4, -0.56, p.y) * smoothstep(-1.0, -0.78, p.y) * smoothstep(0.0, 0.34, p.z);
+  p.y -= uGape.x * 0.13 * chin;
+  p.x += uGape.y * 0.03 * chin;
+  vec3 cheek = (vec3(abs(p.x), p.y, p.z) - vec3(0.66, -0.36, 0.2)) / vec3(0.34, 0.27, 0.36);
+  p.x += sign(p.x) * uMeal.z * 0.15 * exp(-dot(cheek, cheek));
+  vec2 out_ = p.xz - vec2(0.0, ${f(NECK.z)});
+  float lump = exp(-pow((p.y - uMeal.x) / 0.12, 2.0)) * smoothstep(-0.68, -0.84, p.y);
+  p.xz += normalize(out_ + vec2(1e-4)) * lump * uMeal.y * 0.1;
+}
 void pose(inout vec3 p, inout vec3 n, inout vec3 t) {
+  eat(p);
   bend(p, n, t, uHeadTurn, ${f(JOINT_HEAD.low)}, ${f(JOINT_HEAD.high)});
   bend(p, n, t, uNeckTurn, ${f(JOINT_NECK.low)}, ${f(JOINT_NECK.high)});
 }

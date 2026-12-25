@@ -1,6 +1,12 @@
 /** Everything that can come at the bird, in the order of the pictures in thumbs.webp. */
 export const TOYS = ['cone', 'cactus', 'donut', 'duck', 'clock', 'ball', 'sandal', 'disco'] as const;
 export type Toy = (typeof TOYS)[number];
+/** What the bird eats, in the order of the menu. */
+export const DISHES = ['pasta', 'shawarma', 'pizza'] as const;
+export type Dish = (typeof DISHES)[number];
+export const isDish = (kind: string): kind is Dish => (DISHES as readonly string[]).includes(kind);
+/** All that moves in the game. Hearts and dishes are let through, the mirror only passes by. */
+export type Kind = Toy | Dish | 'heart' | 'mirror';
 
 export interface Tally {
   score: number;
@@ -17,6 +23,9 @@ export const HIT = 34;
 /** fans and patience for letting a heart through */
 export const LOVE = 100;
 export const COMFORT = 17;
+/** seconds for which a look into the mirror slows everything else, and how slow */
+export const VANITY = 5;
+export const SLOW = 0.3;
 /** how many have to be judged before the next level */
 export const PER_LEVEL = 8;
 

@@ -1,8 +1,9 @@
 import { all, find } from '../shared/dom.ts';
 import type { Cursor } from '../shared/cursor.ts';
 import type { Game } from './game/Game.ts';
-import { LOVE, times, TOYS, type Tally } from './game/rules.ts';
-import { Sounds } from './game/sounds.ts';
+import { isDish, LOVE, times, TOYS, type Tally } from './game/rules.ts';
+import type { Sounds } from './game/sounds.ts';
+import { award, NO_DEEDS, type Deeds } from './medals.ts';
 import type { Performer } from './performer.ts';
 import { keep, type Save } from './save.ts';
 import type { Temper } from './temper.ts';
@@ -13,8 +14,8 @@ const KEY_SPEED = 900;
 const SOUND_AFTER = 650;
 /** how long a hint stays, in milliseconds */
 const HINT = 3800;
-/** long enough for the last notes */
-const QUIET_AFTER = 2500;
+/** seconds the bird chews on what flew into its bill */
+const CHEW = 0.6;
 const KEYS: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
   KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1],
@@ -37,6 +38,10 @@ export class Play {
   /** the last sign came from a finger, which needs no ring outside the game */
   private touched = matchMedia('(pointer: coarse)').matches;
   private knowsHearts = false;
+  private knowsFood = false;
+  private knowsMirror = false;
+  private deeds: Deeds = NO_DEEDS;
+  private vain = false;
   private readonly held = new Set<string>();
   private paused = false;
   private shown = -1;
@@ -54,22 +59,25 @@ export class Play {
   private readonly save: Save;
   private readonly hooks: PlayHooks;
 
-  constructor(view: View, performer: Performer, temper: Temper, cursor: Cursor, save: Save, hooks: PlayHooks) {
+  constructor(view: View, performer: Performer, temper: Temper, cursor: Cursor, sounds: Sounds, save: Save, hooks: PlayHooks) {
     this.view = view;
     this.performer = performer;
     this.temper = temper;
     this.cursor = cursor;
     this.save = save;
     this.hooks = hooks;
-    this.sounds = new Sounds(save.sound);
-    const sound = find<HTMLButtonElement>('#sound');
-    sound.setAttribute('aria-pressed', String(save.sound));
-    sound.addEventListener('click', () => {
-      save.sound = this.sounds.on = !this.sounds.on;
-      sound.setAttribute('aria-pressed', String(save.sound));
-      if (save.sound) this.sounds.wake();
-      keep(save);
-    });
+    this.sounds = sounds;
+    const switches = all<HTMLButtonElement>('[data-sound]');
+    const mark = (): void => switches.forEach((b) => b.setAttribute('aria-pressed', String(save.sound)));
+    mark();
+    for (const button of switches) {
+      button.addEventListener('click', () => {
+        save.sound = sounds.on = !sounds.on;
+        mark();
+        if (save.sound) sounds.wake();
+        keep(save);
+      });
+    }
     find('#leave').addEventListener('click', () => this.quit());
     addEventListener('keydown', (e) => {
       if (!this.on) return;
@@ -106,14 +114,20 @@ export class Play {
       depth: (z) => bird.depth(z),
       sent: (kind) => {
         if (kind === 'heart' && !this.knowsHearts) this.tell('Let the hearts in');
+        if (isDish(kind) && !this.knowsFood) this.tell(`${kind.charAt(0).toUpperCase()}${kind.slice(1)}! Let it in`);
+        if (kind === 'mirror' && !this.knowsMirror) this.tell('A mirror! Look into it');
       },
       judged: (kind, x, y, points, row) => {
         this.save.judged[kind] = (this.save.judged[kind] ?? 0) + 1;
         this.sounds.pop(row);
         this.float(`+${points}`, x, y);
         if (row % 5 === 0) this.temper.say(row % 10 === 0 ? 'pfft' : 'ugh', 1100);
+        this.deeds.row = row;
+        this.earn();
       },
       hit: (side) => {
+        this.deeds.row = 0;
+        this.deeds.hits++;
         this.performer.react('hmph', side);
         this.temper.say('hmph', 1300);
         this.sounds.bonk();
@@ -126,14 +140,36 @@ export class Play {
         this.sounds.love();
         this.float(`+${LOVE}`, x, y);
       },
-      broke: () => {
-        this.knowsHearts = false;
+      ate: (dish, x, y) => {
+        this.knowsFood = true;
+        this.save.eaten[dish] = (this.save.eaten[dish] ?? 0) + 1;
+        this.performer.bite(CHEW);
+        this.temper.say('nom', 900);
+        if (dish === 'pasta') this.sounds.slurp(0.35);
+        else this.sounds.crunch();
+        this.sounds.gulp(CHEW);
+        this.float(`+${LOVE}`, x, y);
+        this.earn();
+      },
+      broke: (kind) => {
+        if (kind === 'heart') this.knowsHearts = false;
+        else this.knowsFood = false;
+        this.deeds.row = 0;
         this.sounds.crack();
-        this.tell('Not the hearts!');
+        this.tell(`Not the ${kind === 'heart' ? 'hearts' : kind}!`);
+      },
+      admired: () => {
+        this.knowsMirror = true;
+        this.deeds.mirrors++;
+        this.sounds.shimmer();
+        this.performer.perform('vain');
+        this.tell('Time slows for beauty');
+        this.earn();
       },
       levelled: (level) => {
         this.sounds.level();
         this.level.textContent = `LVL ${level}`;
+        this.earn();
       },
       over: (tally) => {
         this.sounds.over();
@@ -143,7 +179,7 @@ export class Play {
     await bird.warm();
     this.game = game;
     // one model at a time, so that none of them holds up a frame
-    [...TOYS, 'heart' as const].forEach((kind, i) => {
+    [...TOYS, 'heart' as const, 'mirror' as const].forEach((kind, i) => {
       setTimeout(() => createToy(kind).material.dispose(), 40 * i);
     });
   }
@@ -169,6 +205,7 @@ export class Play {
     const { x, y } = this.aim ?? { x: innerWidth / 2, y: innerHeight * 0.25 };
     this.point(x, y, this.touched);
     game.start();
+    this.deeds = { ...NO_DEEDS, tally: game.tally };
     this.tell('Stare at them until they pop');
     this.hooks.began();
     this.hud.focus({ preventScroll: true });
@@ -224,7 +261,12 @@ export class Play {
       this.performer.watch(game.aim.x, game.aim.y);
     }
     game.update(dt);
+    if (this.vain !== (this.on && game.vain > 0)) {
+      this.vain = !this.vain;
+      this.stage.classList.toggle('is-vain', this.vain);
+    }
     this.performer.setStare(this.on && game.staring);
+    if (this.on) this.performer.open(game.appetite);
     if (!this.on) return;
     const { tally } = game;
     temper.judgement.put(tally.judgement);
@@ -266,11 +308,11 @@ export class Play {
     document.documentElement.classList.remove('is-gaming');
     this.level.textContent = 'LVL 99';
     this.performer.setStare(false);
+    this.performer.open(0);
+    this.performer.endAct();
     this.view.setPlaying(false);
     this.temper.reset();
-    window.setTimeout(() => {
-      if (!this.on) this.sounds.sleep();
-    }, QUIET_AFTER);
+    this.sounds.rest();
     this.hooks.ended(tally);
   }
 
@@ -282,6 +324,13 @@ export class Play {
   private toPage(x: number, y: number): { x: number; y: number } {
     const { head } = this.view;
     return { x: head.x + x * head.unit, y: head.y - y * head.unit };
+  }
+
+  private earn(): void {
+    const medal = award(this.save, this.deeds);
+    if (!medal) return;
+    this.sounds.level();
+    this.tell(`Medal: ${medal.name}`);
   }
 
   private tell(words: string, stay = false): void {

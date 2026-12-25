@@ -1,10 +1,10 @@
 import {
   Euler, Group, LinearFilter, Matrix4, Mesh, OrthographicCamera, PerspectiveCamera,
-  PlaneGeometry, Quaternion, Scene, ShaderMaterial, Vector3, Vector4,
+  PlaneGeometry, Quaternion, Scene, ShaderMaterial, Vector2, Vector3, Vector4,
   WebGLRenderer, WebGLRenderTarget, NoBlending, CustomBlending, OneFactor, OneMinusSrcAlphaFactor,
 } from 'three';
 import { JOINT_HEAD, JOINT_NECK, NECK } from './anatomy.ts';
-import { createBeak, createFur, createSkin, type Uniforms } from './body.ts';
+import { createBeak, createFur, createSkin, type Beak, type Uniforms } from './body.ts';
 import { Eye } from './eyes.ts';
 import type { BirdParts } from './parts.ts';
 import { CHERRY, linear, PINK, type Coat, type Wool } from './plumes.ts';
@@ -37,16 +37,23 @@ export class Bird {
   readonly renderer: WebGLRenderer;
   /** Things that hang in front of the bird, in head units from the point between its eyes. */
   readonly front = new Scene();
+  /** Food. Unlike the things in front it can disappear behind the bill. */
+  readonly table = new Scene();
+  /** Where the bill opens, in head units, wherever the head has turned to. */
+  readonly mouth = new Vector3();
   private readonly camera = new PerspectiveCamera(FOV, 1, 1, 60);
   private readonly scene = new Scene();
   private readonly woolScene = new Scene();
   readonly wardrobe = new Wardrobe();
   private readonly head = new Group();
   private readonly eyes: [Eye, Eye];
+  private readonly beak: Beak;
   private readonly uniforms: Uniforms = {
     uHeadTurn: { value: new Vector4(0, 0, 0, 1) },
     uNeckTurn: { value: new Vector4(0, 0, 0, 1) },
     uDrag: { value: new Vector3() },
+    uGape: { value: new Vector2() },
+    uMeal: { value: new Vector3() },
     uThin: { value: 1 },
     ...paint(COAT, PINK),
     ...paint(WOOL, CHERRY),
@@ -78,7 +85,8 @@ export class Bird {
     this.scene.add(createSkin(parts.head, this.uniforms));
     this.scene.add(createFur(parts.down, this.uniforms));
     this.eyes = [new Eye(-1, this.uniforms), new Eye(1, this.uniforms)];
-    this.head.add(createBeak(parts.beak, this.uniforms), this.eyes[0].group, this.eyes[1].group, this.wardrobe.group);
+    this.beak = createBeak(parts.beak, this.uniforms);
+    this.head.add(this.beak.group, this.eyes[0].group, this.eyes[1].group, this.wardrobe.group);
     this.head.matrixAutoUpdate = false;
     this.scene.add(this.head);
 
@@ -146,7 +154,7 @@ export class Bird {
 
   /** The same for whatever hangs in front, before it is needed. */
   async warm(): Promise<void> {
-    await this.renderer.compileAsync(this.front, this.camera);
+    await Promise.all([this.front, this.table].map((scene) => this.renderer.compileAsync(scene, this.camera)));
   }
 
   dress(coat: Coat, wool: Wool): void {
@@ -195,6 +203,9 @@ export class Bird {
     (this.uniforms.uHeadTurn.value as Vector4).copy(this.headTurn as unknown as Vector4);
     (this.uniforms.uNeckTurn.value as Vector4).copy(this.neckTurn as unknown as Vector4);
     (this.uniforms.uDrag.value as Vector3).set(pose.dragX, pose.dragY, 0);
+    this.beak.open(pose.gape > 0.004);
+    (this.uniforms.uGape.value as Vector2).set(pose.gape, pose.chew);
+    (this.uniforms.uMeal.value as Vector3).set(pose.gulp, pose.lump, pose.stuffed);
 
     joint(this.head.matrix, this.headTurn, JOINT_HEAD.low, JOINT_HEAD.high);
     this.head.matrix.premultiply(joint(scratch, this.neckTurn, JOINT_NECK.low, JOINT_NECK.high));
@@ -213,6 +224,34 @@ export class Bird {
       eye.look(this.gaze);
     });
     this.scene.position.y = this.woolScene.position.y = pose.breath;
+    this.mouth.set(0, -0.42 - pose.gape * 0.1, 0.78).applyMatrix4(this.head.matrix);
+    this.mouth.y += pose.breath;
+  }
+
+  /** One picture of any size, for a poster. What is on the page stays as it was. */
+  picture(width: number, height: number, place: { x: number; y: number; scale: number }, pose: Pose): HTMLCanvasElement {
+    const { frame, renderer } = this;
+    const ratio = renderer.getPixelRatio();
+    this.front.visible = this.table.visible = false;
+    this.layout({ width, height, ...place }, 1.5);
+    this.setPose(pose);
+    this.render();
+    const copy = document.createElement('canvas');
+    copy.width = renderer.domElement.width;
+    copy.height = renderer.domElement.height;
+    const c = copy.getContext('2d')!;
+    c.drawImage(renderer.domElement, 0, 0);
+    // the shoulders fade out where the name will stand
+    const fade = c.createLinearGradient(0, copy.height * 0.78, 0, copy.height * 0.99);
+    fade.addColorStop(0, '#000');
+    fade.addColorStop(1, 'transparent');
+    c.globalCompositeOperation = 'destination-in';
+    c.fillStyle = fade;
+    c.fillRect(0, 0, copy.width, copy.height);
+    this.front.visible = this.table.visible = true;
+    this.layout(frame, ratio);
+    this.render();
+    return copy;
   }
 
   render(): void {
@@ -238,6 +277,7 @@ export class Bird {
     this.blurMaterial.uniforms.uMap.value = this.woolBlur.texture;
     step.set(0, (scale * 3.2) / height, 0, 0);
     renderer.render(this.pasteScene, this.flat);
+    if (this.table.children.length > 0) renderer.render(this.table, this.camera);
     if (this.front.children.length > 0) {
       renderer.clearDepth();
       renderer.render(this.front, this.camera);

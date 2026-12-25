@@ -40,16 +40,21 @@ export class Runway {
         bird.wardrobe.wear(extras);
         const names = extras.map((id) => EXTRAS.find((x) => x.id === id)?.name.toLowerCase());
         this.look.textContent = [wool.name, ...names].join(', ');
-        if (this.calm) return;
-        this.flash.classList.remove('is-fired');
-        void this.flash.offsetWidth;
-        this.flash.classList.add('is-fired');
+        this.fire();
       }, 350 + i * beat));
     });
     this.timers.push(window.setTimeout(() => {
       this.stop();
       done();
     }, length));
+  }
+
+  /** The flash of a camera. */
+  fire(): void {
+    if (this.calm) return;
+    this.flash.classList.remove('is-fired');
+    void this.flash.offsetWidth;
+    this.flash.classList.add('is-fired');
   }
 
   stop(): void {

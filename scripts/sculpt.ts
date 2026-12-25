@@ -1,5 +1,5 @@
-/** Builds public/bird.bin from the distance fields: `npm run sculpt`. */
-import { mkdirSync, writeFileSync } from 'node:fs';
+/** Builds src/snobbird/bird/bird.bin from the distance fields: `npm run sculpt`. */
+import { writeFileSync } from 'node:fs';
 import {
   bareDistance, beakField, bodyField, furLength, headField,
 } from '../src/snobbird/bird/anatomy.ts';
@@ -79,8 +79,7 @@ const started = performance.now();
 const head = sculpt(headField, [-1.08, -1.98, -0.81], [1.08, 0.9, 0.9], 0.036, true);
 const beak = sculpt(beakField, [-0.801, -0.63, 0.18], [0.801, 0.15, 1.02], 0.0163, false);
 const file = encode([head, beak]);
-mkdirSync('public', { recursive: true });
-writeFileSync('public/bird.bin', new Uint8Array(file));
+writeFileSync('src/snobbird/bird/bird.bin', new Uint8Array(file));
 console.log(
   `head ${head.positions.length / 3} vertices, beak ${beak.positions.length / 3} vertices, `
   + `${(file.byteLength / 1024).toFixed(0)} KB, ${((performance.now() - started) / 1000).toFixed(1)} s`,

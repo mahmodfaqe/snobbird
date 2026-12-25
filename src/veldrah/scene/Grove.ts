@@ -27,6 +27,8 @@ vec2 framePoint() {
 `;
 
 const EMBERS = 90;
+/** seconds until the last spark of a name has gone out */
+const NAME_LASTS = 7.5;
 
 export class Grove {
   private readonly renderer: WebGLRenderer;
@@ -37,6 +39,8 @@ export class Grove {
   private readonly view = new Vector4(0, 0, 1920, 1080);
   private readonly uniforms: Record<string, IUniform>;
   private readonly dots: Points[] = [];
+  private name: Points<BufferGeometry, ShaderMaterial> | null = null;
+  private nameAge = 0;
   private pan = 0;
   private panTo = 0;
   private gust = 0;
@@ -350,6 +354,85 @@ export class Grove {
     this.gust = 1;
   }
 
+  /** Whether the graphics card is given many sparks at once. */
+  get fine(): boolean {
+    return this.wide > 900;
+  }
+
+  /** Sparks at the given places, x and y in pixels of the canvas, that light up and rise into the crown. */
+  burn(places: Float32Array): void {
+    this.endName();
+    const { x, y, z: across, w: down } = this.view;
+    const many = places.length / 2;
+    const place = new Float32Array(many * 3);
+    const trait = new Float32Array(many * 2);
+    for (let i = 0; i < many; i++) {
+      place[i * 3] = x + (places[i * 2] / this.wide) * across;
+      place[i * 3 + 1] = y + (places[i * 2 + 1] / this.high) * down;
+      place[i * 3 + 2] = places[i * 2] / this.wide;
+      trait[i * 2] = Math.random();
+      trait[i * 2 + 1] = 0.8 + Math.random() ** 3 * 2.6;
+    }
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute(place, 3));
+    g.setAttribute('trait', new Float32BufferAttribute(trait, 2));
+    const name = new Points(g, new ShaderMaterial({
+      uniforms: { ...this.uniforms, uAge: { value: 0 } },
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      vertexShader: /* glsl */ `
+        attribute vec2 trait;
+        uniform vec4 uView;
+        uniform vec2 uPixel;
+        uniform float uAge;
+        varying float vGlow;
+        varying float vHeat;
+        void main() {
+          float own = trait.x;
+          float lit = smoothstep(0.0, 0.5, uAge - position.z * 0.7 - own * 0.3);
+          float fly = max(0.0, uAge - 1.9 - position.z * 1.5 - own * 0.8);
+          float t = clamp(fly / (2.0 + own), 0.0, 1.0);
+          vec2 p = position.xy;
+          vec2 crown = vec2(uView.x + uView.z * 0.5 + (fract(own * 91.0) - 0.5) * 860.0, 330.0 + (fract(own * 53.0) - 0.5) * 380.0);
+          p = mix(p, crown, t * t * 0.9);
+          p.x += sin(fly * (1.7 + own * 2.2) + own * 50.0) * 34.0 * t;
+          p.y -= sin(fly * (1.3 + own) + own * 20.0) * 20.0 * t + 40.0 * t;
+          float shimmer = 0.74 + 0.26 * sin(uAge * (5.0 + own * 9.0) + own * 300.0);
+          vGlow = lit * shimmer * (1.0 - smoothstep(0.55, 1.0, t));
+          vHeat = t;
+          vec2 at = (p - uView.xy) / uView.zw;
+          gl_Position = vec4(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0, 0.0, 1.0);
+          gl_PointSize = max(2.0, (2.6 + trait.y * (1.6 + t * 3.0)) * uPixel.x * 1.5);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying float vGlow;
+        varying float vHeat;
+        void main() {
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          float a = exp(-d * d * 5.0) * (1.0 - d * 0.6);
+          vec3 c = mix(vec3(1.0, 0.8, 0.52), vec3(1.0, 0.36, 0.1), smoothstep(0.0, 0.7, vHeat));
+          gl_FragColor = vec4(c * max(0.0, a) * vGlow, 1.0);
+        }
+      `,
+    }));
+    name.frustumCulled = false;
+    name.renderOrder = 3;
+    this.name = name;
+    this.nameAge = 0;
+    this.mainScene.add(name);
+  }
+
+  private endName(): void {
+    if (!this.name) return;
+    this.name.removeFromParent();
+    this.name.geometry.dispose();
+    this.name.material.dispose();
+    this.name = null;
+  }
+
   render(time: number, dt: number, hour: number, grown: number): void {
     this.pan += (this.panTo - this.pan) * (1 - Math.exp(-dt * 2.4));
     this.gust *= Math.exp(-dt * 0.55);
@@ -358,6 +441,11 @@ export class Grove {
     this.uniforms.uPan.value = this.pan;
     this.uniforms.uGrown.value = grown;
     this.uniforms.uGust.value = this.gust;
+    if (this.name) {
+      this.nameAge += dt;
+      this.name.material.uniforms.uAge.value = this.nameAge;
+      if (this.nameAge > NAME_LASTS) this.endName();
+    }
     this.renderer.setRenderTarget(this.skyTarget);
     this.renderer.render(this.skyScene, this.flat);
     this.renderer.setRenderTarget(null);

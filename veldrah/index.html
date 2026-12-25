@@ -18,6 +18,10 @@
   <link rel="canonical" href="https://mahmodfaqe.github.io/snobbird/veldrah/">
   <link rel="icon" href="/veldrah.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/touch-veldrah.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/src/fonts/italiana.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/src/fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/src/veldrah/veldrah.css">
@@ -46,6 +50,9 @@
         <button type="button" data-hour="2">Relics</button>
         <button type="button" data-hour="0.35">Crown</button>
       </nav>
+      <button type="button" class="hear" id="hear" aria-pressed="false" aria-label="Sound of the place">
+        <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5h5L17 6.5v19l-7.5-6h-5z"/><path class="waves" d="M21 12a6 6 0 0 1 0 8M24.4 8.8a10.6 10.6 0 0 1 0 14.4"/><path class="off" d="m21.5 13 6 6m0-6-6 6"/></svg>
+      </button>
       <form class="search" id="search" role="search">
         <input id="query" type="search" name="q" placeholder="Search" aria-label="Search the menu" autocomplete="off" tabindex="-1">
         <button type="submit" id="find" aria-label="Search" aria-expanded="false" aria-controls="query">
@@ -88,13 +95,23 @@
       <span class="film-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 5.6v12.8L18.8 12z" fill="currentColor"/></svg></span>
     </button>
 
-    <button type="button" class="ashes" id="ashes">
-      <img src="/src/veldrah/coal.webp" alt="" width="320" height="320">
-      <span>
-        <strong>THE ASHES</strong>
-        <span>What the fire leaves is not nothing. Veldrah keeps every name it has taken.</span>
-      </span>
-    </button>
+    <div class="ashes" id="ashes">
+      <button type="button" class="coal" id="coal" aria-expanded="false" aria-controls="naming">
+        <img src="/src/veldrah/coal.webp" alt="" width="320" height="320">
+        <span>
+          <strong>THE ASHES</strong>
+          <span id="kept">What the fire leaves is not nothing. Veldrah keeps every name it has taken.</span>
+        </span>
+      </button>
+      <form class="naming" id="naming" hidden>
+        <label for="given">Give the fire a name</label>
+        <span>
+          <input id="given" name="given" type="text" maxlength="24" dir="auto" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+          <button type="submit" aria-label="Give it to the fire"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12h35M28 3l9 9-9 9"/></svg></button>
+        </span>
+      </form>
+    </div>
+    <p class="written" id="written" dir="auto" aria-hidden="true"></p>
   </main>
   <script type="module" src="/src/veldrah/main.ts"></script>
 </body>

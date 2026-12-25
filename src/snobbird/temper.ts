@@ -7,7 +7,10 @@ const HOLD = 2800;
 const RECOVERY = 9000;
 const COUNT_TIME = 550;
 
-const LEAN: Record<Mood, string> = { hmph: '-5deg', ugh: '9deg', pfft: '-7deg', nope: '6deg' };
+/** All that ever comes out of its bill. */
+export type Word = Mood | 'nom' | 'meh';
+
+const LEAN: Record<Word, string> = { hmph: '-5deg', ugh: '9deg', pfft: '-7deg', nope: '6deg', nom: '-4deg', meh: '7deg' };
 
 /** One line of the stats card. */
 export class Gauge {
@@ -66,13 +69,13 @@ export class Temper {
   private hideTimer = 0;
   private calmTimer = 0;
 
-  say(mood: Mood, hold = HOLD): void {
-    const words = `${mood}.`;
+  say(word: Word, hold = HOLD): void {
+    const words = `${word}.`;
     this.bubble.classList.remove('is-said');
     void this.bubble.offsetWidth;
     this.bubble.textContent = words;
     this.says.textContent = words;
-    this.bubble.style.setProperty('--lean', LEAN[mood]);
+    this.bubble.style.setProperty('--lean', LEAN[word]);
     this.bubble.classList.add('is-said');
     clearTimeout(this.hideTimer);
     this.hideTimer = window.setTimeout(() => this.hush(), hold);

@@ -1,6 +1,7 @@
 import { find } from '../shared/dom.ts';
 import { Sharpness } from '../shared/sharpness.ts';
 import type { Bird } from './bird/Bird.ts';
+import sculpt from './bird/bird.bin?url';
 import { fetchParts } from './bird/parts.ts';
 import type { Performer } from './performer.ts';
 
@@ -44,7 +45,7 @@ export class View {
   async wake(performer: Performer): Promise<void> {
     const [{ Bird: Model }, parts] = await Promise.all([
       import('./bird/Bird.ts'),
-      fetchParts(`${import.meta.env.BASE_URL}bird.bin`, this.light ? 34000 : 70000),
+      fetchParts(sculpt, this.light ? 34000 : 70000),
     ]);
     const model = new Model(this.canvas, parts);
     await model.ready();

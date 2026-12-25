@@ -1,0 +1,49 @@
+import { EXTRAS, KNITS } from '../snobbird/closet.ts';
+import type { Save } from '../snobbird/save.ts';
+
+/** What an account keeps. Whether there is sound is up to each device. */
+export type Kept = Omit<Save, 'sound'>;
+
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+export const pack = ({ sound: _, ...kept }: Save): Kept => copy(kept);
+
+type Counts = Partial<Record<string, number>>;
+
+function count(base: Counts, here: Counts, there: Counts): Counts {
+  const names = new Set([...Object.keys(here), ...Object.keys(there)]);
+  return Object.fromEntries([...names].map((n) => [n, Math.max(0, (there[n] ?? 0) + (here[n] ?? 0) - (base[n] ?? 0))]));
+}
+
+const join = (a: string[], b: string[]): string[] => [...new Set([...a, ...b])];
+
+/** The same content in the same words, whatever order the names are in. */
+export const words = (value: unknown): string => JSON.stringify(value, (_, part: unknown) => (
+  part && typeof part === 'object' && !Array.isArray(part)
+    ? Object.fromEntries(Object.entries(part).sort(([a], [b]) => (a < b ? -1 : 1)))
+    : part
+));
+
+/**
+ * Brings together what this device and the account have changed since they last agreed on base.
+ * Numbers add up, collections are joined, and where only one can win it is the latest choice made here.
+ */
+export function merge(base: Kept, here: Kept, there: Kept): Kept {
+  const choose = <K extends 'bird' | 'knit' | 'extras'>(key: K): Kept[K] =>
+    (words(here[key]) === words(base[key]) ? there[key] : here[key]);
+  // bought on two devices, paid once
+  const back = [...KNITS, ...EXTRAS]
+    .filter(({ id }) => here.owned.includes(id) && there.owned.includes(id) && !base.owned.includes(id))
+    .reduce((sum, { price }) => sum + price, 0);
+  return copy({
+    fans: Math.max(0, there.fans + here.fans - base.fans + back),
+    best: Math.max(here.best, there.best),
+    judged: count(base.judged, here.judged, there.judged),
+    eaten: count(base.eaten, here.eaten, there.eaten),
+    owned: join(there.owned, here.owned),
+    medals: join(there.medals, here.medals),
+    bird: choose('bird'),
+    knit: choose('knit'),
+    extras: choose('extras'),
+  });
+}

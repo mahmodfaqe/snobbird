@@ -1,12 +1,17 @@
 import {
-  BufferAttribute, BufferGeometry, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute,
+  BufferAttribute, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedBufferAttribute,
   InstancedBufferGeometry, Mesh, ShaderMaterial, type IUniform,
 } from 'three';
 import type { Strands } from './fur.ts';
 import type { Sculpt } from './meshFile.ts';
-import { PLUMAGE, POSE, STUDIO, vec3 } from './shaders.ts';
+import { BILL, PLUMAGE, POSE, STUDIO, vec3 } from './shaders.ts';
 
 export type Uniforms = Record<string, IUniform>;
+
+const f = (n: number): string => n.toFixed(1);
+/** The same line as mouth() in BILL. */
+const mouthLine = (x: number): number =>
+  -0.352 - 0.03 * Math.exp((-x * x) / 0.016) - 0.135 * (Math.abs(x) / 0.7) ** 2.6;
 
 function geometry(mesh: Sculpt): BufferGeometry {
   const g = new BufferGeometry();
@@ -136,20 +141,50 @@ export function createFur(strands: Strands, uniforms: Uniforms): Mesh {
   return mesh;
 }
 
-export function createBeak(beak: Sculpt, uniforms: Uniforms): Mesh {
-  const mesh = new Mesh(geometry(beak), new ShaderMaterial({
-    uniforms,
+const WHOLE = 0;
+const UPPER = 1;
+const LOWER = 2;
+
+/** The bill in one piece while it is shut, and in two halves with the mouth between them while it is open. */
+export function createBeak(beak: Sculpt, uniforms: Uniforms): Beak {
+  const shape = geometry(beak);
+  const [whole, upper, lower] = [WHOLE, UPPER, LOWER].map((half) => new Mesh(shape, horn(half, uniforms)));
+  const inside = new Mesh(gap(beak), throat(uniforms));
+  const group = new Group();
+  group.add(whole, upper, lower, inside);
+  for (const mesh of [whole, upper, lower, inside]) mesh.frustumCulled = false;
+  const open = (on: boolean): void => {
+    whole.visible = !on;
+    upper.visible = lower.visible = inside.visible = on;
+  };
+  open(false);
+  return { group, open };
+}
+
+export interface Beak {
+  group: Group;
+  open(on: boolean): void;
+}
+
+function horn(half: number, uniforms: Uniforms): ShaderMaterial {
+  return new ShaderMaterial({
+    uniforms: { ...uniforms, uHalf: { value: half } },
     vertexShader: /* glsl */ `
       attribute float open;
       varying vec3 vNormal;
       varying vec3 vWorld;
       varying vec3 vRest;
       varying float vOpen;
+      uniform float uHalf;
+      ${BILL}
       void main() {
         vRest = position;
         vOpen = open;
         vNormal = mat3(modelMatrix) * normal;
-        vec4 world = modelMatrix * vec4(position, 1.0);
+        vec3 p = position;
+        if (uHalf == ${f(UPPER)}) p += raise(p);
+        if (uHalf == ${f(LOWER)}) p += jaw(p.x);
+        vec4 world = modelMatrix * vec4(p, 1.0);
         vWorld = world.xyz;
         gl_Position = projectionMatrix * viewMatrix * world;
       }
@@ -159,11 +194,13 @@ export function createBeak(beak: Sculpt, uniforms: Uniforms): Mesh {
       varying vec3 vWorld;
       varying vec3 vRest;
       varying float vOpen;
+      uniform float uHalf;
       uniform vec3 uHorn;
       uniform vec3 uHornEdge;
       uniform vec3 uHornTop;
       uniform vec3 uCrease;
       ${STUDIO}
+      ${BILL}
       float hash(vec3 p) {
         return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
       }
@@ -176,20 +213,20 @@ export function createBeak(beak: Sculpt, uniforms: Uniforms): Mesh {
           mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
           f.z);
       }
-      float mouth(float x) {
-        float a = abs(x);
-        return -0.352 - 0.03 * exp(-x * x / 0.016) - 0.135 * pow(a / 0.7, 2.6);
-      }
       void main() {
+        float line = vRest.y - mouth(vRest.x);
+        if (uHalf != ${f(WHOLE)}) {
+          bool below = line < 0.0 && abs(vRest.x) < 0.66;
+          if (below != (uHalf == ${f(LOWER)})) discard;
+        }
         vec3 n = normalize(vNormal);
         vec3 v = normalize(cameraPosition - vWorld);
         float grain = noise(vRest * 34.0) * 0.6 + noise(vRest * 90.0) * 0.4;
         n = normalize(n + (vec3(noise(vRest * 60.0), noise(vRest * 60.0 + 9.0), noise(vRest * 60.0 + 17.0)) - 0.5) * 0.012);
         float open = vOpen;
-        float line = vRest.y - mouth(vRest.x);
         float reach = smoothstep(0.7, 0.6, abs(vRest.x)) * step(0.3, vRest.z);
-        float gap = smoothstep(0.013, 0.003, abs(line + 0.004)) * reach;
-        float lipShade = smoothstep(0.075, 0.0, -line) * step(line, 0.0) * reach;
+        float gap = smoothstep(0.013, 0.003, abs(line + 0.004)) * reach * (1.0 - smoothstep(0.0, 0.12, uGape.x));
+        float lipShade = smoothstep(0.075, 0.0, -line) * step(line, 0.0) * reach * (1.0 - uGape.x);
         vec3 horn = mix(uHorn, uHornEdge, smoothstep(0.25, 0.7, abs(vRest.x)));
         horn = mix(horn, uHornTop, smoothstep(-0.12, 0.06, vRest.y) * 0.5);
         horn *= 0.93 + grain * 0.14;
@@ -212,7 +249,89 @@ export function createBeak(beak: Sculpt, uniforms: Uniforms): Mesh {
         gl_FragColor = vec4(display(c), 1.0);
       }
     `,
-  }));
-  mesh.frustumCulled = false;
-  return mesh;
+  });
+}
+
+const ACROSS = 64;
+const DOWN = 10;
+
+/** A curtain between the lips: x across, y from the upper lip at 0 to the lower one at 1, z where the lips are. */
+function gap(beak: Sculpt): BufferGeometry {
+  const front = lips(beak);
+  const place: number[] = [];
+  const index: number[] = [];
+  for (let i = 0; i <= ACROSS; i++) {
+    const x = ((i / ACROSS) * 2 - 1) * 0.66;
+    for (let j = 0; j <= DOWN; j++) place.push(x, j / DOWN, front(x));
+  }
+  for (let i = 0; i < ACROSS; i++) {
+    for (let j = 0; j < DOWN; j++) {
+      const a = i * (DOWN + 1) + j;
+      const b = a + DOWN + 1;
+      index.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(place, 3));
+  g.setIndex(index);
+  return g;
+}
+
+/** How far the line between the lips stands out, measured on the sculpt and smoothed. */
+function lips({ positions }: Sculpt): (x: number) => number {
+  const many = 23;
+  const at = (x: number): number => ((Math.abs(x) / 0.66) * (many - 1));
+  const most = new Array<number>(many).fill(0);
+  for (let i = 0; i < positions.length; i += 3) {
+    const x = positions[i];
+    const y = positions[i + 1];
+    if (Math.abs(x) > 0.67 || Math.abs(y - mouthLine(x)) > 0.014) continue;
+    const k = Math.min(many - 1, Math.round(at(x)));
+    most[k] = Math.max(most[k], positions[i + 2]);
+  }
+  const even = most.map((z, k) => (z + (most[k - 1] ?? z) + (most[k + 1] ?? z)) / 3);
+  return (x) => {
+    const k = Math.min(many - 1.001, at(x));
+    const n = Math.floor(k);
+    return even[n] + (even[n + 1] - even[n]) * (k - n);
+  };
+}
+
+/** The inside of the bill: dark towards the throat, with a tongue lying on the lower half. */
+function throat(uniforms: Uniforms): ShaderMaterial {
+  return new ShaderMaterial({
+    side: DoubleSide,
+    uniforms,
+    vertexShader: /* glsl */ `
+      varying vec2 vAt;
+      ${BILL}
+      void main() {
+        vAt = position.xy;
+        float lip = mouth(position.x);
+        // both edges reach behind the lips, so that no gap shows when the head turns
+        float hide = smoothstep(0.66, 0.5, abs(position.x));
+        vec3 high = vec3(position.x, lip + 0.03 * hide, position.z - 0.03);
+        vec3 low = vec3(position.x, lip - 0.035 * hide, position.z - 0.045) + jaw(position.x);
+        vec3 p = mix(high + raise(high), low, position.y);
+        gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec2 vAt;
+      ${STUDIO}
+      void main() {
+        float x = vAt.x;
+        float y = vAt.y;
+        float depth = sin(y * 3.1416) * smoothstep(0.6, 0.12, abs(x));
+        vec3 c = mix(${vec3(0x7a2a2c)}, ${vec3(0x1f0508)}, smoothstep(0.08, 0.8, depth));
+        c *= mix(0.55, 1.0, smoothstep(0.0, 0.3, y));
+        float edge = 0.4 - 0.05 * y;
+        float hump = 0.6 + 0.35 * pow(abs(x) / edge, 4.0) + 0.05 * exp(-x * x / 0.002);
+        float tongue = smoothstep(hump, hump + 0.07, y) * smoothstep(edge, edge - 0.03, abs(x));
+        float shine = exp(-pow((y - 0.79) / 0.07, 2.0)) * smoothstep(0.2, 0.05, abs(x + 0.1));
+        c = mix(c, ${vec3(0xb8504f)} * (0.62 + 0.5 * y) + shine * 0.12, tongue);
+        gl_FragColor = vec4(display(c), 1.0);
+      }
+    `,
+  });
 }
