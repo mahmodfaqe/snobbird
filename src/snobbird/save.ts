@@ -1,0 +1,60 @@
+import type { Extra } from './bird/wardrobe.ts';
+import type { Toy } from './game/rules.ts';
+
+/** What is kept between visits, on this device only. */
+export interface Save {
+  fans: number;
+  best: number;
+  judged: Partial<Record<Toy, number>>;
+  owned: string[];
+  bird: string;
+  knit: string;
+  extras: Extra[];
+  sound: boolean;
+}
+
+const KEY = 'snobbird';
+
+const fresh = (): Save => ({
+  fans: 12400, best: 0, judged: {}, owned: ['cherry'], bird: 'snobsworth', knit: 'cherry', extras: [], sound: true,
+});
+
+export function load(): Save {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    if (kept && typeof kept === 'object') return repair(kept);
+  } catch {
+    // private windows may refuse storage; the page then starts afresh each time
+  }
+  return fresh();
+}
+
+/** Takes over only what has the expected type, so that a damaged entry cannot stop the page. */
+function repair(kept: Partial<Save>): Save {
+  const save = fresh();
+  for (const key of Object.keys(save) as (keyof Save)[]) {
+    const value = kept[key];
+    const usual = save[key];
+    if (value && typeof value === typeof usual && Array.isArray(value) === Array.isArray(usual)) {
+      Object.assign(save, { [key]: value });
+    }
+  }
+  if (kept.sound === false) save.sound = false;
+  if (kept.fans === 0) save.fans = 0;
+  return save;
+}
+
+export function keep(save: Save): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(save));
+  } catch {
+    // nothing to do: the visit goes on without being remembered
+  }
+}
+
+/** 950, 12.4k, 1.2m */
+export function short(n: number): string {
+  if (n < 1000) return String(n);
+  if (n < 999950) return `${(Math.floor(n / 100) / 10).toFixed(1).replace(/\.0$/, '')}k`;
+  return `${(Math.floor(n / 1e5) / 10).toFixed(1).replace(/\.0$/, '')}m`;
+}

@@ -1,0 +1,188 @@
+import { all, find } from '../shared/dom.ts';
+import { EXTRAS, FLOCK, KNITS, type Character } from './closet.ts';
+import { TOYS } from './game/rules.ts';
+import type { Act, Mood } from './performer.ts';
+import { keep, short, type Save } from './save.ts';
+
+export type RoomName = 'lobby' | 'flock' | 'drama' | 'runway' | 'shame' | 'shop' | 'over';
+
+export interface RoomHooks {
+  /** Puts the saved bird, sweater and extras on the model. */
+  dress(): void;
+  act(name: Act): void;
+  say(mood: Mood): void;
+  walk(): void;
+  opened(name: RoomName): void;
+}
+
+const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
+const price = (n: number): string => (n === 0 ? 'Yours' : short(n));
+
+/** The right-hand column. Every item of the menu opens another room there. */
+export class Rooms {
+  current: RoomName = 'lobby';
+  private readonly save: Save;
+  private readonly hooks: RoomHooks;
+  private readonly rooms = new Map(all<HTMLElement>('[data-room]').map((e) => [e.dataset.room as RoomName, e]));
+
+  constructor(save: Save, hooks: RoomHooks) {
+    this.save = save;
+    this.hooks = hooks;
+    this.fillFlock();
+    this.fillShame();
+    this.fillShop();
+    all<HTMLButtonElement>('[data-act]').forEach((button) => {
+      button.addEventListener('click', () => hooks.act(button.dataset.act as Act));
+    });
+    find('#walk').addEventListener('click', () => hooks.walk());
+    this.refresh();
+  }
+
+  get character(): Character {
+    return FLOCK.find((c) => c.id === this.save.bird) ?? FLOCK[0];
+  }
+
+  open(name: RoomName): void {
+    const from = this.rooms.get(this.current);
+    const to = this.rooms.get(name);
+    if (!to || from === to) return;
+    this.current = name;
+    if (from) from.hidden = true;
+    to.hidden = false;
+    to.classList.remove('is-here');
+    void to.offsetWidth;
+    to.classList.add('is-here');
+    this.refresh();
+    this.hooks.opened(name);
+  }
+
+  /** Brings every number and mark on the page in line with what is saved. */
+  refresh(): void {
+    const { save, character } = this;
+    find('#who-number').textContent = `PLAYER 0${FLOCK.indexOf(character) + 1}`;
+    find('#who-name').textContent = character.name;
+    find('#who-neck').textContent = character.neck;
+    find('#who-fans').textContent = short(save.fans);
+    find('#best').textContent = save.best.toLocaleString('en');
+    all<HTMLButtonElement>('#flock button').forEach((b) => mark(b, b.dataset.id === character.id));
+    all<HTMLElement>('#shame li').forEach((li, i) => {
+      const many = save.judged[TOYS[i]] ?? 0;
+      find('b', li).textContent = String(many);
+      li.classList.toggle('is-unseen', many === 0);
+    });
+    all<HTMLButtonElement>('#knits button, #extras button').forEach((b) => {
+      const id = b.dataset.id ?? '';
+      const worn = save.knit === id || (save.extras as string[]).includes(id);
+      const owned = save.owned.includes(id);
+      mark(b, worn);
+      b.classList.toggle('is-owned', owned);
+      const label = b.querySelector('small');
+      if (label) label.textContent = worn ? 'On' : owned ? 'Yours' : price(Number(b.dataset.price));
+    });
+  }
+
+  private fillFlock(): void {
+    const list = find<HTMLElement>('#flock');
+    list.append(...FLOCK.map((c, i) => {
+      const button = make('button', { type: 'button', 'data-id': c.id });
+      button.innerHTML = '<svg aria-hidden="true"><use href="#i-face"/></svg>';
+      const face = find<SVGElement>('svg', button);
+      face.style.setProperty('--down', css(c.coat.down));
+      face.style.setProperty('--lid', css(c.coat.lid));
+      face.style.setProperty('--horn', css(c.coat.horn));
+      face.style.setProperty('--iris', css(c.coat.iris));
+      button.append(text('b', c.name), text('small', `PLAYER 0${i + 1}`));
+      button.addEventListener('click', () => {
+        this.save.bird = c.id;
+        this.changed('pfft');
+      });
+      return wrap(button);
+    }));
+  }
+
+  private fillShame(): void {
+    find('#shame').append(...TOYS.map((kind, i) => {
+      const li = document.createElement('li');
+      const picture = make('i', { role: 'img', 'aria-label': kind });
+      thumb(picture, i);
+      li.append(picture, text('b', '0'));
+      return li;
+    }));
+  }
+
+  private fillShop(): void {
+    find('#knits').append(...KNITS.map((k) => {
+      const button = make('button', { type: 'button', 'data-id': k.id, 'data-price': String(k.price), 'aria-label': `${k.name} sweater` });
+      const dot = document.createElement('i');
+      dot.style.background = `linear-gradient(120deg, ${css(k.wool.lit)} 30%, ${css(k.wool.deep)} 110%)`;
+      button.append(dot, text('small', price(k.price)));
+      button.addEventListener('click', () => {
+        if (!this.buy(k.id, k.price, button)) return;
+        this.save.knit = k.id;
+        this.changed('hmph');
+      });
+      return wrap(button);
+    }));
+    find('#extras').append(...EXTRAS.map((x, i) => {
+      const button = make('button', { type: 'button', 'data-id': x.id, 'data-price': String(x.price) });
+      const picture = document.createElement('i');
+      thumb(picture, TOYS.length + i);
+      button.append(picture, text('b', x.name), text('small', price(x.price)));
+      button.addEventListener('click', () => {
+        const { save } = this;
+        if (!this.buy(x.id, x.price, button)) return;
+        save.extras = save.extras.includes(x.id) ? save.extras.filter((e) => e !== x.id) : [...save.extras, x.id];
+        this.changed('hmph');
+      });
+      return wrap(button);
+    }));
+  }
+
+  private buy(id: string, cost: number, button: HTMLElement): boolean {
+    const { save } = this;
+    if (save.owned.includes(id)) return true;
+    if (save.fans < cost) {
+      button.classList.remove('is-refused');
+      void button.offsetWidth;
+      button.classList.add('is-refused');
+      this.hooks.say('nope');
+      return false;
+    }
+    save.fans -= cost;
+    save.owned.push(id);
+    return true;
+  }
+
+  private changed(mood: Mood): void {
+    keep(this.save);
+    this.refresh();
+    this.hooks.dress();
+    this.hooks.say(mood);
+  }
+}
+
+/** Picks one picture out of thumbs.webp, four in a row. */
+const thumb = (picture: HTMLElement, n: number): void => {
+  picture.style.setProperty('--x', String(n % 4));
+  picture.style.setProperty('--y', String(Math.floor(n / 4)));
+};
+
+const mark = (button: HTMLButtonElement, on: boolean): void => button.setAttribute('aria-pressed', String(on));
+
+function make<K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Record<string, string>): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  return element;
+}
+
+function text<K extends keyof HTMLElementTagNameMap>(tag: K, content: string): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  element.textContent = content;
+  return element;
+}
+
+const wrap = (button: HTMLElement): HTMLLIElement => {
+  const li = document.createElement('li');
+  li.append(button);
+  return li;
+};

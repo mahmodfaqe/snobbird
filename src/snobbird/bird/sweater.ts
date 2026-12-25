@@ -1,22 +1,26 @@
 import {
   BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh, ShaderMaterial,
 } from 'three';
-import { linear, STUDIO } from './shaders.ts';
+import type { Uniforms } from './body.ts';
+import { STUDIO } from './shaders.ts';
 
 const KNIT = /* glsl */ `
 varying vec3 vNormal;
 varying vec3 vWorld;
 varying vec2 vUv;
 varying float vInside;
+uniform vec3 uWool;
+uniform vec3 uWoolDeep;
+uniform vec3 uWoolMist;
 ${STUDIO}
 void main() {
   vec3 n = normalize(vNormal);
   if (!gl_FrontFacing) n = -n;
-  vec3 wool = mix(${linear(0x942625)}, ${linear(0x4c1418)}, smoothstep(-0.55, 0.6, vWorld.x));
+  vec3 wool = mix(uWool, uWoolDeep, smoothstep(-0.55, 0.6, vWorld.x));
   vec3 light = daylight(n, 0.15, 0.85);
   vec3 c = wool * light;
   c *= mix(1.0, 0.2, vInside);
-  c = mix(c, ${linear(0x6c4150)} * (0.42 + 0.5 * light), smoothstep(-1.75, -2.6, vWorld.y) * 0.9);
+  c = mix(c, uWoolMist * (0.42 + 0.5 * light), smoothstep(-1.75, -2.6, vWorld.y) * 0.9);
   gl_FragColor = vec4(display(c), 1.0);
 }
 `;
@@ -50,7 +54,8 @@ function skin({ rows, columns, point }: Rings): BufferGeometry {
   return g;
 }
 
-const material = (): ShaderMaterial => new ShaderMaterial({
+const material = (uniforms: Uniforms): ShaderMaterial => new ShaderMaterial({
+  uniforms,
   side: DoubleSide,
   vertexShader: /* glsl */ `
     attribute float inside;
@@ -76,7 +81,7 @@ const TILT = 0.34;
  * Rolled collar. `from` and `to` are angles around the neck, 0 at the viewer.
  * `start` is where the roll begins; the front half leaves out its hidden inner wall.
  */
-export function createCollar(from: number, to: number, start: number): Mesh {
+export function createCollar(from: number, to: number, start: number, uniforms: Uniforms): Mesh {
   const geometry = skin({
     rows: 40,
     columns: 240,
@@ -96,12 +101,12 @@ export function createCollar(from: number, to: number, start: number): Mesh {
       return [x, y, z - 0.03, Math.max(0, Math.min(1, (-roll - 0.5) * 1.8)) * Math.max(0, -Math.cos(a) + 0.3)];
     },
   });
-  const mesh = new Mesh(geometry, material());
+  const mesh = new Mesh(geometry, material(uniforms));
   mesh.frustumCulled = false;
   return mesh;
 }
 
-export function createShoulders(): Mesh {
+export function createShoulders(uniforms: Uniforms): Mesh {
   const profile: [number, number][] = [
     [-1.4, 0.42], [-1.5, 0.43], [-1.6, 0.47], [-1.74, 0.57], [-1.92, 0.75],
     [-2.14, 0.95], [-2.36, 1.15], [-2.62, 1.34], [-3.0, 1.52], [-3.8, 1.72], [-5.2, 1.86],
@@ -122,7 +127,7 @@ export function createShoulders(): Mesh {
       return [Math.sin(a) * r, y - Math.cos(a) * front, Math.cos(a) * r * depth - 0.04, 0];
     },
   });
-  const mesh = new Mesh(geometry, material());
+  const mesh = new Mesh(geometry, material(uniforms));
   mesh.frustumCulled = false;
   return mesh;
 }

@@ -4,7 +4,7 @@ import {
 } from 'three';
 import type { Strands } from './fur.ts';
 import type { Sculpt } from './meshFile.ts';
-import { linear, PLUMAGE, POSE, STUDIO } from './shaders.ts';
+import { PLUMAGE, POSE, STUDIO, vec3 } from './shaders.ts';
 
 export type Uniforms = Record<string, IUniform>;
 
@@ -29,12 +29,12 @@ export function createSkin(head: Sculpt, uniforms: Uniforms): Mesh {
       varying float vOpen;
       ${POSE}
       ${PLUMAGE}
-      const vec3 BARE = ${linear(0x96655c)};
+      uniform vec3 uBare;
       void main() {
         vec3 p = position;
         vec3 n = normal;
         vec3 t = vec3(0.0);
-        vColor = mix(BARE, plumage(p) * 0.78, smoothstep(0.0, 0.25, cover));
+        vColor = mix(uBare, plumage(p) * 0.78, smoothstep(0.0, 0.25, cover));
         pose(p, n, t);
         vOpen = open * open * shelter(position);
         vNormal = mat3(modelMatrix) * n;
@@ -136,8 +136,9 @@ export function createFur(strands: Strands, uniforms: Uniforms): Mesh {
   return mesh;
 }
 
-export function createBeak(beak: Sculpt): Mesh {
+export function createBeak(beak: Sculpt, uniforms: Uniforms): Mesh {
   const mesh = new Mesh(geometry(beak), new ShaderMaterial({
+    uniforms,
     vertexShader: /* glsl */ `
       attribute float open;
       varying vec3 vNormal;
@@ -158,6 +159,10 @@ export function createBeak(beak: Sculpt): Mesh {
       varying vec3 vWorld;
       varying vec3 vRest;
       varying float vOpen;
+      uniform vec3 uHorn;
+      uniform vec3 uHornEdge;
+      uniform vec3 uHornTop;
+      uniform vec3 uCrease;
       ${STUDIO}
       float hash(vec3 p) {
         return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -185,16 +190,16 @@ export function createBeak(beak: Sculpt): Mesh {
         float reach = smoothstep(0.7, 0.6, abs(vRest.x)) * step(0.3, vRest.z);
         float gap = smoothstep(0.013, 0.003, abs(line + 0.004)) * reach;
         float lipShade = smoothstep(0.075, 0.0, -line) * step(line, 0.0) * reach;
-        vec3 horn = mix(${linear(0xdd6b42)}, ${linear(0xc4512c)}, smoothstep(0.25, 0.7, abs(vRest.x)));
-        horn = mix(horn, ${linear(0xe98458)}, smoothstep(-0.12, 0.06, vRest.y) * 0.5);
+        vec3 horn = mix(uHorn, uHornEdge, smoothstep(0.25, 0.7, abs(vRest.x)));
+        horn = mix(horn, uHornTop, smoothstep(-0.12, 0.06, vRest.y) * 0.5);
         horn *= 0.93 + grain * 0.14;
-        vec3 crease = ${linear(0x7c240d)};
+        vec3 crease = uCrease;
         horn = mix(crease, horn, smoothstep(0.12, 0.62, open));
         horn = mix(horn, crease * 0.5, gap * 0.92);
         open *= 1.0 - 0.62 * lipShade;
         vec3 light = daylight(n, 0.42, mix(open, 1.0, 0.08));
         vec3 c = horn * light;
-        c += ${linear(0xff5a22)} * 0.06 * open * (1.0 - max(dot(n, v), 0.0));
+        c += ${vec3(0xff5a22)} * 0.06 * open * (1.0 - max(dot(n, v), 0.0));
         float fresnel = 0.04 + 0.42 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
         vec3 r = reflect(-v, n);
         r.z = abs(r.z);

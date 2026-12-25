@@ -1,0 +1,59 @@
+import { CHERRY, PINK, type Coat, type Wool } from './bird/plumes.ts';
+import type { Extra } from './bird/wardrobe.ts';
+
+export interface Character {
+  id: string;
+  name: string;
+  neck: string;
+  ego: string;
+  coat: Coat;
+}
+
+export const FLOCK: Character[] = [
+  { id: 'snobsworth', name: 'Sir Snobsworth', neck: '2.4m', ego: 'MAX', coat: PINK },
+  {
+    id: 'disdain', name: 'Lady Disdain', neck: '2.7m', ego: 'MAX', coat: {
+      down: 0xb8b2ad, cool: 0x9897a3, jaw: 0x6b534c, neck: 0x8e8986, bare: 0x8b8381,
+      lid: 0xa99ca6, lidDeep: 0x6d6070,
+      horn: 0xc56675, hornEdge: 0xa14a5c, hornTop: 0xda8d95, crease: 0x551a29,
+      iris: 0x83aec8, irisLight: 0xbfdbe9, irisDeep: 0x3d627e,
+    },
+  },
+  {
+    id: 'meh', name: 'Baron von Meh', neck: '2.1m', ego: 'MAX', coat: {
+      down: 0x80563f, cool: 0x5f4543, jaw: 0x5e2c10, neck: 0x614132, bare: 0x5e4035,
+      lid: 0x8a625a, lidDeep: 0x563834,
+      horn: 0xdf9f34, hornEdge: 0xbb7a1d, hornTop: 0xf0bf60, crease: 0x673808,
+      iris: 0x93ab4c, irisLight: 0xc9d684, irisDeep: 0x4a5e21,
+    },
+  },
+  {
+    id: 'pfft', name: 'Duchess Pfft', neck: '2.9m', ego: 'MAX', coat: {
+      down: 0xe8d6b9, cool: 0xcab6a2, jaw: 0xb57e49, neck: 0xc4aa8d, bare: 0xbda28a,
+      lid: 0xd3aca3, lidDeep: 0xa27c77,
+      horn: 0xd6473a, hornEdge: 0xae3129, hornTop: 0xe87563, crease: 0x59110f,
+      iris: 0xb56a30, irisLight: 0xdb9f5d, irisDeep: 0x693613,
+    },
+  },
+];
+
+export interface Knit {
+  id: string;
+  name: string;
+  price: number;
+  wool: Wool;
+}
+
+export const KNITS: Knit[] = [
+  { id: 'cherry', name: 'Cherry', price: 0, wool: CHERRY },
+  { id: 'mustard', name: 'Mustard', price: 3000, wool: { lit: 0xbd8720, deep: 0x66400f, mist: 0x7d6440 } },
+  { id: 'bottle', name: 'Bottle green', price: 3000, wool: { lit: 0x2f6b4d, deep: 0x11311f, mist: 0x44604f } },
+  { id: 'ink', name: 'Ink', price: 4000, wool: { lit: 0x36435f, deep: 0x141a2b, mist: 0x4a4f66 } },
+  { id: 'cream', name: 'Cream', price: 4000, wool: { lit: 0xd8c6a1, deep: 0x89734f, mist: 0x9b8a78 } },
+];
+
+export const EXTRAS: { id: Extra; name: string; price: number }[] = [
+  { id: 'bow', name: 'Bow', price: 6000 },
+  { id: 'shades', name: 'Shades', price: 9000 },
+  { id: 'crown', name: 'Crown', price: 30000 },
+];

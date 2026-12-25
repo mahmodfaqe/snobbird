@@ -2,6 +2,13 @@ import { restPose, type Pose } from './bird/pose.ts';
 import { clamp, mix, smoothstep } from './bird/sdf.ts';
 
 export type Mood = 'hmph' | 'ugh' | 'nope' | 'pfft';
+export type Act = 'roll' | 'gasp' | 'side' | 'faint' | 'strut';
+
+const ACT_LENGTH: Record<Act, number> = { roll: 2.3, gasp: 2.2, side: 2.8, faint: 4.2, strut: 9.6 };
+
+/** 0 to 1 and back between four moments, for easing an act in and out. */
+const swell = (t: number, a: number, b: number, c: number, d: number): number =>
+  smoothstep(a, b, t) * (1 - smoothstep(c, d, t));
 
 /** Damped spring that follows a moving target. */
 class Spring {
@@ -52,6 +59,11 @@ export class Performer {
   private wanderX = 0;
   private wanderY = 0;
   private following = false;
+  private act: Act | null = null;
+  private actFrom = 0;
+  /** 0 to 1 while the bird stares something down. */
+  private stare = 0;
+  private stareTo = 0;
   private readonly calm: boolean;
 
   constructor(calm: boolean) {
@@ -100,6 +112,27 @@ export class Performer {
     }
   }
 
+  /** Plays a scene. Returns how long it takes, in seconds. */
+  perform(act: Act): number {
+    this.act = act;
+    this.actFrom = this.time;
+    this.glareUntil = 0;
+    this.blinkAt = this.time + ACT_LENGTH[act] + 0.6;
+    return ACT_LENGTH[act];
+  }
+
+  get acting(): boolean {
+    return this.act !== null;
+  }
+
+  endAct(): void {
+    this.act = null;
+  }
+
+  setStare(on: boolean): void {
+    this.stareTo = on ? 1 : 0;
+  }
+
   private blink(long: boolean): void {
     this.blinkStart = this.time;
     this.blinkLong = long;
@@ -140,11 +173,13 @@ export class Performer {
       if (t > 1) this.shakeFrom = -1;
       else yawTo += Math.sin(t * Math.PI * 2 * 2) * 0.42 * (1 - t);
     }
-    const yaw = this.yaw.step(yawTo, dt);
-    const pitch = this.pitch.step(pitchTo, dt);
-    const roll = this.roll.step(yaw * (0.1 + pitch * 0.4) + Math.sin(time * 0.47) * 0.012 * idle, dt);
-    const lean = this.lean.step(yaw * 0.15, dt);
-    const bow = this.bow.step(-pitch * 0.18 + Math.abs(yaw) * 0.05, dt);
+    const scene = this.direct(yawTo, pitchTo);
+    const yaw = this.yaw.step(scene.yaw, dt);
+    const pitch = this.pitch.step(scene.pitch, dt);
+    const roll = this.roll.step(yaw * (0.1 + pitch * 0.4) + scene.roll + Math.sin(time * 0.47) * 0.012 * idle, dt);
+    const lean = this.lean.step(yaw * 0.15 + scene.lean, dt);
+    const bow = this.bow.step(-pitch * 0.18 + Math.abs(yaw) * 0.05 + scene.bow, dt);
+    this.stare += (this.stareTo - this.stare) * (1 - Math.exp(-dt * 9));
 
     // the eyes get there first, then the head takes over
     const toX = clamp(Math.atan2(x, 2.7) - yaw * 0.92, -0.5, 0.5);
@@ -159,12 +194,14 @@ export class Performer {
         toGazeX = mix(toX, Math.sin((t - 0.35) * 5) * 0.4, k);
       }
     }
+    toGazeX = mix(toGazeX, scene.gazeX, scene.eyes);
+    toY = mix(toY, scene.gazeY, scene.eyes);
     const quick = 1 - Math.exp(-dt * 20);
     this.gazeX += (toGazeX - this.gazeX) * quick;
     this.gazeY += (toY - this.gazeY) * quick;
 
     this.widen *= Math.exp(-dt * 2.4);
-    if (time > this.blinkAt) {
+    if (time > this.blinkAt && this.stare < 0.4) {
       this.blink(false);
       this.blinkAt = time + (Math.random() < 0.16 ? 0.35 : mix(2.4, 6, Math.random()));
     }
@@ -177,7 +214,8 @@ export class Performer {
       else if (t < close + hold + open) shut = 1 - smoothstep(0, open, t - close - hold);
       else this.blinkStart = -1;
     }
-    const base = 0.64 + this.gazeY * 0.32 + this.widen - glare * 0.05;
+    shut = Math.max(shut, scene.shut);
+    const base = 0.64 + this.gazeY * 0.32 + this.widen - glare * 0.05 - this.stare * 0.09 + scene.lids;
     this.lids += (base - this.lids) * (1 - Math.exp(-dt * 11));
     const nearLeft = Math.max(0, yaw) * 0.42;
     const nearRight = Math.max(0, -yaw) * 0.42;
@@ -194,10 +232,94 @@ export class Performer {
     pose.gazeY = this.gazeY;
     pose.leftLid = clamp(this.lids + nearLeft, 0.3, 1) * (1 - shut);
     pose.rightLid = clamp(this.lids + nearRight, 0.3, 1) * (1 - shut);
-    pose.squint = 0.3 + glare * 0.22 + shut * 0.35;
-    pose.pupil = 0.435 - glare * 0.03 + this.widen * 0.06;
+    pose.squint = 0.3 + glare * 0.22 + shut * 0.35 + this.stare * 0.34 + scene.squint;
+    pose.pupil = 0.435 - glare * 0.03 + this.widen * 0.06 - this.stare * 0.05 + scene.pupil;
     pose.dragX = pullX;
     pose.dragY = pullY;
     pose.breath = Math.sin(time * 1.35) * 0.006 * idle;
   }
+
+  /** What the running act changes; without one, the head goes where it was going. */
+  private direct(yaw: number, pitch: number): Scene {
+    const s: Scene = {
+      yaw, pitch, roll: 0, lean: 0, bow: 0, eyes: 0, gazeX: 0, gazeY: 0, lids: 0, shut: 0, squint: 0, pupil: 0,
+    };
+    if (!this.act) return s;
+    const t = this.time - this.actFrom;
+    const force = this.calm ? 0.4 : 1;
+    if (t > ACT_LENGTH[this.act]) {
+      this.act = null;
+      return s;
+    }
+    if (this.act === 'roll') {
+      const k = swell(t, 0, 0.25, 1.8, 2.3);
+      const a = smoothstep(0.2, 1.75, t) * Math.PI * 1.5;
+      s.yaw = mix(yaw, 0.1, k);
+      s.pitch = mix(pitch, 0.16, k);
+      s.roll = -0.09 * k * force;
+      s.eyes = k;
+      s.gazeX = -Math.cos(a) * 0.44;
+      s.gazeY = Math.sin(a) * 0.4 + 0.06;
+      s.lids = 0.26 * k;
+    } else if (this.act === 'gasp') {
+      const k = swell(t, 0.05, 0.22, 1.5, 2.2);
+      s.yaw = mix(yaw, -0.06, k);
+      s.pitch = mix(pitch, 0.24, k);
+      s.lean = -0.12 * k * force;
+      s.bow = -0.16 * k * force;
+      s.eyes = k;
+      s.gazeX = Math.sin(t * 34) * 0.012 * k;
+      s.lids = 0.5 * k;
+      s.pupil = -0.17 * k;
+      s.squint = -0.3 * k;
+    } else if (this.act === 'side') {
+      const k = swell(t, 0, 0.4, 2.2, 2.8);
+      s.yaw = mix(yaw, -0.46, k);
+      s.pitch = mix(pitch, 0.02, k);
+      s.eyes = k;
+      s.gazeX = 0.5;
+      s.gazeY = -0.02;
+      s.lids = -0.06 * k;
+      s.squint = 0.3 * k;
+    } else if (this.act === 'faint') {
+      const sway = smoothstep(0, 0.8, t) * (1 - smoothstep(0.8, 1.0, t));
+      const down = swell(t, 0.8, 1.25, 3.1, 3.4);
+      s.yaw = mix(yaw, -0.1, down);
+      s.pitch = mix(pitch, -0.12, down);
+      s.roll = (Math.sin(t * 9) * 0.12 * sway - 0.62 * down) * force;
+      s.lean = (Math.sin(t * 9 + 0.6) * 0.09 * sway - 0.5 * down) * force;
+      s.bow = 0.16 * down * force;
+      s.eyes = Math.max(sway, down);
+      s.gazeY = 0.34;
+      s.shut = swell(t, 0.75, 1.1, 3.2, 3.5);
+      s.lids = 0.28 * swell(t, 3.35, 3.5, 3.8, 4.2);
+    } else {
+      const k = swell(t, 0, 0.7, 8.9, 9.6);
+      const step = Math.sin((t / 9.6) * Math.PI * 5);
+      s.yaw = mix(yaw, step * 0.52, k);
+      s.pitch = mix(pitch, 0.17, k);
+      s.lean = Math.cos((t / 9.6) * Math.PI * 10) * 0.07 * k * force;
+      s.eyes = k;
+      s.gazeX = -step * 0.3;
+      s.gazeY = -0.1;
+      s.lids = -0.1 * k;
+    }
+    return s;
+  }
+}
+
+interface Scene {
+  yaw: number;
+  pitch: number;
+  roll: number;
+  lean: number;
+  bow: number;
+  /** how far the act takes over the eyes, then where they point */
+  eyes: number;
+  gazeX: number;
+  gazeY: number;
+  lids: number;
+  shut: number;
+  squint: number;
+  pupil: number;
 }

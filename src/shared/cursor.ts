@@ -10,37 +10,54 @@ export class Cursor {
   private ring = 1;
   private ringTo = 1;
   private seen = false;
+  private drawn = '';
+  private readonly mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   constructor(element: HTMLElement, interactive: string) {
     this.element = element;
-    if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    if (!this.mouse) return;
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
-      if (this.seen) {
-        this.lagX += this.x - e.clientX;
-        this.lagY += this.y - e.clientY;
-        const long = Math.hypot(this.lagX, this.lagY);
-        if (long > MAX_LAG) {
-          this.lagX *= MAX_LAG / long;
-          this.lagY *= MAX_LAG / long;
-        }
-      } else {
-        this.seen = true;
-        document.documentElement.classList.add('has-cursor');
-        element.classList.add('is-seen');
-      }
-      this.x = e.clientX;
-      this.y = e.clientY;
+      document.documentElement.classList.add('has-cursor');
+      this.follow(e.clientX, e.clientY);
       const over = e.target instanceof Element && e.target.closest(interactive) !== null;
       if (e.buttons === 0) this.ringTo = over ? 0.72 : 1;
-      this.place();
     }, { passive: true });
     addEventListener('pointerdown', () => { this.ringTo = 0.6; });
     addEventListener('pointerup', () => { this.ringTo = 1; });
-    document.documentElement.addEventListener('pointerleave', () => {
-      this.seen = false;
-      element.classList.remove('is-seen');
-    });
+    document.documentElement.addEventListener('pointerleave', () => this.hide());
+  }
+
+  /** Moves the ring. The game also calls this for a finger and for the arrow keys. */
+  follow(x: number, y: number): void {
+    if (this.seen) {
+      this.lagX += this.x - x;
+      this.lagY += this.y - y;
+      const long = Math.hypot(this.lagX, this.lagY);
+      if (long > MAX_LAG) {
+        this.lagX *= MAX_LAG / long;
+        this.lagY *= MAX_LAG / long;
+      }
+    } else {
+      this.seen = true;
+      this.element.classList.add('is-seen');
+    }
+    this.x = x;
+    this.y = y;
+    this.place();
+  }
+
+  hide(): void {
+    this.seen = false;
+    this.element.classList.remove('is-seen');
+  }
+
+  /** Fills the ring from 0 to 1. */
+  fill(done: number): void {
+    const value = done.toFixed(3);
+    if (value === this.drawn) return;
+    this.drawn = value;
+    this.element.style.setProperty('--done', value);
   }
 
   update(dt: number): void {

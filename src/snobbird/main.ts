@@ -1,19 +1,21 @@
 import { Cursor } from '../shared/cursor.ts';
 import { all, find } from '../shared/dom.ts';
-import type { Bird } from './bird/Bird.ts';
+import { KNITS } from './closet.ts';
 import { setUpNav } from './nav.ts';
 import { Performer, type Mood } from './performer.ts';
+import { Play } from './play.ts';
+import { Rooms, type RoomName } from './rooms.ts';
+import { Runway } from './runway.ts';
+import { load } from './save.ts';
 import { Temper } from './temper.ts';
+import { View } from './view.ts';
+
+document.documentElement.classList.add('is-awake');
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touch = matchMedia('(pointer: coarse)').matches;
-const compact = matchMedia('(max-width: 899px), (max-height: 519px)');
-
-const MOST_PIXELS = 6e6;
 
 const stage = find<HTMLElement>('#stage');
-const box = find<HTMLElement>('#bird');
-const canvas = find<HTMLCanvasElement>('#canvas');
 const arrow = find<SVGElement>('#arrow');
 const sideEye = find<HTMLElement>('#side-eye');
 
@@ -27,55 +29,37 @@ for (const line of all<HTMLElement>('[data-letters]')) {
   }));
 }
 
+const save = load();
 const performer = new Performer(calm);
 const temper = new Temper();
 const cursor = new Cursor(find('#cursor'), 'a, button, input');
-let bird: Bird | null = null;
+const view = new View(touch);
+const runway = new Runway(calm);
+const { head } = view;
 
-/** Eyes of the bird and the size of its head, in page pixels. */
-const head = { x: 0, y: 0, unit: 1 };
 let pointer: { x: number; y: number } | null = null;
+let keyboard = false;
+addEventListener('keydown', () => { keyboard = true; }, true);
+addEventListener('pointerdown', () => { keyboard = false; }, true);
 let lastPoke = -Infinity;
 let inside: 'face' | 'wool' | null = null;
 let script: number[] = [];
 
-function measure(): void {
-  const area = box.getBoundingClientRect();
-  const { width, height } = area;
-  let unit: number;
-  let y: number;
-  if (compact.matches) {
-    unit = Math.min(height * 0.27, width * 0.31);
-    y = unit * 1.36;
-  } else {
-    unit = 267 * Math.min(innerWidth / 1920, innerHeight / 1080);
-    y = Math.min(height * 0.361, unit * 1.75);
-  }
-  const x = width / 2;
-  head.x = area.left + x;
-  head.y = area.top + y;
-  head.unit = unit;
-  const top = stage.getBoundingClientRect().top;
-  stage.style.setProperty('--bird-head', `${Math.round(area.top - top)}px`);
-  stage.style.setProperty('--bird-foot', `${Math.round(area.bottom - top)}px`);
-  box.style.setProperty('--bird-unit', `${unit.toFixed(2)}px`);
-  box.style.setProperty('--bird-eye', `${y.toFixed(1)}px`);
-  bird?.layout({ width, height, scale: unit, x, y }, Math.min(quality.ratio, Math.sqrt(MOST_PIXELS / (width * height))));
+/** Puts the focus on a button for people with a keyboard. Others would only see a stray ring. */
+function land(button: string, heading: string): void {
+  find<HTMLElement>(keyboard ? button : heading).focus({ preventScroll: true });
 }
 
-/** Pixel ratio that is lowered when frames take too long. */
-const quality = {
-  ratio: Math.min(2, Math.max(devicePixelRatio, 1.25)),
-  slow: 0,
-  watch(ms: number): void {
-    if (document.hidden || ms > 200) return;
-    this.slow = this.slow * 0.96 + (ms > 24 ? 0.04 : 0);
-    if (this.slow < 0.55 || this.ratio <= 1) return;
-    this.ratio = Math.max(1, this.ratio * 0.82);
-    this.slow = 0;
-    measure();
-  },
-};
+function dress(): void {
+  const knit = KNITS.find((k) => k.id === save.knit) ?? KNITS[0];
+  view.bird?.dress(rooms.character.coat, knit.wool);
+  view.bird?.wardrobe.wear(save.extras);
+}
+
+function walk(): void {
+  if (view.bird) runway.start(view.bird, performer, rooms.character, dress);
+  else temper.say('nope');
+}
 
 function react(mood: Mood, cost: number, side = 1): void {
   performer.react(mood, side);
@@ -83,14 +67,71 @@ function react(mood: Mood, cost: number, side = 1): void {
   temper.spend(cost);
 }
 
+const rooms = new Rooms(save, {
+  dress,
+  act: (name) => {
+    performer.release();
+    performer.perform(name);
+    if (name === 'gasp' || name === 'faint') temper.hush();
+    else temper.say(name === 'roll' ? 'ugh' : 'hmph', 2000);
+  },
+  say: (mood) => {
+    performer.react(mood, 1);
+    temper.say(mood);
+  },
+  walk,
+  opened: (name) => {
+    if (runway.walking && name !== 'runway') {
+      runway.stop();
+      performer.endAct();
+      dress();
+    }
+    if (name === 'runway' && view.bird) walk();
+  },
+});
+
+const play = new Play(view, performer, temper, cursor, save, {
+  began: () => {
+    stopScript();
+    if (runway.walking) runway.stop();
+    dress();
+  },
+  ended: (result) => {
+    rooms.refresh();
+    pointer = null;
+    performer.release();
+    if (!result) {
+      nav.show('lobby');
+      rooms.open('lobby');
+      land('#start', '#title');
+      return;
+    }
+    performer.perform('faint');
+    find('#won').textContent = `+${result.score.toLocaleString('en')}`;
+    find('#judged').textContent = String(result.judged);
+    find('#record').textContent = save.best.toLocaleString('en');
+    rooms.open('over');
+    land('#again', '#over-title');
+  },
+});
+
+const nav = setUpNav((room) => {
+  stopScript();
+  const from = rooms.current;
+  rooms.open(room as RoomName);
+  history.replaceState(null, '', room === 'lobby' ? location.pathname : `#${room}`);
+  if (room !== 'runway' && from !== room) react('pfft', 3, -1);
+  if (view.compact.matches) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+});
+
 function look(x: number, y: number): void {
   performer.watch((x - head.x) / head.unit, (head.y - y) / head.unit);
 }
 
-const stopScript = (): void => {
+function stopScript(): void {
   script.forEach((id) => clearTimeout(id));
   script = [];
-};
+}
 
 /** Which part of the bird a point is on. */
 function part(x: number, y: number): 'face' | 'wool' | null {
@@ -106,65 +147,63 @@ function touchBird(x: number, y: number, pressed: boolean): void {
   const at = part(x, y);
   const entered = at !== inside;
   inside = at;
-  if (!at || (!entered && !pressed)) return;
+  if (!at || (!entered && !pressed) || performer.acting) return;
   if (now - lastPoke < (pressed ? 350 : 1500)) return;
   lastPoke = now;
   if (at === 'face') react('hmph', 28, x < head.x ? -1 : 1);
   else react('ugh', 28);
 }
 
-addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'touch') return;
-  stopScript();
-  const over = e.target instanceof Element ? e.target.closest('a, button, input, .card') : null;
-  pointer = { x: e.clientX, y: e.clientY };
-  look(e.clientX, e.clientY);
-  if (over) inside = null;
-  else touchBird(e.clientX, e.clientY, false);
-}, { passive: true });
+const CONTROLS = 'a, button, input, .card, .room';
 
-addEventListener('pointerdown', (e) => {
+function follow(e: PointerEvent, pressed: boolean): void {
   stopScript();
   pointer = { x: e.clientX, y: e.clientY };
+  play.point(e.clientX, e.clientY);
+  if (play.on) return;
   look(e.clientX, e.clientY);
-  if (e.target instanceof Element && !e.target.closest('a, button, input, .card')) {
-    inside = null;
-    touchBird(e.clientX, e.clientY, true);
+  if (e.target instanceof Element && e.target.closest(CONTROLS)) inside = null;
+  else {
+    if (pressed) inside = null;
+    touchBird(e.clientX, e.clientY, pressed);
   }
+}
+
+addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'touch' || play.on) follow(e, false);
 }, { passive: true });
+addEventListener('pointerdown', (e) => follow(e, true), { passive: true });
 
 if (touch) {
   addEventListener('touchmove', (e) => {
+    if (play.on) return;
     const t = e.touches[0];
     pointer = { x: t.clientX, y: t.clientY };
     look(t.clientX, t.clientY);
   }, { passive: true });
   addEventListener('touchend', () => {
     window.setTimeout(() => {
+      if (play.on) return;
       pointer = null;
       performer.release();
     }, 1600);
   }, { passive: true });
 }
 document.addEventListener('focusin', (e) => {
-  if (!(e.target instanceof HTMLElement) || !e.target.matches(':focus-visible')) return;
+  if (play.on || !(e.target instanceof HTMLElement) || !e.target.matches(':focus-visible')) return;
   const r = e.target.getBoundingClientRect();
   stopScript();
   look(r.left + r.width / 2, r.top + r.height / 2);
 });
-document.documentElement.addEventListener('pointerleave', () => {
+document.documentElement.addEventListener('pointerleave', (e) => {
+  if (e.pointerType === 'touch' || play.on) return;
   pointer = null;
   inside = null;
   performer.release();
 });
 
-const nav = setUpNav((button) => {
-  const mood = button.dataset.mood as Mood;
-  react(mood, 9, button.offsetLeft < 200 ? -1 : 1);
-});
-
 /** Opening sequence. Until the visitor moves, the bird eyes each part as it arrives. */
-function play(): void {
+function open(): void {
   stopScript();
   temper.hush();
   temper.reset();
@@ -177,7 +216,7 @@ function play(): void {
     script.push(window.setTimeout(() => performer.watch(x, y), ms));
   };
   glance(0, 0, 0);
-  if (compact.matches) {
+  if (view.compact.matches) {
     glance(550, 0.6, -2.2);
     glance(1500, -1.2, -2.6);
   } else {
@@ -189,17 +228,35 @@ function play(): void {
   script.push(window.setTimeout(() => performer.release(), 3500));
 }
 
-find('#start').addEventListener('click', () => react('nope', 28));
+const start = find<HTMLButtonElement>('#start');
+let game: 'coming' | 'ready' | 'never' = 'coming';
+const begin = (): void => {
+  if (game === 'ready') play.start();
+  else if (game === 'never') react('nope', 28);
+  else start.setAttribute('aria-busy', 'true');
+};
+/** Answers a visitor who pressed START before the game was there. */
+function settle(outcome: 'ready' | 'never'): void {
+  game = outcome;
+  if (!start.hasAttribute('aria-busy')) return;
+  start.removeAttribute('aria-busy');
+  begin();
+}
+start.addEventListener('click', begin);
+find('#again').addEventListener('click', begin);
+find('#home').addEventListener('click', () => {
+  nav.show('lobby');
+  rooms.open('lobby');
+});
 find('#watch').addEventListener('click', () => {
   pointer = null;
-  play();
+  open();
 });
 
 let aim = -40;
 function pointArrow(dt: number): void {
   const r = sideEye.getBoundingClientRect();
-  const x = pointer?.x ?? head.x;
-  const y = pointer?.y ?? head.y;
+  const { x, y } = play.urgent ?? pointer ?? head;
   const to = (Math.atan2(y - r.top - r.height / 2, x - r.left - r.width / 2) * 180) / Math.PI;
   const turn = ((to - aim + 540) % 360) - 180;
   aim += turn * (1 - Math.exp(-dt * 9));
@@ -207,51 +264,33 @@ function pointArrow(dt: number): void {
 }
 
 let last = performance.now();
-let visible = true;
 function frame(now: number): void {
   const ms = now - last;
   last = now;
   const dt = Math.min(ms / 1000, 0.1);
   cursor.update(dt);
+  play.update(dt);
   pointArrow(dt);
-  if (bird && visible) {
-    bird.setPose(performer.update(dt));
-    bird.render();
-    quality.watch(ms);
-  }
+  view.frame(ms, performer);
   requestAnimationFrame(frame);
 }
 
-async function wake(): Promise<void> {
-  const [{ Bird: Model }, sculpt] = await Promise.all([
-    import('./bird/Bird.ts'),
-    fetch(`${import.meta.env.BASE_URL}bird.bin`).then((r) => {
-      if (!r.ok) throw new Error(`bird.bin: ${r.status}`);
-      return r.arrayBuffer();
-    }),
-  ]);
-  const light = touch || (navigator.hardwareConcurrency ?? 8) <= 4;
-  bird = new Model(canvas, sculpt, light ? 34000 : 70000);
-  measure();
-  bird.setPose(performer.pose);
-  bird.render();
-  box.classList.add('is-live');
-}
+if (import.meta.env.DEV) Object.assign(window, { snobbird: { play, view, performer, save, rooms } });
 
-new ResizeObserver(measure).observe(box);
-addEventListener('resize', measure);
-addEventListener('scroll', measure, { passive: true });
-new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(box);
-canvas.addEventListener('webglcontextlost', (e) => {
-  e.preventDefault();
-  box.classList.remove('is-live');
-});
-canvas.addEventListener('webglcontextrestored', () => box.classList.add('is-live'));
-
-measure();
 requestAnimationFrame(frame);
-void Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]).then(play);
-wake().catch((error: unknown) => {
+void Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]).then(() => {
+  open();
+  const wanted = location.hash.slice(1);
+  if (nav.show(wanted)) rooms.open(wanted as RoomName);
+});
+view.wake(performer).then(async () => {
+  dress();
+  // the address may have led straight to the runway, before there was anyone to walk
+  if (rooms.current === 'runway') walk();
+  await play.prepare();
+  settle('ready');
+}).catch((error: unknown) => {
   // the still picture stays in place where WebGL is missing
   console.warn('3D bird unavailable', error);
+  settle('never');
 });

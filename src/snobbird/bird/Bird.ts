@@ -3,13 +3,14 @@ import {
   PlaneGeometry, Quaternion, Scene, ShaderMaterial, Vector3, Vector4,
   WebGLRenderer, WebGLRenderTarget, NoBlending, CustomBlending, OneFactor, OneMinusSrcAlphaFactor,
 } from 'three';
-import { EYE, JOINT_HEAD, JOINT_NECK, NECK } from './anatomy.ts';
+import { JOINT_HEAD, JOINT_NECK, NECK } from './anatomy.ts';
 import { createBeak, createFur, createSkin, type Uniforms } from './body.ts';
 import { Eye } from './eyes.ts';
-import { growFur } from './fur.ts';
-import { decode } from './meshFile.ts';
+import type { BirdParts } from './parts.ts';
+import { CHERRY, linear, PINK, type Coat, type Wool } from './plumes.ts';
 import type { Pose } from './pose.ts';
 import { createCollar, createShoulders } from './sweater.ts';
+import { Wardrobe } from './wardrobe.ts';
 
 export interface Frame {
   /** Size of the canvas in CSS pixels. */
@@ -24,11 +25,22 @@ export interface Frame {
 const FOV = 20;
 const SOFT_TOP = -1.3;
 
+const COAT: Record<keyof Coat, string> = {
+  down: 'uDown', cool: 'uDownCool', jaw: 'uDownJaw', neck: 'uDownNeck', bare: 'uBare',
+  lid: 'uLid', lidDeep: 'uLidDeep',
+  horn: 'uHorn', hornEdge: 'uHornEdge', hornTop: 'uHornTop', crease: 'uCrease',
+  iris: 'uIris', irisLight: 'uIrisLight', irisDeep: 'uIrisDeep',
+};
+const WOOL: Record<keyof Wool, string> = { lit: 'uWool', deep: 'uWoolDeep', mist: 'uWoolMist' };
+
 export class Bird {
   readonly renderer: WebGLRenderer;
+  /** Things that hang in front of the bird, in head units from the point between its eyes. */
+  readonly front = new Scene();
   private readonly camera = new PerspectiveCamera(FOV, 1, 1, 60);
   private readonly scene = new Scene();
   private readonly woolScene = new Scene();
+  readonly wardrobe = new Wardrobe();
   private readonly head = new Group();
   private readonly eyes: [Eye, Eye];
   private readonly uniforms: Uniforms = {
@@ -36,6 +48,8 @@ export class Bird {
     uNeckTurn: { value: new Vector4(0, 0, 0, 1) },
     uDrag: { value: new Vector3() },
     uThin: { value: 1 },
+    ...paint(COAT, PINK),
+    ...paint(WOOL, CHERRY),
   };
   private readonly wool: WebGLRenderTarget;
   private readonly woolBlur: WebGLRenderTarget;
@@ -50,24 +64,28 @@ export class Bird {
   private readonly gaze = new Vector3();
   private readonly spare = new Quaternion();
   private frame: Frame = { width: 1, height: 1, scale: 1, x: 0, y: 0 };
+  private laidOut = '';
+  private sized = '';
 
-  constructor(canvas: HTMLCanvasElement, sculpt: ArrayBuffer, strands: number) {
+  constructor(canvas: HTMLCanvasElement, parts: BirdParts) {
     this.renderer = new WebGLRenderer({
       canvas, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance',
     });
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.autoClear = false;
 
-    const [headMesh, beakMesh] = decode(sculpt);
-    this.scene.add(createCollar(Math.PI * 0.42, Math.PI * 1.58, -Math.PI * 0.62));
-    this.scene.add(createSkin(headMesh, this.uniforms));
-    this.scene.add(createFur(growFur(headMesh, strands), this.uniforms));
-    this.eyes = [new Eye(-1), new Eye(1)];
-    this.head.add(createBeak(beakMesh), this.eyes[0].group, this.eyes[1].group);
+    this.scene.add(createCollar(Math.PI * 0.42, Math.PI * 1.58, -Math.PI * 0.62, this.uniforms));
+    this.scene.add(createSkin(parts.head, this.uniforms));
+    this.scene.add(createFur(parts.down, this.uniforms));
+    this.eyes = [new Eye(-1, this.uniforms), new Eye(1, this.uniforms)];
+    this.head.add(createBeak(parts.beak, this.uniforms), this.eyes[0].group, this.eyes[1].group, this.wardrobe.group);
     this.head.matrixAutoUpdate = false;
     this.scene.add(this.head);
 
-    this.woolScene.add(createShoulders(), createCollar(-Math.PI * 0.62, Math.PI * 0.62, -Math.PI * 0.27));
+    this.woolScene.add(
+      createShoulders(this.uniforms),
+      createCollar(-Math.PI * 0.62, Math.PI * 0.62, -Math.PI * 0.27, this.uniforms),
+    );
     const options = { minFilter: LinearFilter, magFilter: LinearFilter, samples: 4 };
     this.wool = new WebGLRenderTarget(4, 4, options);
     this.woolBlur = new WebGLRenderTarget(4, 4, { ...options, samples: 0 });
@@ -116,13 +134,43 @@ export class Bird {
     for (const s of [this.blurScene, this.pasteScene]) s.children[0].frustumCulled = false;
   }
 
+  /** Compiles every shader without holding up the page. */
+  async ready(): Promise<void> {
+    const { renderer } = this;
+    renderer.setRenderTarget(this.wool);
+    const jobs = [renderer.compileAsync(this.woolScene, this.camera), renderer.compileAsync(this.blurScene, this.flat)];
+    renderer.setRenderTarget(null);
+    jobs.push(renderer.compileAsync(this.scene, this.camera), renderer.compileAsync(this.pasteScene, this.flat));
+    await Promise.all(jobs);
+  }
+
+  /** The same for whatever hangs in front, before it is needed. */
+  async warm(): Promise<void> {
+    await this.renderer.compileAsync(this.front, this.camera);
+  }
+
+  dress(coat: Coat, wool: Wool): void {
+    for (const [names, colours] of [[COAT, coat], [WOOL, wool]] as const) {
+      for (const [part, name] of Object.entries(names)) {
+        (this.uniforms[name].value as Vector3).set(...linear((colours as unknown as Record<string, number>)[part]));
+      }
+    }
+  }
+
   layout(frame: Frame, pixelRatio: number): void {
+    const key = [...Object.values(frame), pixelRatio].map((v: number) => v.toFixed(2)).join();
+    if (key === this.laidOut) return;
+    this.laidOut = key;
     this.frame = frame;
-    this.renderer.setPixelRatio(pixelRatio);
-    this.renderer.setSize(frame.width, frame.height, false);
-    const small = Math.min(1, 520 / frame.height);
-    this.wool.setSize(Math.round(frame.width * small), Math.round(frame.height * small));
-    this.woolBlur.setSize(this.wool.width, this.wool.height);
+    const size = `${frame.width.toFixed(1)},${frame.height.toFixed(1)},${pixelRatio.toFixed(3)}`;
+    if (size !== this.sized) {
+      this.sized = size;
+      this.renderer.setPixelRatio(pixelRatio);
+      this.renderer.setSize(frame.width, frame.height, false);
+      const small = Math.min(1, 520 / frame.height);
+      this.wool.setSize(Math.round(frame.width * small), Math.round(frame.height * small));
+      this.woolBlur.setSize(this.wool.width, this.wool.height);
+    }
 
     const visible = frame.height / frame.scale;
     const distance = visible / 2 / Math.tan((FOV * Math.PI) / 360);
@@ -190,22 +238,22 @@ export class Bird {
     this.blurMaterial.uniforms.uMap.value = this.woolBlur.texture;
     step.set(0, (scale * 3.2) / height, 0, 0);
     renderer.render(this.pasteScene, this.flat);
+    if (this.front.children.length > 0) {
+      renderer.clearDepth();
+      renderer.render(this.front, this.camera);
+    }
   }
 
-  /** Centre of an eye in canvas pixels, for aiming the gaze. */
-  eyePosition(side: 0 | 1, out: Vector3): Vector3 {
-    out.set(EYE.x * (side === 0 ? -1 : 1), EYE.y, EYE.z).applyMatrix4(this.head.matrix);
-    out.project(this.camera);
-    out.x = (out.x * 0.5 + 0.5) * this.frame.width;
-    out.y = (0.5 - out.y * 0.5) * this.frame.height;
-    return out;
+  /** Things nearer to the viewer look bigger; this undoes it for their position. */
+  depth(z: number): number {
+    return 1 - z / this.camera.position.z;
   }
+}
 
-  dispose(): void {
-    this.renderer.dispose();
-    this.wool.dispose();
-    this.woolBlur.dispose();
-  }
+function paint<T extends object>(names: Record<keyof T, string>, colours: T): Uniforms {
+  return Object.fromEntries(Object.entries(names).map(([part, name]) => [
+    name, { value: new Vector3(...linear((colours as Record<string, number>)[part])) },
+  ]));
 }
 
 const scratch = new Matrix4();

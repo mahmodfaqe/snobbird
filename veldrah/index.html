@@ -18,7 +18,7 @@
   <link rel="preload" href="/src/fonts/italiana.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/src/fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/src/veldrah/veldrah.css">
-  <script>document.documentElement.classList.add('js')</script>
+  <script>(d=>{d.classList.add('js');setTimeout(()=>{d.classList.contains('is-awake')||d.classList.remove('js')},7000)})(document.documentElement)</script>
 </head>
 <body>
   <main class="stage" id="stage">
@@ -63,14 +63,21 @@
       </svg>
     </h1>
 
-    <section class="story" aria-labelledby="chapter">
+    <section class="story" id="story" aria-labelledby="chapter">
       <h2 id="chapter">The Kindling</h2>
-      <div class="columns">
-        <p>In the age before ash, the tree of Veldrah burned without ever being consumed, and the plain around it never knew night.</p>
-        <p>Those who walked to its roots came back changed, carrying an ember that would not go out and a debt they could not name.</p>
-        <p>The crown above it is not a moon. It is the ring left when the first fire was lifted out of the world.</p>
+      <div class="pages">
+        <div class="columns">
+          <p>In the age before ash, the tree of Veldrah burned without ever being consumed, and the plain around it never knew night.</p>
+          <p>Those who walked to its roots came back changed, carrying an ember that would not go out and a debt they could not name.</p>
+          <p>The crown above it is not a moon. It is the ring left when the first fire was lifted out of the world.</p>
+        </div>
       </div>
-      <p class="count" aria-label="Chapter 1 of 4"><b>01</b><i>/</i><span>04</span></p>
+      <div class="count">
+        <p aria-hidden="true"><b id="number">01</b><i>/</i><span>04</span></p>
+        <button type="button" id="back" aria-label="Previous chapter"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M38 12H3M12 3l-9 9 9 9"/></svg></button>
+        <button type="button" id="next" aria-label="Next chapter"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12h35M28 3l9 9-9 9"/></svg></button>
+      </div>
+      <p class="unseen" id="says" role="status"></p>
     </section>
 
     <button type="button" class="film" id="film" aria-label="Watch the tree through a whole day">

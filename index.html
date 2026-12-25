@@ -18,7 +18,7 @@
   <link rel="preload" href="/src/fonts/titan-one.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/src/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/src/snobbird/snobbird.css">
-  <script>document.documentElement.classList.add('js')</script>
+  <script>(d=>{d.classList.add('js');setTimeout(()=>{d.classList.contains('is-awake')||d.classList.remove('js')},7000)})(document.documentElement)</script>
 </head>
 <body>
   <svg width="0" height="0" class="defs" aria-hidden="true">
@@ -29,6 +29,17 @@
       <circle cx="30" cy="18" r="8.4" fill="#fbf9ef"/>
       <path d="M23 15.6 10.5 20.2 23 23z" fill="#f4845a"/>
       <path d="M26 16.4h9.6a4.6 4.6 0 0 1-3.2 3.6 4 4 0 0 1-3.8-.6L26 19z" fill="#2a0a14"/>
+    </symbol>
+    <symbol id="i-seal" viewBox="0 0 36 36"><path fill="#f4845a" d="M18 2.6Q23.1-.9 25.7 4.7 31.9 4.1 31.3 10.3 36.9 12.9 33.4 18 36.9 23.1 31.3 25.7 31.9 31.9 25.7 31.3 23.1 36.9 18 33.4 12.9 36.9 10.3 31.3 4.1 31.9 4.7 25.7-.9 23.1 2.6 18-.9 12.9 4.7 10.3 4.1 4.1 10.3 4.7 12.9-.9 18 2.6Z"/><path d="m12.2 18.4 4.2 4.2 7.8-8.4" fill="none" stroke="#3b0c1c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-face" viewBox="0 0 64 64">
+      <path d="M27 9c0-4-3-6-5-6 4-1 7 1 8 4 0-3 2-6 5-6-2 2-2 4-2 6 2-2 5-3 8-1-4 0-6 2-7 4z" fill="var(--down)"/>
+      <path d="M32 8c17 0 26 5 27 19 1 13-8 22-20 23l1 14H24l1-14C13 49 4 40 5 27 6 13 15 8 32 8z" fill="var(--down)"/>
+      <circle cx="18.5" cy="27" r="10.5" fill="#f4f0e4"/><circle cx="45.5" cy="27" r="10.5" fill="#f4f0e4"/>
+      <circle cx="20.5" cy="28" r="6.2" fill="var(--iris)"/><circle cx="43.5" cy="28" r="6.2" fill="var(--iris)"/>
+      <circle cx="20.5" cy="28" r="3.6" fill="#140b08"/><circle cx="43.5" cy="28" r="3.6" fill="#140b08"/>
+      <path d="M7 24a11.5 11.5 0 0 1 23 3.5zM57 24a11.5 11.5 0 0 0-23 3.5z" fill="var(--lid)"/>
+      <path d="M32 26c4 0 5 6 8 9s10 3 11 7-3 5-7 3-8-3-12-3-8 1-12 3-8 1-7-3 8-4 11-7 4-9 8-9z" fill="var(--horn)"/>
+      <path d="M16 42.5c6-3.5 11-4 16-4s10 .5 16 4" fill="none" stroke="#3b0c1c" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>
     </symbol>
     <symbol id="i-arrow" viewBox="0 0 44 34">
       <path d="M2 17h38M40 17C31 16.2 25 9.8 24.2 2M40 17c-9 .8-15 7.2-15.8 15" pathLength="1" fill="none" stroke="currentColor" style="stroke-width:var(--pen,3.2)" stroke-linecap="round" stroke-linejoin="round"/>
@@ -43,6 +54,8 @@
       <canvas id="canvas" role="img" aria-label="A sulking ostrich in a red turtleneck. Its eyes and head follow your pointer."></canvas>
     </div>
 
+    <div class="flash" id="flash" aria-hidden="true"></div>
+
     <header class="top">
       <a class="brand" href="./" aria-label="snobbird, home">
         <svg class="brand-mark" aria-hidden="true"><use href="#i-bird"/></svg>
@@ -50,12 +63,12 @@
       </a>
       <nav class="nav" id="nav" aria-label="Main">
         <span class="nav-glide" id="glide" aria-hidden="true"></span>
-        <button type="button" aria-current="page" data-mood="pfft">Lobby</button>
-        <button type="button" data-mood="hmph">The flock</button>
-        <button type="button" data-mood="ugh">Drama club</button>
-        <button type="button" data-mood="pfft">Runway</button>
-        <button type="button" data-mood="nope">Hall of shame</button>
-        <button type="button" data-mood="ugh">Shop</button>
+        <button type="button" aria-current="page" data-go="lobby">Lobby</button>
+        <button type="button" data-go="flock">The flock</button>
+        <button type="button" data-go="drama">Drama club</button>
+        <button type="button" data-go="runway">Runway</button>
+        <button type="button" data-go="shame">Hall of shame</button>
+        <button type="button" data-go="shop">Shop</button>
       </nav>
       <div class="tools">
         <form class="search" id="search" role="search">
@@ -76,12 +89,12 @@
       </div>
     </header>
 
-    <section class="pitch" aria-labelledby="title">
+    <section class="room pitch" data-room="lobby" aria-labelledby="title">
       <p class="tag">
-        <svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#f4845a" d="M18 2.6Q23.1-.9 25.7 4.7 31.9 4.1 31.3 10.3 36.9 12.9 33.4 18 36.9 23.1 31.3 25.7 31.9 31.9 25.7 31.3 23.1 36.9 18 33.4 12.9 36.9 10.3 31.3 4.1 31.9 4.7 25.7-.9 23.1 2.6 18-.9 12.9 4.7 10.3 4.1 4.1 10.3 4.7 12.9-.9 18 2.6Z"/><path d="m12.2 18.4 4.2 4.2 7.8-8.4" fill="none" stroke="#3b0c1c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-seal"/></svg>
         <span>A snobbird game</span>
       </p>
-      <h1 id="title" aria-label="Why so snobby?">
+      <h1 class="headline" id="title" tabindex="-1" aria-label="Why so snobby?">
         <span class="line line-a" data-letters aria-hidden="true">WHY SO</span>
         <span class="line line-b" data-letters aria-hidden="true">SNOBBY?</span>
       </h1>
@@ -97,8 +110,80 @@
         </button>
         <button type="button" class="watch" id="watch">
           <span class="watch-play" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M6.2 4.7v10.6a1.2 1.2 0 0 0 1.8 1l8.6-5.3a1.2 1.2 0 0 0 0-2L8 3.7a1.2 1.2 0 0 0-1.8 1z" fill="#3b0c1c"/></svg></span>
-          <span class="watch-label">WATCH<br>THIS</span>
+          <span class="watch-label">WATCH <br>THIS</span>
         </button>
+      </div>
+    </section>
+
+    <section class="room" data-room="flock" aria-labelledby="flock-title" hidden>
+      <p class="tag">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-seal"/></svg>
+        <span>A snobbird game</span>
+      </p>
+      <h2 class="headline" id="flock-title" aria-label="The flock"><span class="line line-a" data-letters aria-hidden="true">THE</span><span class="line line-b" data-letters aria-hidden="true">FLOCK</span></h2>
+      <ul class="flock" id="flock"></ul>
+    </section>
+
+    <section class="room" data-room="drama" aria-labelledby="drama-title" hidden>
+      <p class="tag">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-seal"/></svg>
+        <span>A snobbird game</span>
+      </p>
+      <h2 class="headline" id="drama-title" aria-label="Drama club"><span class="line line-a" data-letters aria-hidden="true">DRAMA</span><span class="line line-b" data-letters aria-hidden="true">CLUB</span></h2>
+      <ul class="acts">
+        <li><button type="button" data-act="side">Side eye</button></li>
+        <li><button type="button" data-act="roll">Eye roll</button></li>
+        <li><button type="button" data-act="gasp">Gasp</button></li>
+        <li><button type="button" data-act="faint">Faint</button></li>
+      </ul>
+    </section>
+
+    <section class="room" data-room="runway" aria-labelledby="runway-title" hidden>
+      <p class="tag">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-seal"/></svg>
+        <span>A snobbird game</span>
+      </p>
+      <h2 class="headline" id="runway-title" aria-label="The runway"><span class="line line-a" data-letters aria-hidden="true">THE</span><span class="line line-b" data-letters aria-hidden="true">RUNWAY</span></h2>
+      <p class="look" id="look" aria-live="polite"></p>
+      <div class="actions">
+        <button type="button" class="start" id="walk"><span class="start-label"><span>WALK AGAIN</span></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </div>
+    </section>
+
+    <section class="room" data-room="shame" aria-labelledby="shame-title" hidden>
+      <p class="tag">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-seal"/></svg>
+        <span>A snobbird game</span>
+      </p>
+      <h2 class="headline" id="shame-title" aria-label="Hall of shame"><span class="line line-a" data-letters aria-hidden="true">HALL OF</span><span class="line line-b" data-letters aria-hidden="true">SHAME</span></h2>
+      <ul class="shame" id="shame"></ul>
+      <p class="best">BEST <b id="best">0</b></p>
+    </section>
+
+    <section class="room" data-room="shop" aria-labelledby="shop-title" hidden>
+      <p class="tag">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-seal"/></svg>
+        <span>A snobbird game</span>
+      </p>
+      <h2 class="headline" id="shop-title" aria-label="The shop"><span class="line line-a" data-letters aria-hidden="true">THE</span><span class="line line-b" data-letters aria-hidden="true">SHOP</span></h2>
+      <ul class="knits" id="knits"></ul>
+      <ul class="extras" id="extras"></ul>
+    </section>
+
+    <section class="room" data-room="over" aria-labelledby="over-title" hidden>
+      <p class="tag">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-seal"/></svg>
+        <span>A snobbird game</span>
+      </p>
+      <h2 class="headline" id="over-title" tabindex="-1" aria-label="So over it."><span class="line line-a" data-letters aria-hidden="true">SO</span><span class="line line-b" data-letters aria-hidden="true">OVER IT.</span></h2>
+      <dl class="result">
+        <div><dt>NEW FANS</dt><dd id="won">0</dd></div>
+        <div><dt>JUDGED</dt><dd id="judged">0</dd></div>
+        <div><dt>BEST</dt><dd id="record">0</dd></div>
+      </dl>
+      <div class="actions">
+        <button type="button" class="start" id="again"><span class="start-label"><span>AGAIN</span></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        <button type="button" class="quiet" id="home">LOBBY</button>
       </div>
     </section>
 
@@ -106,24 +191,37 @@
       <div class="who">
         <svg class="who-mark" aria-hidden="true"><use href="#i-bird"/></svg>
         <div>
-          <p class="small">PLAYER 01</p>
-          <p class="name">Sir Snobsworth</p>
+          <p class="small" id="who-number">PLAYER 01</p>
+          <p class="name" id="who-name">Sir Snobsworth</p>
         </div>
         <p class="rank">LEGENDARY</p>
       </div>
       <dl class="facts">
-        <div><dt>NECK</dt><dd>2.4m</dd></div>
+        <div><dt>NECK</dt><dd id="who-neck">2.4m</dd></div>
         <div><dt>EGO</dt><dd class="hot">MAX</dd></div>
-        <div><dt>FANS</dt><dd>12.4k</dd></div>
+        <div><dt>FANS</dt><dd id="who-fans">12.4k</dd></div>
       </dl>
     </section>
 
     <section class="card stats" aria-label="Snob stats">
-      <div class="stats-head"><p class="small">SNOB STATS</p><p class="level">LVL 99</p></div>
-      <div class="stat" style="--v:.98;--c:#f4845a"><span>Judgement</span><b>98%</b><i><i></i></i></div>
-      <div class="stat" style="--v:.87;--c:#fdfaf0"><span>Drama</span><b>87%</b><i><i></i></i></div>
+      <div class="stats-head"><p class="small">SNOB STATS</p><p class="level" id="level">LVL 99</p></div>
+      <div class="stat" id="judgement" style="--v:.98;--c:#f4845a"><span>Judgement</span><b>98%</b><i><i></i></i></div>
+      <div class="stat" id="drama" style="--v:.87;--c:#fdfaf0"><span>Drama</span><b>87%</b><i><i></i></i></div>
       <div class="stat" id="patience" style="--v:.3;--c:#4a0f24"><span>Patience</span><b>30%</b><i><i></i></i></div>
     </section>
+
+    <div class="hud" id="hud" role="group" aria-label="Game" tabindex="-1" hidden>
+      <p class="score"><b id="score">0</b><span>FANS</span><i id="times">x1</i></p>
+      <p class="hint" id="hint" role="status"></p>
+      <div class="hud-tools">
+        <button type="button" id="sound" aria-pressed="true" aria-label="Sound">
+          <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h4.5L15 5.5v17L8.5 17H4z" fill="currentColor"/><path class="waves" d="M19 10.5a5 5 0 0 1 0 7M22 7.5a9.5 9.5 0 0 1 0 13"/><path class="mute" d="m19.5 11 5.5 6m0-6-5.5 6"/></svg>
+        </button>
+        <button type="button" id="leave" aria-label="Leave the game">
+          <svg viewBox="0 0 28 28" aria-hidden="true"><path d="m7 7 14 14M21 7 7 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
 
     <div class="side-eye" id="side-eye" aria-hidden="true">
       <svg class="side-eye-text" viewBox="0 0 260 260">
@@ -133,10 +231,11 @@
       <svg class="side-eye-arrow" id="arrow"><use href="#i-arrow"/></svg>
     </div>
 
-    <p class="bubble" id="bubble" role="status"></p>
+    <p class="bubble" id="bubble" aria-hidden="true"></p>
+    <p class="unseen" id="says" role="status"></p>
   </main>
 
-  <div class="cursor" id="cursor" aria-hidden="true"><span></span></div>
+  <div class="cursor" id="cursor" aria-hidden="true"><i></i><span></span></div>
   <script type="module" src="/src/snobbird/main.ts"></script>
 </body>
 </html>

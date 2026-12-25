@@ -1,5 +1,11 @@
+import { Mesh, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { Bird } from '../src/snobbird/bird/Bird.ts';
+import { fetchParts } from '../src/snobbird/bird/parts.ts';
 import { restPose } from '../src/snobbird/bird/pose.ts';
+import { createToy, STANCE } from '../src/snobbird/bird/toys.ts';
+import { Wardrobe } from '../src/snobbird/bird/wardrobe.ts';
+import { EXTRAS } from '../src/snobbird/closet.ts';
+import { TOYS } from '../src/snobbird/game/rules.ts';
 import { Grove } from '../src/veldrah/scene/Grove.ts';
 import { COAL, FIGURE } from './shaders.ts';
 
@@ -99,12 +105,58 @@ function offer(name: string, canvas: HTMLCanvasElement): void {
 /** The bird at rest, shown until the 3D one is ready. Same frame as .bird in the page. */
 async function birdStill(): Promise<void> {
   const canvas = document.createElement('canvas');
-  const sculpt = await (await fetch('/bird.bin')).arrayBuffer();
-  const bird = new Bird(canvas, sculpt, 70000);
+  const bird = new Bird(canvas, await fetchParts('/bird.bin', 70000));
   bird.layout({ width: 1240, height: 1080, scale: 267, x: 620, y: 390 }, 1);
   bird.setPose(restPose());
   bird.render();
   offer('bird-still', canvas);
+}
+
+/** Obstacles and extras on one sheet, four in a row, in the order the page expects. */
+function thumbs(): void {
+  const cell = 176;
+  const canvas = document.createElement('canvas');
+  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(cell, cell, false);
+  renderer.setClearColor(0x000000, 0);
+  const camera = new PerspectiveCamera(20, 1, 0.5, 20);
+  const sheet = document.createElement('canvas');
+  sheet.width = cell * 4;
+  sheet.height = cell * 3;
+  const c = sheet.getContext('2d')!;
+  const wide: Record<string, number> = { shades: 2.2, crown: 0.86, bow: 0.76 };
+  const lift: Record<string, number> = { crown: -0.04, bow: 0.02, shades: -0.06 };
+  const extras = EXTRAS.map(({ id }) => {
+    const wardrobe = new Wardrobe();
+    wardrobe.wear([id]);
+    const mesh = wardrobe.group.children[0] as Mesh;
+    mesh.position.set(0, id === 'shades' ? -0.05 : 0, id === 'shades' ? -0.6 : 0);
+    mesh.rotation.set(id === 'crown' ? 0.32 : 0.05, id === 'shades' ? 0.38 : 0, 0);
+    return { mesh, view: wide[id], up: lift[id] };
+  });
+  const toys = TOYS.map((kind) => {
+    const mesh = createToy(kind);
+    mesh.rotation.set(...STANCE[kind]);
+    return { mesh, view: 0.76, up: 0 };
+  });
+  [...toys, ...extras].forEach(({ mesh, view, up }, i) => {
+    const scene = new Scene();
+    scene.add(mesh);
+    camera.position.set(0, -up, view / 2 / Math.tan((10 * Math.PI) / 180));
+    renderer.render(scene, camera);
+    c.drawImage(canvas, (i % 4) * cell, Math.floor(i / 4) * cell);
+  });
+  offer('thumbs', sheet);
+}
+
+/** The tree at sunset, for browsers that cannot draw it. */
+async function groveStill(): Promise<void> {
+  const canvas = document.createElement('canvas');
+  const grove = new Grove(canvas);
+  grove.layout(1600, 900, 1);
+  await grove.plant(2220, 190000);
+  grove.render(24, 0.016, 1, 1);
+  offer('grove-still', canvas);
 }
 
 async function watcher(): Promise<void> {
@@ -128,6 +180,8 @@ async function watcher(): Promise<void> {
 }
 
 await birdStill();
+thumbs();
+await groveStill();
 await watcher();
 offer('coal', paint(COAL, 480, 480, grid(3)));
 document.title = 'Studio: ready';

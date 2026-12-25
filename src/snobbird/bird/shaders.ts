@@ -1,15 +1,10 @@
 import { JOINT_HEAD, JOINT_NECK, NECK } from './anatomy.ts';
+import { linear } from './plumes.ts';
 
 const f = (n: number): string => n.toFixed(4);
 
 /** Colours are written as sRGB hex and used as linear light. */
-export const linear = (hex: number): string => {
-  const c = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map((v) => {
-    const s = v / 255;
-    return f(s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4);
-  });
-  return `vec3(${c.join(', ')})`;
-};
+export const vec3 = (hex: number): string => `vec3(${linear(hex).map(f).join(', ')})`;
 
 /** Studio lighting shared by every material. The camera looks down -z and never moves. */
 export const STUDIO = /* glsl */ `
@@ -21,8 +16,8 @@ const vec3 SIDE_U = normalize(cross(vec3(0.0, 1.0, 0.0), SIDE));
 const vec3 SIDE_V = cross(SIDE, SIDE_U);
 const vec3 KEY_COLOR = vec3(1.0, 0.94, 0.86);
 const vec3 SIDE_COLOR = vec3(0.86, 0.92, 1.0);
-const vec3 GLOW = ${linear(0xf0de98)};
-const vec3 FLOOR = ${linear(0x6d4a24)};
+const vec3 GLOW = ${vec3(0xf0de98)};
+const vec3 FLOOR = ${vec3(0x6d4a24)};
 
 float panel(vec3 r, vec3 c, vec3 u, vec3 v, vec2 size, float blur) {
   float d = dot(r, c);
@@ -98,10 +93,10 @@ void pose(inout vec3 p, inout vec3 n, inout vec3 t) {
 
 /** Colour of the down by region, and the shade the head throws on the neck. */
 export const PLUMAGE = /* glsl */ `
-const vec3 DOWN = ${linear(0xc48d7f)};
-const vec3 DOWN_COOL = ${linear(0xa2747a)};
-const vec3 DOWN_JAW = ${linear(0x93430f)};
-const vec3 DOWN_NECK = ${linear(0x9a6a58)};
+uniform vec3 uDown;
+uniform vec3 uDownCool;
+uniform vec3 uDownJaw;
+uniform vec3 uDownNeck;
 
 float shelter(vec3 p) {
   float under = smoothstep(-0.56, -0.74, p.y) * smoothstep(0.62, 0.3, length(p.xz * vec2(1.0, 0.9)));
@@ -109,10 +104,10 @@ float shelter(vec3 p) {
 }
 
 vec3 plumage(vec3 p) {
-  vec3 c = mix(DOWN, DOWN_COOL, smoothstep(0.3, 1.0, abs(p.x)) * 0.35);
-  c = mix(c, DOWN_NECK, smoothstep(-0.62, -0.95, p.y) * 0.7);
+  vec3 c = mix(uDown, uDownCool, smoothstep(0.3, 1.0, abs(p.x)) * 0.35);
+  c = mix(c, uDownNeck, smoothstep(-0.62, -0.95, p.y) * 0.7);
   float jaw = smoothstep(-0.38, -0.5, p.y) * smoothstep(-1.02, -0.7, p.y)
     * smoothstep(0.78, 0.3, abs(p.x)) * smoothstep(-0.1, 0.3, p.z);
-  return mix(c, DOWN_JAW, jaw * 0.95);
+  return mix(c, uDownJaw, jaw * 0.95);
 }
 `;

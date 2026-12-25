@@ -223,8 +223,15 @@ export class Grove {
     this.mainScene.add(main);
   }
 
-  /** Heavy part, done once: a worker arranges the tree while the shaders compile. */
+  /**
+   * Heavy part: a worker arranges the tree while the shaders compile. Done once, and
+   * again when the browser has taken the graphics memory back and returned it.
+   */
   async plant(width: number, dense: number): Promise<void> {
+    this.dots.splice(0).forEach((points) => {
+      points.removeFromParent();
+      points.geometry.dispose();
+    });
     const worker = new Worker(new URL('./tree.worker.ts', import.meta.url), { type: 'module' });
     const arranged = new Promise<TreeParts>((resolve, reject) => {
       worker.onmessage = (e: MessageEvent<TreeParts>) => resolve(e.data);

@@ -1,7 +1,13 @@
 import { all, find } from '../shared/dom.ts';
 
+export interface Nav {
+  /** Marks a room without opening it. False when there is no such room. */
+  show(room: string): boolean;
+  replay(): void;
+}
+
 /** Menu pills with a highlight that glides to the current one, and a search over them. */
-export function setUpNav(onPick: (button: HTMLButtonElement) => void): { replay: () => void } {
+export function setUpNav(onPick: (room: string) => void): Nav {
   const nav = find<HTMLElement>('#nav');
   const glide = find<HTMLElement>('#glide');
   const buttons = all<HTMLButtonElement>('button', nav);
@@ -27,7 +33,7 @@ export function setUpNav(onPick: (button: HTMLButtonElement) => void): { replay:
     const button = (e.target as Element).closest('button');
     if (!button) return;
     pick(button);
-    onPick(button);
+    onPick(button.dataset.go ?? '');
   });
   new ResizeObserver(() => rest(current, false)).observe(nav);
   void document.fonts.ready.then(() => rest(current, false));
@@ -62,7 +68,7 @@ export function setUpNav(onPick: (button: HTMLButtonElement) => void): { replay:
     const found = match();
     if (found) {
       pick(found);
-      onPick(found);
+      onPick(found.dataset.go ?? '');
     }
     setOpen(false);
   });
@@ -89,12 +95,13 @@ export function setUpNav(onPick: (button: HTMLButtonElement) => void): { replay:
   });
 
   return {
+    show: (room) => {
+      const button = buttons.find((b) => b.dataset.go === room);
+      if (button) pick(button);
+      return button !== undefined;
+    },
     replay: () => {
-      const home = buttons[0];
-      buttons.forEach((b) => b.removeAttribute('aria-current'));
-      home.setAttribute('aria-current', 'page');
-      current = home;
-      rest(buttons[1], false);
+      rest(buttons[(buttons.indexOf(current) + 1) % buttons.length], false);
       setTimeout(() => rest(current, true), 1050);
     },
   };

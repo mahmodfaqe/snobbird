@@ -4,7 +4,8 @@ import {
 } from 'three';
 import { random } from '../../shared/random.ts';
 import { EYE } from './anatomy.ts';
-import { linear, STUDIO } from './shaders.ts';
+import type { Uniforms } from './body.ts';
+import { STUDIO, vec3 } from './shaders.ts';
 
 /**
  * Lids are stretched, not rotated: each point sits on a dome around the ball at
@@ -68,6 +69,8 @@ varying vec3 vWorld;
 varying vec3 vPlace;
 uniform float uCrease;
 uniform float uRim;
+uniform vec3 uLid;
+uniform vec3 uLidDeep;
 ${STUDIO}
 void main() {
   vec3 n = normalize(vNormal);
@@ -78,12 +81,12 @@ void main() {
   float open = mix(0.5, 1.0, smoothstep(0.6, 0.46, vPlace.y));
   open *= mix(0.55, 1.0, smoothstep(0.14, 0.42, vPlace.x));
   open *= mix(0.6, 1.0, upper);
-  vec3 skin = mix(${linear(0x84555a)}, ${linear(0xb08480)}, upper * smoothstep(0.0, 0.36, vPlace.y));
+  vec3 skin = mix(uLidDeep, uLid, upper * smoothstep(0.0, 0.36, vPlace.y));
   float liner = smoothstep(0.1, 0.45, vPlace.z) * smoothstep(0.12, 0.5, vPlace.x);
-  skin = mix(skin, ${linear(0x6b3733)}, smoothstep(0.3, 1.0, vPlace.z) * 0.8);
+  skin = mix(skin, uLidDeep * 0.55, smoothstep(0.3, 1.0, vPlace.z) * 0.8);
   liner = max(liner, smoothstep(0.045, 0.0, vPlace.y) * smoothstep(0.1, 0.4, vPlace.x) * 0.85);
-  skin = mix(skin, ${linear(0x1c0f0d)}, liner * upper * 0.95);
-  skin = mix(${linear(0x7d4b45)}, skin, max(upper, smoothstep(0.2, 0.02, vPlace.y)));
+  skin = mix(skin, ${vec3(0x1c0f0d)}, liner * upper * 0.95);
+  skin = mix(uLidDeep * 0.8, skin, max(upper, smoothstep(0.2, 0.02, vPlace.y)));
   vec3 c = skin * daylight(n, 0.12, open);
   float fresnel = 0.035 + 0.3 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
   vec3 r = reflect(-v, n);
@@ -115,6 +118,9 @@ uniform vec3 uGaze;
 uniform float uUpperRim;
 uniform float uLowerRim;
 uniform float uPupil;
+uniform vec3 uIris;
+uniform vec3 uIrisLight;
+uniform vec3 uIrisDeep;
 ${STUDIO}
 
 float hash(vec2 p) {
@@ -144,17 +150,17 @@ void main() {
   float iris = 0.665;
   float fibre = noise(vec2(angle * 26.0, r * 5.0)) * 0.6 + noise(vec2(angle * 61.0, r * 9.0)) * 0.4;
   float ring = smoothstep(uPupil, iris, r);
-  vec3 amber = mix(${linear(0x8a5530)}, ${linear(0xd39a63)}, smoothstep(0.05, 0.5, ring));
-  amber = mix(amber, ${linear(0xe6ba84)}, smoothstep(0.35, 0.7, ring) * (0.35 + fibre * 0.6));
+  vec3 amber = mix(uIrisDeep, uIris, smoothstep(0.05, 0.5, ring));
+  amber = mix(amber, uIrisLight, smoothstep(0.35, 0.7, ring) * (0.35 + fibre * 0.6));
   amber *= 0.86 + fibre * 0.5;
-  amber = mix(amber, ${linear(0x2c1509)}, smoothstep(0.74, 0.98, ring));
+  amber = mix(amber, ${vec3(0x2c1509)}, smoothstep(0.74, 0.98, ring));
   float caustic = smoothstep(0.1, -0.5, disc.y) * 0.95 + 0.45;
   amber *= caustic;
 
-  vec3 white = ${linear(0xe9e6da)};
-  white = mix(white, ${linear(0xc9a596)}, smoothstep(0.72, 1.0, abs(l.x)) * 0.5);
+  vec3 white = ${vec3(0xe9e6da)};
+  white = mix(white, ${vec3(0xc9a596)}, smoothstep(0.72, 1.0, abs(l.x)) * 0.5);
   vec3 c = mix(amber, white, smoothstep(iris - 0.02, iris + 0.025, r));
-  c = mix(${linear(0x0c0705)}, c, smoothstep(uPupil - 0.03, uPupil + 0.025, r));
+  c = mix(${vec3(0x0c0705)}, c, smoothstep(uPupil - 0.03, uPupil + 0.025, r));
 
   float elevation = atan(l.y, max(l.z, 1e-3));
   float across = asin(clamp(l.x, -1.0, 1.0)) / 1.3;
@@ -213,7 +219,7 @@ varying vec3 vNormal;
 ${STUDIO}
 void main() {
   vec3 n = normalize(vNormal);
-  vec3 c = ${linear(0x120b0a)} * daylight(n, 0.4, 1.0) + vec3(0.02) * pow(max(dot(n, KEY), 0.0), 6.0);
+  vec3 c = ${vec3(0x120b0a)} * daylight(n, 0.4, 1.0) + vec3(0.02) * pow(max(dot(n, KEY), 0.0), 6.0);
   gl_FragColor = vec4(display(c), 1.0);
 }
 `;
@@ -281,7 +287,7 @@ export class Eye {
   private readonly gaze: IUniform<Vector3> = { value: new Vector3(0, 0, 1) };
   private readonly pupil: IUniform<number> = { value: 0.435 };
 
-  constructor(side: 1 | -1) {
+  constructor(side: 1 | -1, shared: Uniforms) {
     this.side = side;
     const uSide = { value: side };
     this.group.position.set(EYE.x * side, EYE.y, EYE.z);
@@ -294,7 +300,8 @@ export class Eye {
         fragmentShader: ballFragment,
         uniforms: {
           uGaze: this.gaze, uUpperRim: this.upperRim, uLowerRim: this.lowerRim,
-          uPupil: this.pupil,
+          uPupil: this.pupil, uIris: shared.uIris, uIrisLight: shared.uIrisLight,
+          uIrisDeep: shared.uIrisDeep,
         },
       }),
     );
@@ -305,7 +312,9 @@ export class Eye {
         vertexShader: lidVertex,
         fragmentShader: lidFragment,
         side: DoubleSide,
-        uniforms: { uRim: rim, uCrease: { value: crease }, uSide },
+        uniforms: {
+          uRim: rim, uCrease: { value: crease }, uSide, uLid: shared.uLid, uLidDeep: shared.uLidDeep,
+        },
       }),
     );
     const lashes = new Mesh(

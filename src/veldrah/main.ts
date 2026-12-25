@@ -1,10 +1,15 @@
 import { all, find, wait } from '../shared/dom.ts';
 import { Grove } from './scene/Grove.ts';
+import { setUpStory } from './story.ts';
+
+document.documentElement.classList.add('is-awake');
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const light = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4;
 
 const MOST_PIXELS = 6e6;
+/** The words do not wait longer than this for the scene, in milliseconds. */
+const PATIENCE = 4600;
 
 const stage = find<HTMLElement>('#stage');
 const loader = find<HTMLElement>('#loader');
@@ -40,34 +45,52 @@ let ratio = Math.min(light ? 1.5 : 2, devicePixelRatio);
 let slow = 0;
 let grown = 0;
 let film = 0;
+let grove: Grove | null = null;
+/** Draws one frame where nothing moves by itself. */
+let redraw = (): void => {};
 
 async function open(): Promise<void> {
-  const grove = new Grove(canvas);
+  const scene = new Grove(canvas);
   const fit = (): void => {
     const { clientWidth: w, clientHeight: h } = canvas;
-    grove.layout(w, h, Math.min(ratio, Math.sqrt(MOST_PIXELS / Math.max(1, w * h))));
+    scene.layout(w, h, Math.min(ratio, Math.sqrt(MOST_PIXELS / Math.max(1, w * h))));
   };
   fit();
+  addEventListener('resize', fit);
   loader.style.setProperty('--done', '0.35');
   const detail = Math.min(2, Math.max(1.25, devicePixelRatio)) * Math.max(0.75, Math.min(1.3, innerWidth / 1920));
-  await grove.plant(Math.round(1480 * (light ? 1.15 : detail)), light ? 110000 : 190000);
+  const plant = (): Promise<void> =>
+    scene.plant(Math.round(1480 * (light ? 1.15 : detail)), light ? 110000 : 190000);
+  await plant();
   loader.style.setProperty('--done', '1');
 
-  addEventListener('resize', fit);
-  addEventListener('pointermove', (e) => grove.lean((e.clientX / innerWidth) * 2 - 1), { passive: true });
-  document.documentElement.addEventListener('pointerleave', () => grove.lean(0));
+  addEventListener('pointermove', (e) => scene.lean((e.clientX / innerWidth) * 2 - 1), { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => scene.lean(0));
 
   let last = performance.now();
   const born = last;
   let shown = true;
-  new IntersectionObserver(([entry]) => { shown = entry.isIntersecting; }).observe(canvas);
+  let whole = true;
+  new IntersectionObserver((entries) => { shown = entries[entries.length - 1].isIntersecting; }).observe(canvas);
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    whole = false;
+    stage.classList.remove('is-lit');
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    void plant().then(() => {
+      whole = true;
+      stage.classList.add('is-lit');
+      requestAnimationFrame(still);
+    });
+  });
   const frame = (now: number): void => {
     const ms = now - last;
     last = now;
     const dt = Math.min(0.1, ms / 1000);
     sky.update(now);
     grown = calm ? 1 : Math.min(1, grown + dt / 3.4);
-    if (shown) grove.render(calm ? 20 : 20 + (now - born) / 1000, dt, sky.hour, grown);
+    if (shown && whole) scene.render(calm ? 20 : 20 + (now - born) / 1000, dt, sky.hour, grown);
     if (!document.hidden && ms < 200) {
       slow = slow * 0.96 + (ms > 26 ? 0.04 : 0);
       if (slow > 0.55 && ratio > 0.75) {
@@ -78,28 +101,30 @@ async function open(): Promise<void> {
     }
     if (!calm || now - born < 400) requestAnimationFrame(frame);
   };
+  const still = (now: number): void => { if (calm) frame(now); };
   if (calm) {
     sky.hour = sky.from = sky.to = 1;
     addEventListener('resize', () => requestAnimationFrame(frame));
   } else sky.go(1, 5.2);
   requestAnimationFrame(frame);
   stage.classList.add('is-lit');
-
-  find('#ashes').addEventListener('click', () => grove.blow());
-  hours.forEach((button) => button.addEventListener('click', () => {
-    pick(button);
-    if (calm) {
-      sky.hour = sky.from = sky.to;
-      requestAnimationFrame(frame);
-    }
-  }));
+  if (calm) redraw = () => requestAnimationFrame(frame);
+  grove = scene;
 }
 
-function pick(button: HTMLButtonElement): void {
+/** Moves the sky to an hour and leaves it there. */
+function toHour(hour: number, button?: HTMLButtonElement): void {
   hours.forEach((b) => b.removeAttribute('aria-current'));
-  button.setAttribute('aria-current', 'true');
+  button?.setAttribute('aria-current', 'true');
   sky.adrift = false;
-  sky.go(Number(button.dataset.hour), 3.4);
+  sky.go(hour, 3.4);
+  if (calm) sky.hour = sky.from = sky.to;
+  redraw();
+}
+
+function setUpHours(): void {
+  hours.forEach((button) => button.addEventListener('click', () => toHour(Number(button.dataset.hour), button)));
+  find('#ashes').addEventListener('click', () => grove?.blow());
 }
 
 function endFilm(): void {
@@ -177,11 +202,17 @@ async function tell(): Promise<void> {
   stage.classList.add('is-told');
 }
 
+setUpHours();
 setUpFilm();
 setUpSearch();
-open()
-  .catch((error: unknown) => {
-    // without WebGL the page stays readable on its dark ground
-    console.warn('Scene unavailable', error);
-  })
-  .then(tell);
+setUpStory(calm, (chapter, index) => {
+  toHour(chapter.hour);
+  if (index === 3) grove?.blow();
+});
+const scene = open().catch((error: unknown) => {
+  // without WebGL a still picture stands in, and the story can still be read
+  console.warn('Scene unavailable', error);
+  stage.classList.add('is-plain');
+  for (const button of [...hours, find<HTMLButtonElement>('#ashes')]) button.disabled = true;
+});
+void Promise.race([scene, wait(PATIENCE)]).then(tell);
