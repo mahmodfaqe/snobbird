@@ -5,6 +5,7 @@ import { setUpNav } from './nav.ts';
 import { Performer, type Mood } from './performer.ts';
 import { Play } from './play.ts';
 import { Rooms, type RoomName } from './rooms.ts';
+import { Route } from './route.ts';
 import { Runway } from './runway.ts';
 import { follow as followStorage, load } from './save.ts';
 import { Temper } from './temper.ts';
@@ -103,8 +104,7 @@ const play = new Play(view, performer, temper, cursor, save, {
     pointer = null;
     performer.release();
     if (!result) {
-      nav.show('lobby');
-      rooms.open('lobby');
+      show('lobby');
       land('#start', '#title');
       return;
     }
@@ -115,16 +115,32 @@ const play = new Play(view, performer, temper, cursor, save, {
     rooms.open('over');
     land('#again', '#over-title');
   },
+  left: () => route.leaveGame(),
 });
 
 const nav = setUpNav((room) => {
   stopScript();
   const from = rooms.current;
-  rooms.open(room as RoomName);
-  history.replaceState(null, '', room === 'lobby' ? location.pathname : `#${room}`);
-  if (room !== 'runway' && from !== room) react('pfft', 3, -1);
+  if (from === room) return;
+  show(room);
+  if (from === 'over' && room === 'lobby') route.leaveGame();
+  else route.enter(room);
+  if (room !== 'runway') react('pfft', 3, -1);
   temper.announce(rooms.title);
   if (view.compact.matches) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+});
+
+/** Opens a room by name; a name that does not exist leads to the lobby. */
+function show(room: string): void {
+  const name = nav.show(room) ? room : 'lobby';
+  if (name !== room) nav.show(name);
+  rooms.open(name as RoomName);
+  document.title = `snobbird: ${rooms.title.toLowerCase()}`;
+}
+
+const route = new Route((room) => {
+  play.leave();
+  show(room);
 });
 
 function look(x: number, y: number): void {
@@ -164,7 +180,7 @@ function follow(e: PointerEvent, pressed: boolean): void {
   if (!e.isPrimary) return;
   stopScript();
   pointer = { x: e.clientX, y: e.clientY };
-  play.point(e.clientX, e.clientY);
+  play.point(e.clientX, e.clientY, e.pointerType === 'touch');
   if (play.on) return;
   look(e.clientX, e.clientY);
   if (e.target instanceof Element && e.target.closest(CONTROLS)) inside = null;
@@ -179,21 +195,20 @@ addEventListener('pointermove', (e) => {
 }, { passive: true });
 addEventListener('pointerdown', (e) => follow(e, true), { passive: true });
 
-if (touch) {
-  addEventListener('touchmove', (e) => {
+// laptops with a touch screen send these too
+addEventListener('touchmove', (e) => {
+  if (play.on) return;
+  const t = e.touches[0];
+  pointer = { x: t.clientX, y: t.clientY };
+  look(t.clientX, t.clientY);
+}, { passive: true });
+addEventListener('touchend', () => {
+  window.setTimeout(() => {
     if (play.on) return;
-    const t = e.touches[0];
-    pointer = { x: t.clientX, y: t.clientY };
-    look(t.clientX, t.clientY);
-  }, { passive: true });
-  addEventListener('touchend', () => {
-    window.setTimeout(() => {
-      if (play.on) return;
-      pointer = null;
-      performer.release();
-    }, 1600);
-  }, { passive: true });
-}
+    pointer = null;
+    performer.release();
+  }, 1600);
+}, { passive: true });
 document.addEventListener('focusin', (e) => {
   if (play.on || !(e.target instanceof HTMLElement) || !e.target.matches(':focus-visible')) return;
   const r = e.target.getBoundingClientRect();
@@ -236,9 +251,12 @@ function open(): void {
 const start = find<HTMLButtonElement>('#start');
 let game: 'coming' | 'ready' | 'never' = 'coming';
 const begin = (): void => {
-  if (game === 'ready') play.start();
+  if (game === 'coming') start.setAttribute('aria-busy', 'true');
   else if (game === 'never') react('nope', 28);
-  else start.setAttribute('aria-busy', 'true');
+  else {
+    route.startGame();
+    play.start();
+  }
 };
 /** Answers a visitor who pressed START before the game was there. */
 function settle(outcome: 'ready' | 'never'): void {
@@ -250,8 +268,8 @@ function settle(outcome: 'ready' | 'never'): void {
 start.addEventListener('click', begin);
 find('#again').addEventListener('click', begin);
 find('#home').addEventListener('click', () => {
-  nav.show('lobby');
-  rooms.open('lobby');
+  show('lobby');
+  route.leaveGame();
 });
 find('#watch').addEventListener('click', () => {
   pointer = null;
@@ -285,8 +303,7 @@ if (import.meta.env.DEV) Object.assign(window, { snobbird: { play, view, perform
 requestAnimationFrame(frame);
 void Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]).then(() => {
   open();
-  const wanted = location.hash.slice(1);
-  if (nav.show(wanted)) rooms.open(wanted as RoomName);
+  if (route.room !== 'lobby') show(route.room);
 });
 view.wake(performer).then(() => {
   dress();

@@ -10,6 +10,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         veldrah: resolve(import.meta.dirname, 'veldrah/index.html'),
+        lost: resolve(import.meta.dirname, '404.html'),
       },
       output: {
         codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three/ }] },

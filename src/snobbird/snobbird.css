@@ -823,7 +823,9 @@ a {
   left: 50%;
   font-size: max(15px, calc(var(--u) * 28));
   font-weight: 800;
-  white-space: nowrap;
+  width: max-content;
+  max-width: 88vw;
+  text-align: center;
   opacity: 0;
   transform: translateX(-50%);
   transition: opacity 0.35s;
@@ -1772,6 +1774,36 @@ a {
 @media (max-height: 440px) and (min-aspect-ratio: 13/10) {
   .side-eye {
     display: none;
+  }
+}
+
+/* high contrast on Windows takes every background away; what shows a state gets another sign */
+@media (forced-colors: active) {
+  .line,
+  .knits i,
+  .stat > i,
+  .stat > i > i,
+  .cursor i,
+  .cursor span {
+    forced-color-adjust: none;
+  }
+
+  .line { color: CanvasText; }
+  .stat > i { background: Canvas; outline: 1px solid CanvasText; }
+  .stat > i > i { background: CanvasText; }
+
+  .nav button,
+  .room button,
+  .bubble,
+  .hud-tools button {
+    border: 1px solid ButtonBorder;
+  }
+
+  .nav-glide { display: none; }
+
+  :is(.nav [aria-current], .room [aria-pressed="true"]) {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
   }
 }
 

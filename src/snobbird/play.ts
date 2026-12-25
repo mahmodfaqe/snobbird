@@ -24,6 +24,8 @@ export interface PlayHooks {
   began(): void;
   /** result is null when the visitor walked out */
   ended(result: Tally | null): void;
+  /** the visitor pressed the cross or Escape */
+  left(): void;
 }
 
 /** Runs the game on the page: display, aim, sound and score. */
@@ -32,6 +34,8 @@ export class Play {
   private game: Game | null = null;
   private readonly sounds: Sounds;
   private aim: { x: number; y: number } | null = null;
+  /** the last sign came from a finger, which needs no ring outside the game */
+  private touched = matchMedia('(pointer: coarse)').matches;
   private knowsHearts = false;
   private readonly held = new Set<string>();
   private paused = false;
@@ -66,11 +70,11 @@ export class Play {
       if (save.sound) this.sounds.wake();
       keep(save);
     });
-    find('#leave').addEventListener('click', () => this.end(null));
+    find('#leave').addEventListener('click', () => this.quit());
     addEventListener('keydown', (e) => {
       if (!this.on) return;
       this.carryOn();
-      if (e.key === 'Escape') this.end(null);
+      if (e.key === 'Escape') this.quit();
       if (!(e.code in KEYS) || e.metaKey || e.ctrlKey) return;
       e.preventDefault();
       this.held.add(e.code);
@@ -89,7 +93,7 @@ export class Play {
       this.tell('Paused', true);
     });
     // whoever leaves in the middle of a game keeps what it has earned so far
-    addEventListener('pagehide', () => this.end(null));
+    addEventListener('pagehide', () => this.leave());
   }
 
   /** Fetches and builds the game while the visitor is still looking around. */
@@ -163,7 +167,7 @@ export class Play {
     this.view.glide(true);
     this.view.setPlaying(true);
     const { x, y } = this.aim ?? { x: innerWidth / 2, y: innerHeight * 0.25 };
-    this.point(x, y);
+    this.point(x, y, this.touched);
     game.start();
     this.tell('Stare at them until they pop');
     this.hooks.began();
@@ -171,7 +175,8 @@ export class Play {
   }
 
   /** Where the visitor points, in page pixels. */
-  point(x: number, y: number): void {
+  point(x: number, y: number, touch: boolean): void {
+    this.touched = touch;
     this.aim = { x, y };
     if (!this.on) return;
     this.carryOn();
@@ -207,6 +212,7 @@ export class Play {
         this.point(
           Math.min(innerWidth, Math.max(0, this.aim.x + dx * step)),
           Math.min(innerHeight, Math.max(0, this.aim.y + dy * step)),
+          false,
         );
       }
       const { head } = view;
@@ -233,6 +239,16 @@ export class Play {
     if (this.factor.textContent !== factor) this.factor.textContent = factor;
   }
 
+  /** Ends the game without a result. */
+  leave(): void {
+    this.end(null);
+  }
+
+  private quit(): void {
+    this.leave();
+    this.hooks.left();
+  }
+
   private end(tally: Tally | null): void {
     if (!this.on) return;
     this.on = false;
@@ -245,7 +261,7 @@ export class Play {
     }
     this.hud.hidden = true;
     this.cursor.fill(0);
-    if (matchMedia('(pointer: coarse)').matches) this.cursor.hide();
+    if (this.touched) this.cursor.hide();
     this.stage.classList.remove('is-playing', 'is-shaken');
     document.documentElement.classList.remove('is-gaming');
     this.level.textContent = 'LVL 99';

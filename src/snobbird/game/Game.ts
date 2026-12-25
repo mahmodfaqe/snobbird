@@ -166,7 +166,8 @@ export class Game {
     const out = 0.34 * this.size;
     let x: number;
     let y: number;
-    if (dice < (tall ? 0.52 : 0.22)) {
+    // on a phone few come from the sides: a finger that starts at the edge means Back there
+    if (dice < (tall ? 0.7 : 0.22)) {
       x = mix(left, right, mix(0.12, tall ? 0.66 : 0.88, Math.random()));
       y = top + out;
     } else if (!tall && dice < 0.3) {

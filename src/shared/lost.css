@@ -1,0 +1,71 @@
+@font-face {
+  font-family: "Titan One";
+  src: url("../fonts/titan-one.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Nunito";
+  src: url("../fonts/nunito.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+html {
+  background: #a78c50 radial-gradient(60% 52% at 50% 36%, #f5eaa6, #e2cf8a 42%, transparent) no-repeat;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color: #fbf9ef;
+  font: 600 clamp(17px, 2.2vmin, 24px) / 1.35 "Nunito", system-ui, sans-serif;
+}
+
+main {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 100vh;
+  padding: 24px;
+  text-align: center;
+}
+
+img {
+  width: min(88vw, 62vh, 700px);
+  height: auto;
+  -webkit-mask-image: linear-gradient(#000 70%, transparent 96%);
+  mask-image: linear-gradient(#000 70%, transparent 96%);
+}
+
+h1 {
+  margin: -0.55em 0 0;
+  color: #4a0f24;
+  font: 400 clamp(64px, 15vmin, 150px) / 1 "Titan One", "Arial Black", sans-serif;
+}
+
+p {
+  max-width: 24em;
+  margin: 0.7em 0 1.5em;
+  text-shadow: 0 0 10px rgb(122 88 30 / 0.5);
+}
+
+a {
+  padding: 1em 1.9em;
+  border-radius: 999px;
+  background: #4a0f24;
+  color: inherit;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+a:hover {
+  background: #611632;
+}
+
+a:focus-visible {
+  outline: 3px solid #fbf9ef;
+  outline-offset: 4px;
+}

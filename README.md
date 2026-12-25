@@ -32,6 +32,8 @@ npm run dev
 | `src/snobbird/game/` | Rules, feathers and sounds of the game; `play.ts` runs it on the page |
 | `src/snobbird/rooms.ts` | The rooms of the menu |
 | `src/snobbird/closet.ts` | Birds, sweaters, extras and their prices |
+| `src/snobbird/route.ts` | Rooms and games as steps in the browser's history, so that Back works |
+| `404.html` | Shown by GitHub Pages for addresses that do not exist; holds the name of the repository in `<base>` |
 | `src/shared/` | Pointer ring, picture quality for slow devices, small helpers |
 | `src/veldrah/` | Second page; the later chapters are in `chapters.ts` |
 | `src/veldrah/scene/` | Sky, water and tree |
