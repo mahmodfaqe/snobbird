@@ -1050,7 +1050,7 @@ h1 {
 
   .bubble {
     left: 5%;
-    top: calc(var(--bird-head, 130px) + 6px);
+    top: calc(var(--bird-head, 130px) + 18px);
     min-width: 0;
     padding: 9px 18px 11px;
     border-radius: 22px;

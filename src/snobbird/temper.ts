@@ -5,6 +5,7 @@ const REST = 30;
 const SPENT = 2;
 const HOLD = 2800;
 const RECOVERY = 9000;
+const COUNT_TIME = 550;
 
 const WORDS: Record<Mood, { text: string; lean: string }> = {
   hmph: { text: 'hmph.', lean: '-5deg' },
@@ -61,13 +62,14 @@ export class Temper {
     this.patience = value;
     this.row.style.setProperty('--v', String(value / 100));
     cancelAnimationFrame(this.counting);
-    const count = (): void => {
-      const step = Math.sign(this.patience - this.shown);
-      if (step === 0) return;
-      this.shown += step;
+    const from = this.shown;
+    const start = performance.now();
+    const count = (now: number): void => {
+      const t = Math.min(1, Math.max(0, now - start) / COUNT_TIME);
+      this.shown = Math.round(from + (value - from) * t);
       this.figure.textContent = `${this.shown}%`;
-      this.counting = requestAnimationFrame(count);
+      if (t < 1) this.counting = requestAnimationFrame(count);
     };
-    count();
+    this.counting = requestAnimationFrame(count);
   }
 }
