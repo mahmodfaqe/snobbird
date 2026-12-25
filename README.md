@@ -19,7 +19,7 @@ Both pages can be installed from the browser and then open without a connection.
 
 Without an account everything stays in the browser's own storage and nothing is sent anywhere. With one, fans, sweaters, medals and dinners are the same on every device: Firebase Authentication knows who somebody is (e-mail and password), and Cloud Firestore keeps one document for each account. What two devices have done apart is added up, not overwritten.
 
-The page offers accounts once there is a Firebase project behind it:
+The Firebase project behind this site is `snobbird-game`. Without the two values in `src/account/config.ts` the page offers no accounts. A copy of the site needs a project of its own:
 
 1. In the Firebase console, create a project and add a web app to it.
 2. Authentication: turn on the provider Email/Password.
