@@ -1,4 +1,5 @@
 import { READY } from '../account/config.ts';
+import { googleReply } from '../account/google.ts';
 import { keepOffline, setUpInstall } from '../app/install.ts';
 import { Cursor } from '../shared/cursor.ts';
 import { all, find } from '../shared/dom.ts';
@@ -19,6 +20,8 @@ import { Temper } from './temper.ts';
 import { View } from './view.ts';
 
 document.documentElement.classList.add('is-awake');
+// before anybody takes the address for the name of a room
+const reply = READY ? googleReply() : null;
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -409,7 +412,7 @@ const catchUp = (): void => {
 };
 followStorage(save, catchUp);
 if (READY) {
-  import('../account/dialog.ts').then(({ setUpAccount }) => setUpAccount(save, catchUp), (error: unknown) => {
+  import('../account/dialog.ts').then(({ setUpAccount }) => setUpAccount(save, catchUp, reply), (error: unknown) => {
     console.warn('Accounts unavailable', error);
   });
 }

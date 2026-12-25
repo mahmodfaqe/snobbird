@@ -13,6 +13,8 @@ export interface Visitor {
   until: number;
   /** gets the next token */
   refresh: string;
+  /** the account was made just now */
+  isNew: boolean;
 }
 
 const REASONS: [RegExp, Trouble][] = [
@@ -30,6 +32,8 @@ interface Answer {
   idToken?: string;
   refreshToken?: string;
   expiresIn?: string;
+  needConfirmation?: boolean;
+  isNewUser?: boolean;
   id_token?: string;
   refresh_token?: string;
   expires_in?: string;
@@ -52,12 +56,25 @@ const account = (action: string, body: object): Promise<Answer> =>
 /** A minute early, so that a token does not run out on its way. */
 const lasts = (seconds = '3600'): number => Date.now() + (Number(seconds) - 60) * 1000;
 
+const visitor = (a: Answer, email = ''): Visitor => ({
+  uid: a.localId ?? '', email: a.email ?? email, token: a.idToken ?? '', until: lasts(a.expiresIn), refresh: a.refreshToken ?? '',
+  isNew: a.isNewUser === true,
+});
+
 /** create makes a new account, otherwise an existing one is opened. */
 export async function enter(create: boolean, email: string, password: string): Promise<Visitor> {
-  const a = await account(create ? 'signUp' : 'signInWithPassword', { email, password, returnSecureToken: true });
-  return {
-    uid: a.localId ?? '', email: a.email ?? email, token: a.idToken ?? '', until: lasts(a.expiresIn), refresh: a.refreshToken ?? '',
-  };
+  return visitor(await account(create ? 'signUp' : 'signInWithPassword', { email, password, returnSecureToken: true }), email);
+}
+
+/** Opens the account of whoever Google says it is, and makes one at the first visit. */
+export async function enterWithGoogle(googleToken: string): Promise<Visitor> {
+  const a = await account('signInWithIdp', {
+    postBody: new URLSearchParams({ access_token: googleToken, providerId: 'google.com' }).toString(),
+    requestUri: 'http://localhost', returnSecureToken: true,
+  });
+  // Firebase would rather have the password of the account that this address has already
+  if (a.needConfirmation || !a.idToken) throw new Refused('taken');
+  return visitor(a);
 }
 
 export async function renew(refresh: string): Promise<Pick<Visitor, 'token' | 'until' | 'refresh'>> {

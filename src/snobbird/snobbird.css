@@ -1218,6 +1218,47 @@ dialog:not([open]) {
   overflow-wrap: anywhere;
 }
 
+.account-google button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  height: 50px;
+  margin-top: 16px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px rgb(74 15 36 / 0.34);
+  color: #1f1f1f;
+  font-size: 16.5px;
+  font-weight: 700;
+}
+
+.account-google button:hover {
+  box-shadow: inset 0 0 0 1.5px var(--wine);
+}
+
+.account-google svg {
+  width: 21px;
+}
+
+.account-google p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 13px;
+  color: rgb(74 15 36 / 0.72);
+  font-size: 14px;
+}
+
+.account-google p::before,
+.account-google p::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgb(74 15 36 / 0.2);
+}
+
 .account form {
   display: grid;
   gap: 12px;

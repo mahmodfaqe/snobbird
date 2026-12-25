@@ -17,7 +17,7 @@ Both pages can be installed from the browser and then open without a connection.
 
 ## Accounts
 
-Without an account everything stays in the browser's own storage and nothing is sent anywhere. With one, fans, sweaters, medals and dinners are the same on every device: Firebase Authentication knows who somebody is (e-mail and password), and Cloud Firestore keeps one document for each account. What two devices have done apart is added up, not overwritten.
+Without an account everything stays in the browser's own storage and nothing is sent anywhere. With one, fans, sweaters, medals and dinners are the same on every device: Firebase Authentication knows who somebody is (e-mail and password, or Google), and Cloud Firestore keeps one document for each account. What two devices have done apart is added up, not overwritten.
 
 The Firebase project behind this site is `snobbird-game`. Without the two values in `src/account/config.ts` the page offers no accounts. A copy of the site needs a project of its own:
 
@@ -25,8 +25,9 @@ The Firebase project behind this site is `snobbird-game`. Without the two values
 2. Authentication: turn on the provider Email/Password.
 3. Firestore Database: create a database in production mode, and under Rules publish the content of `firestore.rules`.
 4. Put the project ID and the web API key into `src/account/config.ts`.
+5. For the Google button, turn on the provider Google. In the Google Cloud console, under Credentials, open the web client that Firebase has made and add the address of the site to its authorized redirect URIs. Client ID and address go into `config.ts` as well; at any other address, the dev server included, the button stays away.
 
-Both values are meant to be public. A service account key must never get into this repository: it would open every document. The rules give each visitor nothing but the document with their own ID.
+These values are meant to be public. A service account key must never get into this repository: it would open every document. The rules give each visitor nothing but the document with their own ID.
 
 ## Run it
 

@@ -1,5 +1,5 @@
 import { fresh, keep, repair, whenKept, type Save } from '../snobbird/save.ts';
-import { enter, erase, forgot, renew } from './firebase.ts';
+import { enter, enterWithGoogle, erase, forgot, renew, type Visitor } from './firebase.ts';
 import { read, wipe, write } from './firestore.ts';
 import { merge, pack, words, type Kept } from './merge.ts';
 import { Refused, type Trouble } from './trouble.ts';
@@ -17,6 +17,8 @@ interface Link {
   email: string;
   /** empty once Firebase has ended the session; the link stays, so that signing in again loses nothing */
   refresh: string;
+  /** signed in through Google, so there is no password to ask for */
+  google: boolean;
   /** what device and account last agreed on */
   base: Kept;
   /** the version of the document that was */
@@ -83,14 +85,26 @@ export class Account {
     return recall()?.email ?? '';
   }
 
+  /** Whether this account was opened through Google. */
+  get google(): boolean {
+    return recall()?.google === true;
+  }
+
   async enter(create: boolean, email: string, password: string): Promise<void> {
-    const visitor = await enter(create, email, password);
+    await this.admit(await enter(create, email, password), false);
+  }
+
+  async enterWithGoogle(googleToken: string): Promise<void> {
+    await this.admit(await enterWithGoogle(googleToken), true);
+  }
+
+  private async admit(visitor: Visitor, google: boolean): Promise<void> {
     const old = recall();
     const mine = old?.uid === visitor.uid;
     // what another account has left on this device does not belong to this one
     if (old && !mine) this.put(pack(fresh()));
     remember({
-      uid: visitor.uid, email: visitor.email, refresh: visitor.refresh,
+      uid: visitor.uid, email: visitor.email, refresh: visitor.refresh, google,
       base: mine ? old.base : pack(fresh()), seen: mine ? old.seen : null,
     });
     this.token = { value: visitor.token, until: visitor.until };
@@ -111,7 +125,19 @@ export class Account {
 
   /** Removes the account and everything it kept. What is on this device stays. */
   async erase(password: string): Promise<void> {
-    const { token, uid } = await enter(false, this.email, password);
+    await this.remove(await enter(false, this.email, password));
+  }
+
+  async eraseWithGoogle(googleToken: string): Promise<void> {
+    await this.remove(await enterWithGoogle(googleToken));
+  }
+
+  private async remove({ token, uid, isNew }: Visitor): Promise<void> {
+    // somebody may have picked another account at Google than the one that is open here
+    if (recall()?.uid !== uid) {
+      if (isNew) await erase(token);
+      throw new Refused('another');
+    }
     await alone(async () => {
       await wipe(token, uid);
       await erase(token);

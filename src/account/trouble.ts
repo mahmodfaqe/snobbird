@@ -1,5 +1,5 @@
 /** Why something did not work, as far as a visitor can do anything about it. */
-export type Trouble = 'taken' | 'wrong' | 'weak' | 'email' | 'many' | 'offline' | 'again' | 'stale' | 'other';
+export type Trouble = 'taken' | 'wrong' | 'weak' | 'email' | 'many' | 'offline' | 'again' | 'another' | 'stale' | 'other';
 
 export class Refused extends Error {
   readonly trouble: Trouble;
