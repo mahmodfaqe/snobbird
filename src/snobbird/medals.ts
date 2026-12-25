@@ -27,7 +27,7 @@ export const MEDALS: Medal[] = [
   {
     id: 'first', name: 'First glare', how: 'Judge something.',
     sign: `${EYE}M12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z`,
-    won: (_, { tally }) => (tally?.judged ?? 0) > 0,
+    won: (save, { tally }) => (tally?.judged ?? 0) > 0 || Object.values(save.judged).some((many) => many > 0),
   },
   {
     id: 'row', name: 'Cold eye', how: 'Judge 15 in a row.',
@@ -62,7 +62,7 @@ export const MEDALS: Medal[] = [
   {
     id: 'famous', name: 'Famous', how: 'Win 10,000 fans in one game.',
     sign: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.1L6.4 20l1.3-6.2L3 9.5l6.3-.7z',
-    won: (_, { tally }) => (tally?.score ?? 0) >= 10000,
+    won: (save, { tally }) => Math.max(save.best, tally?.score ?? 0) >= 10000,
   },
   {
     id: 'closet', name: 'Full closet', how: 'Own everything in the shop.',
