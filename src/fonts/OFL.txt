@@ -1,0 +1,7 @@
+The fonts in this folder are Latin subsets, used under the SIL Open Font License 1.1
+(https://openfontlicense.org).
+
+titan-one.woff2           Copyright (c) 2011 Rodrigo Fuenzalida, Reserved Font Name "Titan One"
+nunito.woff2              Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+italiana.woff2            Copyright (c) 2011 Santiago Orozco, Reserved Font Name "Italiana"
+cormorant-garamond.woff2  Copyright 2015 The Cormorant Project Authors (https://github.com/CatharsisFonts/Cormorant)

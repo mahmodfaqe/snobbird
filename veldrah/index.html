@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Veldrah: The Kindling</title>
+  <meta name="description" content="In the age before ash, the tree of Veldrah burned without ever being consumed.">
+  <meta name="theme-color" content="#12060a">
+  <meta property="og:title" content="Veldrah: The Kindling">
+  <meta property="og:description" content="In the age before ash, the tree of Veldrah burned without ever being consumed.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mahmodfaqe.github.io/snobbird/veldrah/">
+  <meta property="og:image" content="https://mahmodfaqe.github.io/snobbird/og-veldrah.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/veldrah.svg" type="image/svg+xml">
+  <link rel="preload" href="/src/fonts/italiana.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/src/fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/src/veldrah/veldrah.css">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+  <main class="stage" id="stage">
+    <canvas id="scene" role="img" aria-label="A vast tree in red blossom above still water, under a sky that turns from night to day."></canvas>
+    <div class="dusk" aria-hidden="true"></div>
+
+    <div class="loader" id="loader" role="status" aria-label="Loading">
+      <svg viewBox="0 0 640 640" aria-hidden="true"><circle cx="320" cy="320" r="318" pathLength="1"/></svg>
+      <p><span>KINDLING</span><small>LOADING</small></p>
+    </div>
+
+    <header class="top">
+      <a class="home" href="../" aria-label="Home">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4.5 14.5 16 4.5l11.5 10v13h-23z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12.5 27.5V21a3.5 3.5 0 0 1 7 0v6.5M9.5 27.5V20a6.5 6.5 0 0 1 13 0v7.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+      </a>
+      <nav class="hours" id="hours" aria-label="Main">
+        <button type="button" data-hour="0">Origins</button>
+        <button type="button" data-hour="0.95">The Ember</button>
+        <button type="button" data-hour="1.45">Vigil</button>
+        <span class="crest" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.5" fill="currentColor"/><path d="M20 35V20M20 27c-3.5-1-5.5-3-6.5-6M20 25c3.5-1 5.5-3 6.5-6M12 34.5c3-.5 6-1.5 8-4 2 2.5 5 3.5 8 4" fill="none" stroke="#1a0a0a" stroke-width="2.2" stroke-linecap="round"/><path d="M7.5 20c-1-4 1.5-7 4.5-7.5C13 8.5 16.5 6.5 20 6.5s7 2 8 6c3 .5 5.5 3.5 4.5 7.5-1.5 2-4 2-5.5.5-1.5 1.5-4.5 1.5-7-.5-2.5 2-5.5 2-7 .5-1.5 1.5-4 1.5-5.5-.5z" fill="#1a0a0a"/></svg></span>
+        <button type="button" data-hour="1.8">Bloodline</button>
+        <button type="button" data-hour="2">Relics</button>
+        <button type="button" data-hour="0.35">Crown</button>
+      </nav>
+      <form class="search" id="search" role="search">
+        <input id="query" type="search" name="q" placeholder="Search" aria-label="Search the menu" autocomplete="off" tabindex="-1">
+        <button type="submit" id="find" aria-label="Search" aria-expanded="false" aria-controls="query">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="14.5" cy="14.5" r="10" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m22 22 6.5 6.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </form>
+    </header>
+
+    <h1 class="title" aria-label="Veldrah">
+      <svg viewBox="0 -4 1797 294" fill="currentColor" aria-hidden="true">
+        <path transform="translate(0 0)" d="M0 0H97V3.6C78 4.6 68 9 73 24L139 232L205 24C210 9 196 4.6 172 3.6V0H247V3.6C228 4.6 218 8 212 24L128 286H124L41 28C35 11 22 4.6 0 3.6Z"/>
+        <path transform="translate(260 0)" d="M4 0H70V3.6L70 247.4V281.4V285H4V281.4C26 279.4 42 271.2 42 247.4L42 37.6C42 13.8 26 5.6 4 3.6ZM69 0H203.6L208 62h-3C199 26 182 3.6 146 3.6H69ZM69 142H150V145.6H69ZM160 103h3V185h-3C158 160 148 145.6 118 145.6V142C148 142 158 128 160 103ZM69 281.4H155C191 281.4 208 257.3 214 219h3L222.2 285H69Z"/>
+        <path transform="translate(507 0)" d="M4 0H108V3.6C86 5.6 70 13.8 70 37.6L70 247.4V281.4V285H4V281.4C26 279.4 42 271.2 42 247.4L42 37.6C42 13.8 26 5.6 4 3.6ZM69 281.4H158C194 281.4 211 257.3 217 219h3L225.2 285H69Z"/>
+        <path transform="translate(745 0)" d="M2 0H68V3.6L68 247.4V281.4V285H2V281.4C24 279.4 40 271.2 40 247.4L40 37.6C40 13.8 24 5.6 2 3.6ZM67 0H100C190 0 243 54 243 142C243 230 190 285 100 285H67V281.4H96C174 281.4 211 236 211 142C211 48 174 3.6 96 3.6H67Z"/>
+        <path transform="translate(1011 0)" d="M2 0H68V3.6L68 247.4C68 271.2 84 279.4 106 281.4V285H2V281.4C24 279.4 40 271.2 40 247.4L40 37.6C40 13.8 24 5.6 2 3.6ZM67 0H112C184 0 220 30 220 84C220 136 182 167 128 170C178 176 217 206 217 250C217 272 226 280.4 252 281.4V285H158V281.4C180 280.4 190 274 190 252C190 208 156 172 104 171.6H67V168H104C158 168 190 140 190 84C190 32 160 3.6 106 3.6H67Z"/>
+        <path transform="translate(1245 0)" d="M132 -1H137L228 258C234 274 246 280.4 270 281.4V285H172V281.4C192 280.4 201 276 196 261L122 52L41 262C36 276 48 280.4 74 281.4V285H0V281.4C18 280.4 28 277 34 261ZM70 176H170V179.6H70Z"/>
+        <path transform="translate(1535 0)" d="M2 0H106V3.6C84 5.6 68 13.8 68 37.6L68 247.4C68 271.2 84 279.4 106 281.4V285H2V281.4C24 279.4 40 271.2 40 247.4L40 37.6C40 13.8 24 5.6 2 3.6ZM158 0H262V3.6C240 5.6 224 13.8 224 37.6L224 247.4C224 271.2 240 279.4 262 281.4V285H158V281.4C180 279.4 196 271.2 196 247.4L196 37.6C196 13.8 180 5.6 158 3.6ZM67 141H197V144.6H67Z"/>
+      </svg>
+    </h1>
+
+    <section class="story" aria-labelledby="chapter">
+      <h2 id="chapter">The Kindling</h2>
+      <div class="columns">
+        <p>In the age before ash, the tree of Veldrah burned without ever being consumed, and the plain around it never knew night.</p>
+        <p>Those who walked to its roots came back changed, carrying an ember that would not go out and a debt they could not name.</p>
+        <p>The crown above it is not a moon. It is the ring left when the first fire was lifted out of the world.</p>
+      </div>
+      <p class="count" aria-label="Chapter 1 of 4"><b>01</b><i>/</i><span>04</span></p>
+    </section>
+
+    <button type="button" class="film" id="film" aria-label="Watch the tree through a whole day">
+      <img src="/src/veldrah/watcher.webp" alt="" width="560" height="724">
+      <span class="film-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 5.6v12.8L18.8 12z" fill="currentColor"/></svg></span>
+    </button>
+
+    <button type="button" class="ashes" id="ashes">
+      <img src="/src/veldrah/coal.webp" alt="" width="320" height="320">
+      <span>
+        <strong>THE ASHES</strong>
+        <span>What the fire leaves is not nothing. Veldrah keeps every name it has taken.</span>
+      </span>
+    </button>
+  </main>
+  <script type="module" src="/src/veldrah/main.ts"></script>
+</body>
+</html>

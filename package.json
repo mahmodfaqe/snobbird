@@ -1,0 +1,23 @@
+{
+  "name": "snobbird-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "sculpt": "node scripts/sculpt.ts",
+    "lettering": "node scripts/lettering.ts"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "description": "Two animated landing pages in TypeScript and Three.js"
+}

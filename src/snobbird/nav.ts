@@ -1,0 +1,101 @@
+import { all, find } from '../shared/dom.ts';
+
+/** Menu pills with a highlight that glides to the current one, and a search over them. */
+export function setUpNav(onPick: (button: HTMLButtonElement) => void): { replay: () => void } {
+  const nav = find<HTMLElement>('#nav');
+  const glide = find<HTMLElement>('#glide');
+  const buttons = all<HTMLButtonElement>('button', nav);
+  let current = buttons[0];
+
+  const rest = (at: HTMLButtonElement, move: boolean): void => {
+    glide.classList.toggle('is-moving', move);
+    glide.style.setProperty('--x', String(at.offsetLeft));
+    glide.style.setProperty('--w', String(at.offsetWidth));
+  };
+
+  const pick = (button: HTMLButtonElement): void => {
+    buttons.forEach((b) => b.removeAttribute('aria-current'));
+    button.setAttribute('aria-current', 'page');
+    current = button;
+    rest(button, true);
+    if (nav.scrollWidth > nav.clientWidth) {
+      nav.scrollTo({ left: button.offsetLeft - (nav.clientWidth - button.offsetWidth) / 2, behavior: 'smooth' });
+    }
+  };
+
+  nav.addEventListener('click', (e) => {
+    const button = (e.target as Element).closest('button');
+    if (!button) return;
+    pick(button);
+    onPick(button);
+  });
+  new ResizeObserver(() => rest(current, false)).observe(nav);
+  void document.fonts.ready.then(() => rest(current, false));
+
+  const form = find<HTMLFormElement>('#search');
+  const input = find<HTMLInputElement>('#query');
+  const toggle = find<HTMLButtonElement>('#find');
+  const setOpen = (open: boolean): void => {
+    form.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    input.tabIndex = open ? 0 : -1;
+    if (open) input.focus();
+    else input.value = '';
+  };
+  const match = (): HTMLButtonElement | undefined => {
+    const wanted = input.value.trim().toLowerCase();
+    return wanted ? buttons.find((b) => b.textContent.toLowerCase().includes(wanted)) : undefined;
+  };
+  input.addEventListener('input', () => rest(match() ?? current, true));
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    setOpen(false);
+    toggle.focus();
+    rest(current, true);
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!form.classList.contains('is-open')) {
+      setOpen(true);
+      return;
+    }
+    const found = match();
+    if (found) {
+      pick(found);
+      onPick(found);
+    }
+    setOpen(false);
+  });
+  form.addEventListener('focusout', (e) => {
+    if (e.relatedTarget instanceof Node && form.contains(e.relatedTarget)) return;
+    if (!input.value) setOpen(false);
+  });
+
+  const more = find<HTMLButtonElement>('#more');
+  const designs = find<HTMLElement>('#designs');
+  const show = (open: boolean): void => {
+    designs.hidden = !open;
+    more.setAttribute('aria-expanded', String(open));
+  };
+  more.addEventListener('click', () => show(designs.hidden !== false));
+  document.addEventListener('pointerdown', (e) => {
+    if (!designs.hidden && e.target instanceof Element && !e.target.closest('.more')) show(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !designs.hidden) {
+      show(false);
+      more.focus();
+    }
+  });
+
+  return {
+    replay: () => {
+      const home = buttons[0];
+      buttons.forEach((b) => b.removeAttribute('aria-current'));
+      home.setAttribute('aria-current', 'page');
+      current = home;
+      rest(buttons[1], false);
+      setTimeout(() => rest(current, true), 1050);
+    },
+  };
+}

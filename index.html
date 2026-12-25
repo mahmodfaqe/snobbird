@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>snobbird: why so snobby?</title>
+  <meta name="description" content="Join the journey of a long-necked diva who judges every obstacle in sight in this ridiculously dramatic game.">
+  <meta name="theme-color" content="#ab8e50">
+  <meta property="og:title" content="snobbird: why so snobby?">
+  <meta property="og:description" content="A long-necked diva who judges every obstacle in sight.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mahmodfaqe.github.io/snobbird/">
+  <meta property="og:image" content="https://mahmodfaqe.github.io/snobbird/og-snobbird.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/src/fonts/titan-one.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/src/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/src/snobbird/snobbird.css">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+  <svg width="0" height="0" class="defs" aria-hidden="true">
+    <symbol id="i-bird" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="18" fill="#4a0f24"/>
+      <path d="M29 10.5 26.4 5M32.6 10l.6-6M36 11.6 39.6 7" fill="none" stroke="#d9694f" stroke-width="1.9" stroke-linecap="round"/>
+      <path d="M31 18.5c9.5-.6 12.6 5 11.8 11C41.5 39 27 41.5 25.2 53.5" fill="none" stroke="#fbf9ef" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="30" cy="18" r="8.4" fill="#fbf9ef"/>
+      <path d="M23 15.6 10.5 20.2 23 23z" fill="#f4845a"/>
+      <path d="M26 16.4h9.6a4.6 4.6 0 0 1-3.2 3.6 4 4 0 0 1-3.8-.6L26 19z" fill="#2a0a14"/>
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 44 34">
+      <path d="M2 17h38M40 17C31 16.2 25 9.8 24.2 2M40 17c-9 .8-15 7.2-15.8 15" pathLength="1" fill="none" stroke="currentColor" style="stroke-width:var(--pen,3.2)" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+
+  <main class="stage" id="stage">
+    <div class="backdrop" aria-hidden="true"></div>
+
+    <div class="bird" id="bird">
+      <img class="bird-still" src="/bird-still.webp" alt="" width="1240" height="1080" decoding="async" fetchpriority="high">
+      <canvas id="canvas" role="img" aria-label="A sulking ostrich in a red turtleneck. Its eyes and head follow your pointer."></canvas>
+    </div>
+
+    <header class="top">
+      <a class="brand" href="./" aria-label="snobbird, home">
+        <svg class="brand-mark" aria-hidden="true"><use href="#i-bird"/></svg>
+        <span class="brand-name"><span>snobbird</span></span>
+      </a>
+      <nav class="nav" id="nav" aria-label="Main">
+        <span class="nav-glide" id="glide" aria-hidden="true"></span>
+        <button type="button" aria-current="page" data-mood="pfft">Lobby</button>
+        <button type="button" data-mood="hmph">The flock</button>
+        <button type="button" data-mood="ugh">Drama club</button>
+        <button type="button" data-mood="pfft">Runway</button>
+        <button type="button" data-mood="nope">Hall of shame</button>
+        <button type="button" data-mood="ugh">Shop</button>
+      </nav>
+      <div class="tools">
+        <form class="search" id="search" role="search">
+          <input id="query" type="search" name="q" placeholder="Search" aria-label="Search the menu" autocomplete="off" tabindex="-1">
+          <button type="submit" id="find" aria-label="Search" aria-expanded="false" aria-controls="query">
+            <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="12.5" cy="12.5" r="9.2" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="m19.4 19.4 5 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+          </button>
+        </form>
+        <div class="more">
+          <button type="button" id="more" aria-label="More designs" aria-expanded="false" aria-controls="designs">
+            <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><circle cx="5" cy="5" r="1.9"/><circle cx="14" cy="5" r="2.3"/><circle cx="23" cy="5" r="1.9"/><circle cx="5" cy="14" r="2.3"/><circle cx="14" cy="14" r="1.9"/><circle cx="23" cy="14" r="2.3"/><circle cx="5" cy="23" r="1.9"/><circle cx="14" cy="23" r="2.3"/><circle cx="23" cy="23" r="1.9"/></svg>
+          </button>
+          <ul class="designs" id="designs" hidden>
+            <li><a href="./" aria-current="page">snobbird</a></li>
+            <li><a href="./veldrah/">Veldrah</a></li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <section class="pitch" aria-labelledby="title">
+      <p class="tag">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#f4845a" d="M18 2.6Q23.1-.9 25.7 4.7 31.9 4.1 31.3 10.3 36.9 12.9 33.4 18 36.9 23.1 31.3 25.7 31.9 31.9 25.7 31.3 23.1 36.9 18 33.4 12.9 36.9 10.3 31.3 4.1 31.9 4.7 25.7-.9 23.1 2.6 18-.9 12.9 4.7 10.3 4.1 4.1 10.3 4.7 12.9-.9 18 2.6Z"/><path d="m12.2 18.4 4.2 4.2 7.8-8.4" fill="none" stroke="#3b0c1c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>A snobbird game</span>
+      </p>
+      <h1 id="title" aria-label="Why so snobby?">
+        <span class="line line-a" data-letters aria-hidden="true">WHY SO</span>
+        <span class="line line-b" data-letters aria-hidden="true">SNOBBY?</span>
+      </h1>
+      <p class="lead">
+        <span><span>Join the journey of a long-necked diva </span></span>
+        <span><span>who judges every obstacle in sight </span></span>
+        <span><span>in this ridiculously dramatic game!</span></span>
+      </p>
+      <div class="actions">
+        <button type="button" class="start" id="start">
+          <span class="start-label"><span>START NOW</span></span>
+          <svg aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+        <button type="button" class="watch" id="watch">
+          <span class="watch-play" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M6.2 4.7v10.6a1.2 1.2 0 0 0 1.8 1l8.6-5.3a1.2 1.2 0 0 0 0-2L8 3.7a1.2 1.2 0 0 0-1.8 1z" fill="#3b0c1c"/></svg></span>
+          <span class="watch-label">WATCH<br>THIS</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card player" aria-label="Player">
+      <div class="who">
+        <svg class="who-mark" aria-hidden="true"><use href="#i-bird"/></svg>
+        <div>
+          <p class="small">PLAYER 01</p>
+          <p class="name">Sir Snobsworth</p>
+        </div>
+        <p class="rank">LEGENDARY</p>
+      </div>
+      <dl class="facts">
+        <div><dt>NECK</dt><dd>2.4m</dd></div>
+        <div><dt>EGO</dt><dd class="hot">MAX</dd></div>
+        <div><dt>FANS</dt><dd>12.4k</dd></div>
+      </dl>
+    </section>
+
+    <section class="card stats" aria-label="Snob stats">
+      <div class="stats-head"><p class="small">SNOB STATS</p><p class="level">LVL 99</p></div>
+      <div class="stat" style="--v:.98;--c:#f4845a"><span>Judgement</span><b>98%</b><i><i></i></i></div>
+      <div class="stat" style="--v:.87;--c:#fdfaf0"><span>Drama</span><b>87%</b><i><i></i></i></div>
+      <div class="stat" id="patience" style="--v:.3;--c:#4a0f24"><span>Patience</span><b>30%</b><i><i></i></i></div>
+    </section>
+
+    <div class="side-eye" id="side-eye" aria-hidden="true">
+      <svg class="side-eye-text" viewBox="0 0 260 260">
+        <defs><path id="orbit" d="M130 130m-114 0a114 114 0 1 1 228 0a114 114 0 1 1-228 0"/></defs>
+        <text><textPath href="#orbit" textLength="712" lengthAdjust="spacing">SIDE EYE • SIDE EYE • SIDE EYE •</textPath></text>
+      </svg>
+      <svg class="side-eye-arrow" id="arrow"><use href="#i-arrow"/></svg>
+    </div>
+
+    <p class="bubble" id="bubble" role="status"></p>
+  </main>
+
+  <div class="cursor" id="cursor" aria-hidden="true"><span></span></div>
+  <script type="module" src="/src/snobbird/main.ts"></script>
+</body>
+</html>
