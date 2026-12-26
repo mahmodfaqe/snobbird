@@ -7,6 +7,8 @@ const QUIET_AFTER = 2500;
 /** Small sounds made on the spot. Nothing plays before the visitor starts the game, orders a dish or asks for a laugh, a sneeze or a dance. */
 export class Sounds {
   on: boolean;
+  /** a gentleman laughs and sneezes in a lower voice */
+  deep = false;
   private resting = 0;
   private context: AudioContext | null = null;
   private out: GainNode | null = null;
@@ -261,6 +263,7 @@ export class Sounds {
     const { context } = this;
     if (!context) return;
     const at = context.currentTime + wait;
+    if (this.deep) pitch *= 0.62;
     const osc = context.createOscillator();
     osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(pitch * 0.92, at);

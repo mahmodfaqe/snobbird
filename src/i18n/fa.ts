@@ -185,6 +185,8 @@ export default {
   '{rival} mentioned you': '{rival} از تو نام برد',
   'Portrait of {name}': 'پرترهٔ {name}',
   'Sir Snobsworth': 'شازده بهرام',
+  'Boy': 'پسر',
+  'Girl': 'دختر',
   'Lady Disdain': 'بانو طناز',
   'Baron von Meh': 'آرام خان',
   'Duchess Pfft': 'شاهدخت کرشمه',

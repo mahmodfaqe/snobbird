@@ -51,7 +51,7 @@ export class Runway {
     LOOKS.forEach(({ knit, extras }, i) => {
       this.timers.push(window.setTimeout(() => {
         const wool = KNITS.find((k) => k.id === knit) ?? KNITS[0];
-        bird.dress(character.coat, wool.wool);
+        bird.dress(character, wool.wool);
         bird.wardrobe.wear(extras);
         const names = extras.map((id) => lower(t(EXTRAS.find((x) => x.id === id)?.name ?? '')));
         this.look.textContent = [t(wool.name), ...names].join(comma);

@@ -1,6 +1,6 @@
 import { num, t } from '../i18n/index.ts';
 import { all, find } from '../shared/dom.ts';
-import { EXTRAS, FLOCK, KNITS, type Character } from './closet.ts';
+import { EXTRAS, face, FLOCK, KNITS, tint, type Character } from './closet.ts';
 import type { Save } from './save.ts';
 
 export interface Mark {
@@ -47,8 +47,6 @@ export function judge(save: Save): Mark[] {
   });
 }
 
-const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
-
 /** Their bench under the runway. */
 export class Jury {
   private readonly list = find<HTMLElement>('#jury');
@@ -59,12 +57,12 @@ export class Jury {
 
   show(marks: Mark[]): void {
     all('li', this.list).forEach((li) => li.remove());
-    marks.forEach(({ judge: { name, coat }, points, words }, i) => {
+    marks.forEach(({ judge, points, words }, i) => {
       const li = document.createElement('li');
-      li.innerHTML = '<svg aria-hidden="true"><use href="#i-face"/></svg><b></b><span></span><strong></strong>';
+      li.innerHTML = `${face(judge)}<b></b><span></span><strong></strong>`;
       li.style.setProperty('--i', String(i));
-      for (const part of ['down', 'lid', 'horn', 'iris'] as const) li.style.setProperty(`--${part}`, css(coat[part]));
-      find('b', li).textContent = t(name);
+      tint(li, judge);
+      find('b', li).textContent = t(judge.name);
       find('span', li).textContent = t(words);
       find('strong', li).textContent = num(points);
       this.list.append(li);

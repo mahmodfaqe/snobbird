@@ -96,7 +96,8 @@ function land(button: string, heading: string): void {
 
 function dress(): void {
   const knit = KNITS.find((k) => k.id === save.knit) ?? KNITS[0];
-  view.bird?.dress(rooms.character.coat, knit.wool);
+  view.bird?.dress(rooms.character, knit.wool);
+  sounds.deep = !rooms.character.lady;
   view.bird?.wardrobe.wear(save.extras);
   performer.jewelled = save.extras.some(isNecklace);
   const worn = EXTRAS.filter(({ id }) => save.extras.includes(id)).map(({ name }) => lower(t(name)));

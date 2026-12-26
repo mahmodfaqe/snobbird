@@ -58,6 +58,7 @@ npm run dev
 | --- | --- |
 | `src/snobbird/main.ts` | First page: pointer, opening sequence, and what connects the rest |
 | `src/snobbird/bird/` | The bird: shape, down, eyes, lids, knitted sweater, arms and hands, legs, necklaces and other extras, food, and the things that fly at it |
+| `src/snobbird/bird/traits.ts` | Moustache and brows for the gentlemen of the flock, a flower and pearls for the ladies |
 | `src/snobbird/performer.ts` | Turns pointer movement, pokes and scenes into poses |
 | `src/snobbird/gestures.ts`, `limb.ts` | What the wings can say, and the springs that take them from one gesture to the next |
 | `src/snobbird/laugh.ts` | When each "ha" of the laugh falls, for the bill, the wings and the sound |

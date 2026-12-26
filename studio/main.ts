@@ -6,7 +6,7 @@ import { fetchParts } from '../src/snobbird/bird/parts.ts';
 import { restPose } from '../src/snobbird/bird/pose.ts';
 import { createToy, STANCE } from '../src/snobbird/bird/toys.ts';
 import { Wardrobe } from '../src/snobbird/bird/wardrobe.ts';
-import { EXTRAS } from '../src/snobbird/closet.ts';
+import { EXTRAS, FLOCK, KNITS } from '../src/snobbird/closet.ts';
 import { DISHES, TOYS } from '../src/snobbird/game/rules.ts';
 import { Grove } from '../src/veldrah/scene/Grove.ts';
 import { COAL, FIGURE } from './shaders.ts';
@@ -109,6 +109,7 @@ async function birdStill(): Promise<void> {
   const canvas = document.createElement('canvas');
   const bird = new Bird(canvas, await fetchParts(sculpt, 70000));
   bird.layout({ width: 1240, height: 1080, scale: 230, x: 620, y: 372.6 }, 1);
+  bird.dress(FLOCK[0], KNITS[0].wool);
   bird.setPose(restPose());
   bird.render();
   offer('bird-still', canvas);

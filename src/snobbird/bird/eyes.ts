@@ -190,16 +190,18 @@ attribute vec4 lash;
 attribute vec2 bow;
 varying float vTip;
 varying vec3 vNormal;
+uniform float uLash;
 ${LID}
 void main() {
   float t = position.y;
+  float size = lash.y * uLash;
   float a = lash.x * 3.14159265;
   float rim = rimAt(lash.x) - 0.03;
   vec3 root = dome(lash.x, rim);
   vec3 rise = vec3(0.0, cos(rim), -sin(rim));
   float sweep = smoothstep(0.4, 0.86, lash.x);
   vec3 dir = normalize(root + vec3(uSide * (0.15 + 1.15 * sweep), 0.0, 0.0) + rise * bow.x);
-  vec3 p = root * ${(EYE.lid - 0.006).toFixed(4)} + dir * lash.y * t + rise * lash.y * bow.y * t * t;
+  vec3 p = root * ${(EYE.lid - 0.006).toFixed(4)} + dir * size * t + rise * size * bow.y * t * t;
   vec3 tangent = normalize(dir + rise * bow.y * 2.0 * t);
   vec4 world = modelMatrix * vec4(p, 1.0);
   vec3 tw = normalize(mat3(modelMatrix) * tangent);
@@ -323,7 +325,7 @@ export class Eye {
         vertexShader: lashVertex,
         fragmentShader: lashFragment,
         side: DoubleSide,
-        uniforms: { uRim: this.upperRim, uCrease: { value: 0 }, uSide },
+        uniforms: { uRim: this.upperRim, uCrease: { value: 0 }, uSide, uLash: shared.uLash },
       }),
     );
     this.group.add(ball, lid(this.upperRim, 2.0), lid(this.lowerRim, -2.0), lashes);

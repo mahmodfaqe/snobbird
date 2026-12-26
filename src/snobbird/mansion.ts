@@ -1,5 +1,5 @@
 import { find } from '../shared/dom.ts';
-import type { Character } from './closet.ts';
+import { tint, type Character } from './closet.ts';
 
 export interface Piece {
   id: string;
@@ -64,7 +64,7 @@ export const HOUSE: Piece[] = [
     id: 'home-painting', name: 'Portrait', price: 9000, level: 4,
     art: (k) => `<svg viewBox="0 0 220 270"><defs>${shade(`gilt${k}`, GOLD, 'x2="1" y2="1"')}${shade(`oil${k}`, [[0, '#4d5a4a'], [1, '#231c1c']])}</defs>`
       + `<rect width="220" height="270" rx="12" fill="url(#gilt${k})"/><rect x="12" y="12" width="196" height="246" rx="7" fill="none" stroke="#8d5f20" stroke-width="3"/><rect x="26" y="26" width="168" height="218" fill="url(#oil${k})"/>`
-      + '<path d="M44 244q4-46 66-50 62 4 66 50z" fill="#8f2c48"/><path d="M88 176h44v26q-22 12-44 0z" fill="#fbf3d9"/><use href="#i-face" x="46" y="58" width="128" height="128"/>'
+      + '<path d="M44 244q4-46 66-50 62 4 66 50z" fill="#8f2c48"/><path d="M88 176h44v26q-22 12-44 0z" fill="#fbf3d9"/><use href="#i-face" x="46" y="58" width="128" height="128"/><use class="as-he" href="#i-he" x="46" y="58" width="128" height="128"/><use class="as-she" href="#i-she" x="46" y="58" width="128" height="128"/>'
       + '<g fill="#f6dc93"><circle cx="13" cy="13" r="8"/><circle cx="207" cy="13" r="8"/><circle cx="13" cy="257" r="8"/><circle cx="207" cy="257" r="8"/></g></svg>',
   },
   {
@@ -138,10 +138,9 @@ export class Mansion {
   }
 
   /** The painting shows whoever lives here. */
-  furnish(owned: string[], { coat }: Character): void {
-    for (const [name, colour] of [['--down', coat.down], ['--lid', coat.lid], ['--horn', coat.horn], ['--iris', coat.iris]] as const) {
-      this.stage.style.setProperty(name, `#${colour.toString(16).padStart(6, '0')}`);
-    }
+  furnish(owned: string[], character: Character): void {
+    tint(this.stage, character);
+    this.stage.classList.toggle('is-lady', character.lady);
     const here = HOUSE.filter(({ id }) => owned.includes(id));
     const key = here.map(({ id }) => id).join();
     if (key === this.shown) return;

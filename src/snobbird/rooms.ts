@@ -1,6 +1,6 @@
-import { figures, lang, lower, num, t } from '../i18n/index.ts';
+import { comma, figures, lang, lower, num, t } from '../i18n/index.ts';
 import { all, find } from '../shared/dom.ts';
-import { EXTRAS, FLOCK, isNecklace, KNITS, metres, type Character } from './closet.ts';
+import { EXTRAS, face, FLOCK, isNecklace, kind, KNITS, metres, tint, type Character } from './closet.ts';
 import { DISHES, TOYS, type Dish } from './game/rules.ts';
 import { standing } from './level.ts';
 import { openMail, today, worth } from './mail.ts';
@@ -106,7 +106,7 @@ export class Rooms {
   /** Brings every number and mark on the page in line with what is saved. */
   refresh(): void {
     const { save, character } = this;
-    find('#who-number').textContent = place(FLOCK.indexOf(character));
+    find('#who-number').textContent = `${kind(character)}${comma}${place(FLOCK.indexOf(character))}`;
     find('#who-name').textContent = t(character.name);
     find('#who-neck').textContent = metres(character.neck);
     find('#who-fans').textContent = short(save.fans);
@@ -117,7 +117,7 @@ export class Rooms {
       const locked = reached < level && id !== character.id;
       mark(b, id === character.id);
       b.classList.toggle('is-locked', locked);
-      find('small', b).textContent = locked ? t('FROM LEVEL {n}', { n: level }) : place(i);
+      find('small', b).textContent = `${kind(FLOCK[i])}${comma}${locked ? t('FROM LEVEL {n}', { n: level }) : place(i)}`;
     });
     all<HTMLElement>('#obstacles li').forEach((li, i) => {
       const many = save.judged[TOYS[i]] ?? 0;
@@ -261,12 +261,8 @@ export class Rooms {
     const list = find<HTMLElement>('#birds');
     list.append(...FLOCK.map((c) => {
       const button = make('button', { type: 'button', 'data-id': c.id });
-      button.innerHTML = '<svg aria-hidden="true"><use href="#i-face"/></svg>';
-      const face = find<SVGElement>('svg', button);
-      face.style.setProperty('--down', css(c.coat.down));
-      face.style.setProperty('--lid', css(c.coat.lid));
-      face.style.setProperty('--horn', css(c.coat.horn));
-      face.style.setProperty('--iris', css(c.coat.iris));
+      button.innerHTML = face(c);
+      tint(button, c);
       button.append(text('b', t(c.name)), text('small', ''));
       button.addEventListener('click', () => {
         if (button.classList.contains('is-locked')) {

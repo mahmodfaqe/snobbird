@@ -10,6 +10,7 @@ import { CHERRY, linear, PINK, type Coat, type Wool } from './plumes.ts';
 import type { Pose } from './pose.ts';
 import { createSkirt, type Skirt } from './skirt.ts';
 import { createCollar, createHem, createTrunk } from './sweater.ts';
+import { LASHES, Traits } from './traits.ts';
 import { Wardrobe } from './wardrobe.ts';
 
 export interface Frame {
@@ -20,6 +21,14 @@ export interface Frame {
   scale: number;
   x: number;
   y: number;
+}
+
+/** What belongs to a bird itself, whatever it wears. */
+export interface Looks {
+  coat: Coat;
+  lady: boolean;
+  /** colour of moustache and brows */
+  hair: number;
 }
 
 const FOV = 20;
@@ -45,6 +54,7 @@ export class Bird {
   private readonly camera = new PerspectiveCamera(FOV, 1, 1, 60);
   private readonly scene = new Scene();
   readonly wardrobe = new Wardrobe();
+  private readonly traits = new Traits();
   private readonly head = new Group();
   private readonly trunk = new Group();
   private readonly arms: Arms;
@@ -59,6 +69,7 @@ export class Bird {
     uGape: { value: new Vector3() },
     uMeal: { value: new Vector3() },
     uThin: { value: 1 },
+    uLash: { value: 1 },
     uBone: { value: Array.from({ length: 4 }, () => new Vector4(0, -50, 0, 0.1)) },
     uBoneEnd: { value: Array.from({ length: 4 }, () => new Vector4(0, -51, 0, 0.1)) },
     uPalm: { value: Array.from({ length: 2 }, () => new Vector4(0, -50, 0, 0.1)) },
@@ -90,7 +101,7 @@ export class Bird {
     this.scene.add(createFur(parts.down, this.uniforms));
     this.eyes = [new Eye(-1, this.uniforms), new Eye(1, this.uniforms)];
     this.beak = createBeak(parts.beak, this.uniforms);
-    this.head.add(this.beak.group, this.eyes[0].group, this.eyes[1].group, this.wardrobe.group);
+    this.head.add(this.beak.group, this.eyes[0].group, this.eyes[1].group, this.wardrobe.group, this.traits.group);
     this.head.matrixAutoUpdate = false;
     this.scene.add(this.head);
   }
@@ -121,7 +132,9 @@ export class Bird {
     await Promise.all([this.front, this.table].map((scene) => this.renderer.compileAsync(scene, this.camera)));
   }
 
-  dress(coat: Coat, wool: Wool): void {
+  dress({ coat, lady, hair }: Looks, wool: Wool): void {
+    this.traits.show(lady, hair);
+    this.uniforms.uLash.value = lady ? LASHES.she : LASHES.he;
     for (const [names, colours] of [[COAT, coat], [WOOL, wool]] as const) {
       for (const [part, name] of Object.entries(names)) {
         (this.uniforms[name].value as Vector3).set(...linear((colours as unknown as Record<string, number>)[part]));
@@ -168,6 +181,7 @@ export class Bird {
     (this.uniforms.uNeckTurn.value as Vector4).copy(this.neckTurn as unknown as Vector4);
     (this.uniforms.uDrag.value as Vector3).set(pose.dragX, pose.dragY, 0);
     this.beak.open(pose.gape > 0.004);
+    this.traits.follow(pose.gape, pose.smile);
     (this.uniforms.uGape.value as Vector3).set(pose.gape, pose.chew, pose.smile);
     (this.uniforms.uMeal.value as Vector3).set(pose.gulp, pose.lump, pose.stuffed);
 
