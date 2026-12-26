@@ -1,5 +1,5 @@
 import { all, find } from '../shared/dom.ts';
-import { EXTRAS, FLOCK, KNITS, type Character } from './closet.ts';
+import { EXTRAS, FLOCK, isNecklace, KNITS, type Character } from './closet.ts';
 import { DISHES, TOYS, type Dish } from './game/rules.ts';
 import { award, MEDALS, NO_DEEDS } from './medals.ts';
 import { VERDICTS } from './menu.ts';
@@ -96,8 +96,8 @@ export class Rooms {
     find('#who-neck').textContent = character.neck;
     find('#who-fans').textContent = short(save.fans);
     find('#best').textContent = save.best.toLocaleString('en');
-    all<HTMLButtonElement>('#flock button').forEach((b) => mark(b, b.dataset.id === character.id));
-    all<HTMLElement>('#shame li').forEach((li, i) => {
+    all<HTMLButtonElement>('#birds button').forEach((b) => mark(b, b.dataset.id === character.id));
+    all<HTMLElement>('#obstacles li').forEach((li, i) => {
       const many = save.judged[TOYS[i]] ?? 0;
       find('b', li).textContent = String(many);
       li.classList.toggle('is-unseen', many === 0);
@@ -125,7 +125,7 @@ export class Rooms {
   }
 
   private fillFlock(): void {
-    const list = find<HTMLElement>('#flock');
+    const list = find<HTMLElement>('#birds');
     list.append(...FLOCK.map((c, i) => {
       const button = make('button', { type: 'button', 'data-id': c.id });
       button.innerHTML = '<svg aria-hidden="true"><use href="#i-face"/></svg>';
@@ -144,7 +144,7 @@ export class Rooms {
   }
 
   private fillShame(): void {
-    find('#shame').append(...TOYS.map((kind, i) => {
+    find('#obstacles').append(...TOYS.map((kind, i) => {
       const li = document.createElement('li');
       const picture = make('i', { role: 'img', 'aria-label': kind });
       thumb(picture, i);
@@ -187,7 +187,8 @@ export class Rooms {
       button.addEventListener('click', () => {
         const { save } = this;
         if (!this.buy(x.id, x.price, button)) return;
-        save.extras = save.extras.includes(x.id) ? save.extras.filter((e) => e !== x.id) : [...save.extras, x.id];
+        const others = save.extras.filter((e) => e !== x.id && !(x.neck && isNecklace(e)));
+        save.extras = save.extras.includes(x.id) ? others : [...others, x.id];
         this.changed('hmph');
       });
       return wrap(button);

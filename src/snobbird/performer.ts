@@ -1,15 +1,26 @@
-import { restPose, type Pose } from './bird/pose.ts';
+import { restPose, type ArmPose, type Pose } from './bird/pose.ts';
 import { clamp, mix, smoothstep } from './bird/sdf.ts';
 import { VANITY } from './game/rules.ts';
+import { GESTURES, swell, type Gesture, type Stance } from './gestures.ts';
+import { Limb } from './limb.ts';
 
 export type Mood = 'hmph' | 'ugh' | 'nope' | 'pfft';
-export type Act = 'roll' | 'gasp' | 'side' | 'faint' | 'strut' | 'vain';
+export type Act = 'roll' | 'gasp' | 'side' | 'faint' | 'stop' | 'clap' | 'strut' | 'vain' | 'freeze';
 
-const ACT_LENGTH: Record<Act, number> = { roll: 2.3, gasp: 2.2, side: 2.8, faint: 4.2, strut: 9.6, vain: VANITY };
-
-/** 0 to 1 and back between four moments, for easing an act in and out. */
-const swell = (t: number, a: number, b: number, c: number, d: number): number =>
-  smoothstep(a, b, t) * (1 - smoothstep(c, d, t));
+const ACT_LENGTH: Record<Act, number> = {
+  roll: 2.3, gasp: 2.2, side: 2.8, faint: 4.2, stop: 3, clap: 4.1, strut: 9.6, vain: VANITY, freeze: 1.7,
+};
+/** What the arms do in an act: the gesture, when it begins and ends, and which arm leads. */
+const ACT_ARMS: Record<Act, [Gesture, number, number, number]> = {
+  roll: ['whatever', 0.1, 1.6, 0], gasp: ['cheeks', 0, 1.9, 0], side: ['judge', 0, 2.5, 1], faint: ['brow', 0.1, 3.3, 0],
+  stop: ['stop', 0, 2.7, 0], clap: ['clap', 0, 3.8, 0], freeze: ['temples', 0, 1.4, 0], strut: ['strut', 0, 9.2, 0], vain: ['preen', 0, VANITY - 0.4, 1],
+};
+/** The same for a mood, with the seconds it lasts. */
+const MOOD_ARMS: Record<Mood, [Gesture, number]> = {
+  hmph: ['flick', 0.75], ugh: ['whatever', 1.5], nope: ['wag', 1.4], pfft: ['flick', 0.8],
+};
+/** What it does with its hands while it waits. */
+const IDLE: [Gesture, number][] = [['drum', 2.2], ['nails', 3.6], ['drum', 1.6], ['judge', 3.4], ['hips', 4.2]];
 
 /** Damped spring that follows a moving target. */
 class Spring {
@@ -32,6 +43,8 @@ class Spring {
 }
 
 const MAX_STEP = 1 / 120;
+/** steps in a second on the runway */
+const PACE = 1.65;
 /** seconds a mouthful needs down the neck */
 const GULP = 0.85;
 
@@ -71,10 +84,32 @@ export class Performer {
   private gapeTo = 0;
   private biteAt = -99;
   private chewing = 0;
+  private readonly turn = new Spring(0.9, 0.8);
+  private readonly tip = new Spring(1.1, 0.7);
+  private readonly shrug = new Spring(1.9, 0.6);
+  private readonly limbs = this.pose.arms.map((arm) => new Limb(arm));
+  private gesture: { name: Gesture; from: number; until: number; which: number } | null = null;
+  private idleAt = 9;
+  private idle = 0;
+  /** Off while the hands have something better to do than to fill the time. */
+  waiting = true;
+  /** With a necklace on, a shock is answered by a hand on the pearls. */
+  jewelled = false;
   private readonly calm: boolean;
 
   constructor(calm: boolean) {
     this.calm = calm;
+  }
+
+  /** Lets the wings speak for a while. which is the arm that leads: 0 on the viewer's left, 1 on the right. */
+  sign(name: Gesture, seconds: number, which = 0): void {
+    this.gesture = { name, from: this.time, until: this.time + seconds, which };
+    this.idleAt = this.time + seconds + mix(6, 12, Math.random());
+  }
+
+  /** Closes a hand around a thing, which it follows until it is let go with null. */
+  hold(which: number, pose: ArmPose | null): void {
+    this.limbs[which].take(pose);
   }
 
   /** Point of interest in head-widths from the eyes, +y up. */
@@ -95,6 +130,8 @@ export class Performer {
   /** side: -1 when the poke comes from the viewer's left, 1 from the right. */
   react(mood: Mood, side: number): void {
     const force = this.calm ? 0.25 : 1;
+    const [name, seconds] = MOOD_ARMS[mood];
+    this.sign(name, seconds, side < 0 ? 0 : 1);
     if (mood === 'hmph') {
       this.lean.speed += -side * 6.2 * force;
       this.roll.speed += -side * 3.4 * force;
@@ -123,6 +160,8 @@ export class Performer {
   perform(act: Act): number {
     this.act = act;
     this.actFrom = this.time;
+    this.gesture = null;
+    this.idleAt = this.time + ACT_LENGTH[act] + 8;
     this.glareUntil = 0;
     this.blinkAt = this.time + ACT_LENGTH[act] + 0.6;
     return ACT_LENGTH[act];
@@ -262,7 +301,47 @@ export class Performer {
     pose.dragX = pullX;
     pose.dragY = pullY;
     pose.breath = Math.sin(time * 1.35) * 0.006 * idle;
+    const walks = this.act === 'strut' && !this.calm && time - this.actFrom < ACT_LENGTH.strut - 0.9;
+    pose.stride += ((walks ? 1 : 0) - pose.stride) * (1 - Math.exp(-dt * 5));
+    if (pose.stride > 0.01) pose.step += dt * PACE * pose.stride;
     this.swallow(dt);
+    this.gesticulate(dt, yaw, idle);
+  }
+
+  /** Trunk and arms: an act comes first, then a gesture, and otherwise the arms are folded. */
+  private gesticulate(dt: number, yaw: number, idle: number): void {
+    const { time, pose } = this;
+    if (this.waiting && !this.act && !this.gesture && !this.calm && time > this.idleAt) {
+      const [name, seconds] = IDLE[this.idle++ % IDLE.length];
+      this.sign(name, seconds, Math.random() < 0.5 ? 0 : 1);
+    }
+    if (this.gesture && time > this.gesture.until) this.gesture = null;
+    const stance = this.stance();
+    const haste = stance.haste ?? 1;
+    // whoever holds something keeps still
+    const loose = this.limbs.some((limb) => limb.busy) ? 0 : 1;
+    pose.turn = this.turn.step((yaw * 0.22 + (stance.turn ?? 0)) * loose, dt);
+    const hips = Math.cos(pose.step * Math.PI) * 0.075 * pose.stride;
+    pose.tip = this.tip.step(((stance.tip ?? 0) + pose.lean * 0.12 - hips) * loose, dt);
+    pose.shrug = this.shrug.step((stance.shrug ?? 0) + Math.sin(time * 1.35 - 0.4) * 0.011 * idle, dt);
+    this.limbs.forEach((limb, i) => {
+      limb.aim(stance.arms[i]);
+      limb.step(dt, haste);
+      limb.read(pose.arms[i]);
+    });
+  }
+
+  private stance(): Stance {
+    const { time, gesture } = this;
+    if (this.act) {
+      const t = time - this.actFrom;
+      const [name, from, until, which] = ACT_ARMS[this.act];
+      if (t >= from && t < until) {
+        const shown = name === 'cheeks' && this.jewelled ? 'clutch' : name;
+        return (GESTURES[shown] as (t: number, which: number) => Stance)(t - from, which);
+      }
+    } else if (gesture) return (GESTURES[gesture.name] as (t: number, which: number) => Stance)(time - gesture.from, gesture.which);
+    return GESTURES.folded();
   }
 
   /** Bill, cheeks and neck while something is eaten. */
@@ -334,6 +413,33 @@ export class Performer {
       s.gazeY = 0.34;
       s.shut = swell(t, 0.75, 1.1, 3.2, 3.5);
       s.lids = 0.28 * swell(t, 3.35, 3.5, 3.8, 4.2);
+    } else if (this.act === 'stop') {
+      // looks the other way with its eyes shut while the hand does the talking
+      const k = swell(t, 0.05, 0.45, 2.4, 3);
+      s.yaw = mix(yaw, 0.52, k);
+      s.pitch = mix(pitch, 0.17, k);
+      s.roll = 0.07 * k * force;
+      s.eyes = k;
+      s.gazeX = 0.2;
+      s.shut = swell(t, 0.35, 0.6, 2.1, 2.4);
+    } else if (this.act === 'freeze') {
+      const k = swell(t, 0, 0.12, 1.3, 1.7);
+      s.yaw = mix(yaw, Math.sin(t * 47) * 0.03, k);
+      s.pitch = mix(pitch, -0.06, k);
+      s.roll = Math.sin(t * 39) * 0.02 * k * force;
+      s.shut = swell(t, 0.08, 0.16, 1.15, 1.4);
+      s.squint = 0.6 * k;
+      s.lids = 0.3 * swell(t, 1.2, 1.35, 1.5, 1.7);
+    } else if (this.act === 'clap') {
+      const k = swell(t, 0, 0.4, 3.5, 4.1);
+      s.yaw = mix(yaw, 0, k);
+      s.pitch = mix(pitch, 0.1, k);
+      s.roll = -0.1 * k * force;
+      s.bow = Math.sin(Math.max(0, t - 0.45) * Math.PI * 2 * 1.05 - 0.7) * 0.022 * k * force;
+      s.eyes = k;
+      s.gazeY = -0.05;
+      s.lids = -0.17 * k;
+      s.squint = 0.2 * k;
     } else if (this.act === 'vain') {
       // goes on looking where it was looking, only rather pleased with itself
       const k = swell(t, 0, 0.5, VANITY - 0.8, VANITY);
@@ -343,12 +449,12 @@ export class Performer {
       s.squint = 0.25 * k;
     } else {
       const k = swell(t, 0, 0.7, 8.9, 9.6);
-      const step = Math.sin((t / 9.6) * Math.PI * 5);
-      s.yaw = mix(yaw, step * 0.52, k);
+      const look = Math.sin((t / 9.6) * Math.PI * 5);
+      s.yaw = mix(yaw, look * 0.52, k);
       s.pitch = mix(pitch, 0.17, k);
-      s.lean = Math.cos((t / 9.6) * Math.PI * 10) * 0.07 * k * force;
+      s.lean = Math.cos(this.pose.step * Math.PI) * 0.055 * k * force;
       s.eyes = k;
-      s.gazeX = -step * 0.3;
+      s.gazeX = -look * 0.3;
       s.gazeY = -0.1;
       s.lids = -0.1 * k;
     }

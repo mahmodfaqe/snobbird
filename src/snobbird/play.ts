@@ -121,6 +121,7 @@ export class Play {
         this.save.judged[kind] = (this.save.judged[kind] ?? 0) + 1;
         this.sounds.pop(row);
         this.float(`+${points}`, x, y);
+        this.performer.sign('flick', 0.5, x < 0 ? 0 : 1);
         if (row % 5 === 0) this.temper.say(row % 10 === 0 ? 'pfft' : 'ugh', 1100);
         this.deeds.row = row;
         this.earn();
@@ -129,6 +130,7 @@ export class Play {
         this.deeds.row = 0;
         this.deeds.hits++;
         this.performer.react('hmph', side);
+        this.performer.sign('startle', 0.7);
         this.temper.say('hmph', 1300);
         this.sounds.bonk();
         this.stage.classList.remove('is-shaken');
@@ -137,6 +139,7 @@ export class Play {
       },
       loved: (x, y) => {
         this.knowsHearts = true;
+        this.performer.sign('touched', 1.3);
         this.sounds.love();
         this.float(`+${LOVE}`, x, y);
       },
@@ -169,6 +172,7 @@ export class Play {
       levelled: (level) => {
         this.sounds.level();
         this.level.textContent = `LVL ${level}`;
+        this.performer.sign('clap', 1.9);
         this.earn();
       },
       over: (tally) => {

@@ -2,14 +2,14 @@
 
 Two animated landing pages in TypeScript and Three.js.
 
-- [snobbird](https://mahmodfaqe.github.io/snobbird/): a sulking ostrich in 3D whose eyes and head follow the pointer. START NOW opens a short game, and every item of the menu has a room of its own. In the last one it eats: pasta, shawarma and pizza.
+- [snobbird](https://mahmodfaqe.github.io/snobbird/): a sulking ostrich in 3D whose eyes and head follow the pointer and whose wings, usually folded, say the rest. START NOW opens a short game, and every item of the menu has a room of its own. On the runway the whole bird walks up in five outfits, and at dinner it eats with its own hands: pasta, shawarma, pizza, a burger, dolma and gelato.
 - [Veldrah](https://mahmodfaqe.github.io/snobbird/veldrah/): a tree in blossom over still water while the sky turns from night to day, with a story in four chapters. The ashes ask for a name, and the fire takes it into the crown.
 
 The design follows a showreel by the design studio ARKKHE: the layout, the motion and the wording of the two opening views are theirs. The code, the 3D bird, the tree, the lettering and the pictures were made for this project, and so were the game, the rooms behind the menu, the food, the sounds and chapters two to four.
 
 ## The game
 
-Things keep coming at the bird. Hold the pointer, a finger or the arrow keys on one until it pops, but let the hearts and the food through. A look into the mirror slows time down. Three hits end the game. The fans it earns buy sweaters and extras in the shop, and there are ten medals to win.
+Things keep coming at the bird. Hold the pointer, a finger or the arrow keys on one until it pops, but let the hearts and the food through. A look into the mirror slows time down. Three hits end the game. The fans it earns buy sweaters, necklaces and other extras in the shop, and there are ten medals to win.
 
 ## As an app
 
@@ -45,11 +45,12 @@ npm run dev
 | Path | What it holds |
 | --- | --- |
 | `src/snobbird/main.ts` | First page: pointer, opening sequence, and what connects the rest |
-| `src/snobbird/bird/` | The bird: shape, down, eyes, lids, sweater, extras, and the things that fly at it |
+| `src/snobbird/bird/` | The bird: shape, down, eyes, lids, knitted sweater, arms and hands, legs, necklaces and other extras, food, and the things that fly at it |
 | `src/snobbird/performer.ts` | Turns pointer movement, pokes and scenes into poses |
+| `src/snobbird/gestures.ts`, `limb.ts` | What the wings can say, and the springs that take them from one gesture to the next |
 | `src/snobbird/game/` | Rules, feathers and sounds of the game; `play.ts` runs it on the page |
 | `src/snobbird/rooms.ts` | The rooms of the menu |
-| `src/snobbird/dinner.ts` | Serves a dish and lets the bird eat it; the food itself is in `bird/food.ts` |
+| `src/snobbird/dinner.ts` | Serves a dish and lets the bird eat it; the food itself is in `bird/recipes.ts` |
 | `src/snobbird/closet.ts` | Birds, sweaters, extras and their prices |
 | `src/snobbird/medals.ts`, `portrait.ts` | What the medals ask for, and the poster to save or share |
 | `src/snobbird/route.ts` | Rooms and games as steps in the browser's history, so that Back works |

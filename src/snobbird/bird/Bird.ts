@@ -1,15 +1,15 @@
 import {
-  Euler, Group, LinearFilter, Matrix4, Mesh, OrthographicCamera, PerspectiveCamera,
-  PlaneGeometry, Quaternion, Scene, ShaderMaterial, Vector2, Vector3, Vector4,
-  WebGLRenderer, WebGLRenderTarget, NoBlending, CustomBlending, OneFactor, OneMinusSrcAlphaFactor,
+  Euler, Group, Matrix4, PerspectiveCamera, Quaternion, Scene, Vector2, Vector3, Vector4, WebGLRenderer,
 } from 'three';
 import { JOINT_HEAD, JOINT_NECK, NECK } from './anatomy.ts';
+import { Arms } from './arms.ts';
 import { createBeak, createFur, createSkin, type Beak, type Uniforms } from './body.ts';
 import { Eye } from './eyes.ts';
 import type { BirdParts } from './parts.ts';
 import { CHERRY, linear, PINK, type Coat, type Wool } from './plumes.ts';
 import type { Pose } from './pose.ts';
-import { createCollar, createShoulders } from './sweater.ts';
+import { createSkirt, type Skirt } from './skirt.ts';
+import { createCollar, createHem, createTrunk } from './sweater.ts';
 import { Wardrobe } from './wardrobe.ts';
 
 export interface Frame {
@@ -23,7 +23,8 @@ export interface Frame {
 }
 
 const FOV = 20;
-const SOFT_TOP = -1.3;
+/** The trunk turns and sways around this point in the collar. */
+const WAIST = new Vector3(0, -1.5, NECK.z);
 
 const COAT: Record<keyof Coat, string> = {
   down: 'uDown', cool: 'uDownCool', jaw: 'uDownJaw', neck: 'uDownNeck', bare: 'uBare',
@@ -43,9 +44,12 @@ export class Bird {
   readonly mouth = new Vector3();
   private readonly camera = new PerspectiveCamera(FOV, 1, 1, 60);
   private readonly scene = new Scene();
-  private readonly woolScene = new Scene();
   readonly wardrobe = new Wardrobe();
   private readonly head = new Group();
+  private readonly trunk = new Group();
+  private readonly arms: Arms;
+  private skirt: Skirt | null = null;
+  private readonly thin: number;
   private readonly eyes: [Eye, Eye];
   private readonly beak: Beak;
   private readonly uniforms: Uniforms = {
@@ -55,16 +59,12 @@ export class Bird {
     uGape: { value: new Vector2() },
     uMeal: { value: new Vector3() },
     uThin: { value: 1 },
+    uBone: { value: Array.from({ length: 4 }, () => new Vector4(0, -50, 0, 0.1)) },
+    uBoneEnd: { value: Array.from({ length: 4 }, () => new Vector4(0, -51, 0, 0.1)) },
+    uPalm: { value: Array.from({ length: 2 }, () => new Vector4(0, -50, 0, 0.1)) },
     ...paint(COAT, PINK),
     ...paint(WOOL, CHERRY),
   };
-  private readonly wool: WebGLRenderTarget;
-  private readonly woolBlur: WebGLRenderTarget;
-  private readonly flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  private readonly blurScene = new Scene();
-  private readonly blurMaterial: ShaderMaterial;
-  private readonly pasteScene = new Scene();
-  private readonly pasteMaterial: ShaderMaterial;
   private readonly headTurn = new Quaternion();
   private readonly neckTurn = new Quaternion();
   private readonly euler = new Euler(0, 0, 0, 'YXZ');
@@ -81,7 +81,11 @@ export class Bird {
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.autoClear = false;
 
-    this.scene.add(createCollar(Math.PI * 0.42, Math.PI * 1.58, -Math.PI * 0.62, this.uniforms));
+    this.thin = parts.down.count < 50000 ? 0.6 : 1;
+    this.arms = new Arms(this.uniforms, this.thin);
+    this.trunk.add(createCollar(this.uniforms), createTrunk(this.uniforms), this.arms.group, this.wardrobe.chest);
+    this.trunk.matrixAutoUpdate = false;
+    this.scene.add(this.trunk);
     this.scene.add(createSkin(parts.head, this.uniforms));
     this.scene.add(createFur(parts.down, this.uniforms));
     this.eyes = [new Eye(-1, this.uniforms), new Eye(1, this.uniforms)];
@@ -89,67 +93,27 @@ export class Bird {
     this.head.add(this.beak.group, this.eyes[0].group, this.eyes[1].group, this.wardrobe.group);
     this.head.matrixAutoUpdate = false;
     this.scene.add(this.head);
-
-    this.woolScene.add(
-      createShoulders(this.uniforms),
-      createCollar(-Math.PI * 0.62, Math.PI * 0.62, -Math.PI * 0.27, this.uniforms),
-    );
-    const options = { minFilter: LinearFilter, magFilter: LinearFilter, samples: 4 };
-    this.wool = new WebGLRenderTarget(4, 4, options);
-    this.woolBlur = new WebGLRenderTarget(4, 4, { ...options, samples: 0 });
-
-    const plane = new PlaneGeometry(2, 2);
-    const vertexShader = /* glsl */ `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = vec4(position.xy, 0.0, 1.0);
-      }
-    `;
-    this.blurMaterial = new ShaderMaterial({
-      vertexShader,
-      uniforms: { uMap: { value: null }, uStep: { value: new Vector4() }, uSoft: { value: new Vector4() } },
-      fragmentShader: /* glsl */ `
-        varying vec2 vUv;
-        uniform sampler2D uMap;
-        uniform vec4 uStep;
-        uniform vec4 uSoft;
-        void main() {
-          float radius = mix(uSoft.x, uSoft.y, smoothstep(uSoft.z, uSoft.w, vUv.y));
-          vec4 sum = vec4(0.0);
-          float weight = 0.0;
-          for (int i = -10; i <= 10; i++) {
-            float k = float(i) / 10.0;
-            float w = exp(-k * k * 3.2);
-            sum += texture2D(uMap, vUv + uStep.xy * k * radius) * w;
-            weight += w;
-          }
-          gl_FragColor = sum / weight;
-        }
-      `,
-      depthTest: false, depthWrite: false, blending: NoBlending,
-    });
-    this.blurScene.add(new Mesh(plane, this.blurMaterial));
-    this.pasteMaterial = new ShaderMaterial({
-      vertexShader,
-      uniforms: this.blurMaterial.uniforms,
-      fragmentShader: this.blurMaterial.fragmentShader,
-      depthTest: false, depthWrite: false, transparent: true,
-      blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
-      blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
-    });
-    this.pasteScene.add(new Mesh(plane, this.pasteMaterial));
-    for (const s of [this.blurScene, this.pasteScene]) s.children[0].frustumCulled = false;
   }
 
   /** Compiles every shader without holding up the page. */
   async ready(): Promise<void> {
-    const { renderer } = this;
-    renderer.setRenderTarget(this.wool);
-    const jobs = [renderer.compileAsync(this.woolScene, this.camera), renderer.compileAsync(this.blurScene, this.flat)];
-    renderer.setRenderTarget(null);
-    jobs.push(renderer.compileAsync(this.scene, this.camera), renderer.compileAsync(this.pasteScene, this.flat));
-    await Promise.all(jobs);
+    await this.renderer.compileAsync(this.scene, this.camera);
+  }
+
+  /** Builds what only tall windows and the runway show, before it is needed. */
+  async grow(): Promise<void> {
+    await this.renderer.compileAsync(this.lower().group, this.camera, this.scene);
+  }
+
+  /** Everything from the hem down. */
+  private lower(): Skirt {
+    if (!this.skirt) {
+      this.skirt = createSkirt(this.uniforms, this.thin);
+      this.skirt.group.add(createHem(this.uniforms));
+      this.skirt.group.visible = false;
+      this.trunk.add(this.skirt.group);
+    }
+    return this.skirt;
   }
 
   /** The same for whatever hangs in front, before it is needed. */
@@ -175,12 +139,12 @@ export class Bird {
       this.sized = size;
       this.renderer.setPixelRatio(pixelRatio);
       this.renderer.setSize(frame.width, frame.height, false);
-      const small = Math.min(1, 520 / frame.height);
-      this.wool.setSize(Math.round(frame.width * small), Math.round(frame.height * small));
-      this.woolBlur.setSize(this.wool.width, this.wool.height);
     }
 
     const visible = frame.height / frame.scale;
+    // most windows end above the hem
+    const deep = (frame.height - frame.y) / frame.scale > 3.2;
+    if (deep || this.skirt) this.lower().group.visible = deep;
     const distance = visible / 2 / Math.tan((FOV * Math.PI) / 360);
     this.camera.aspect = frame.width / frame.height;
     this.camera.near = distance - 4;
@@ -223,13 +187,21 @@ export class Bird {
       this.gaze.applyQuaternion(this.spare.copy(eye.group.quaternion).invert()).normalize();
       eye.look(this.gaze);
     });
-    this.scene.position.y = this.woolScene.position.y = pose.breath;
+    // the body is lowest when both feet are on the ground
+    const bob = -0.07 * pose.stride * Math.abs(Math.cos(pose.step * Math.PI));
+    if (this.skirt?.group.visible) this.skirt.walk(pose.step, pose.stride, bob);
+    this.scene.position.y = pose.breath + bob;
+    this.trunk.matrix.makeRotationFromEuler(this.euler.set(0, pose.turn, -pose.tip));
+    this.trunk.matrix.multiply(lift.makeTranslation(-WAIST.x, -WAIST.y, -WAIST.z));
+    this.trunk.matrix.premultiply(lift.makeTranslation(WAIST.x, WAIST.y, WAIST.z));
+    this.trunk.matrixWorldNeedsUpdate = true;
+    this.arms.set(pose.arms, pose.shrug, this.trunk.matrix, this.head.matrix);
     this.mouth.set(0, -0.42 - pose.gape * 0.1, 0.78).applyMatrix4(this.head.matrix);
-    this.mouth.y += pose.breath;
+    this.mouth.y += pose.breath + bob;
   }
 
-  /** One picture of any size, for a poster. What is on the page stays as it was. */
-  picture(width: number, height: number, place: { x: number; y: number; scale: number }, pose: Pose): HTMLCanvasElement {
+  /** One picture of any size, for a poster, that fades out between two parts of its height. What is on the page stays as it was. */
+  picture(width: number, height: number, place: { x: number; y: number; scale: number }, pose: Pose, [from, to] = [0.78, 0.99]): HTMLCanvasElement {
     const { frame, renderer } = this;
     const ratio = renderer.getPixelRatio();
     this.front.visible = this.table.visible = false;
@@ -242,7 +214,7 @@ export class Bird {
     const c = copy.getContext('2d')!;
     c.drawImage(renderer.domElement, 0, 0);
     // the shoulders fade out where the name will stand
-    const fade = c.createLinearGradient(0, copy.height * 0.78, 0, copy.height * 0.99);
+    const fade = c.createLinearGradient(0, copy.height * from, 0, copy.height * to);
     fade.addColorStop(0, '#000');
     fade.addColorStop(1, 'transparent');
     c.globalCompositeOperation = 'destination-in';
@@ -256,27 +228,8 @@ export class Bird {
 
   render(): void {
     const { renderer } = this;
-    renderer.setRenderTarget(this.wool);
-    renderer.clear();
-    renderer.render(this.woolScene, this.camera);
-
-    const { scale, height, y } = this.frame;
-    const at = (unit: number): number => 1 - (y - unit * scale) / height;
-    const soft = this.blurMaterial.uniforms.uSoft.value as Vector4;
-    soft.set(0.005, 0.1, at(SOFT_TOP), at(-2.45));
-    const step = this.blurMaterial.uniforms.uStep.value as Vector4;
-    this.blurMaterial.uniforms.uMap.value = this.wool.texture;
-    step.set((scale * 3.2) / this.frame.width, 0, 0, 0);
-    renderer.setRenderTarget(this.woolBlur);
-    renderer.clear();
-    renderer.render(this.blurScene, this.flat);
-
-    renderer.setRenderTarget(null);
     renderer.clear();
     renderer.render(this.scene, this.camera);
-    this.blurMaterial.uniforms.uMap.value = this.woolBlur.texture;
-    step.set(0, (scale * 3.2) / height, 0, 0);
-    renderer.render(this.pasteScene, this.flat);
     if (this.table.children.length > 0) renderer.render(this.table, this.camera);
     if (this.front.children.length > 0) {
       renderer.clearDepth();

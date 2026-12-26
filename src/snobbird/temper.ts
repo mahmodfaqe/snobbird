@@ -21,7 +21,8 @@ export class Gauge {
   private counting = 0;
 
   constructor(id: string) {
-    this.row = find<HTMLElement>(`#${id}`);
+    // not the bare word, which is the address of a room and would make the browser scroll here
+    this.row = find<HTMLElement>(`#gauge-${id}`);
     this.figure = find<HTMLElement>('b', this.row);
     this.value = this.shown = parseInt(this.figure.textContent, 10);
   }

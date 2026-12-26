@@ -45,7 +45,7 @@ export const MEDALS: Medal[] = [
     won: (_, { tally, hits }) => (tally?.level ?? 0) >= 4 && hits === 0,
   },
   {
-    id: 'dinner', name: 'Fine dining', how: 'Eat pasta, shawarma and pizza.',
+    id: 'dinner', name: 'Fine dining', how: 'Eat every dish on the menu.',
     sign: 'M3 17.5h18M5 17.5a7 7 0 0 1 14 0M12 10.5V8.6M10.6 7.2a1.4 1.4 0 1 1 2.8 0 1.4 1.4 0 0 1-2.8 0M4.5 20.5h15',
     won: (save) => DISHES.every((dish) => (save.eaten[dish] ?? 0) > 0),
   },

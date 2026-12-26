@@ -3,9 +3,10 @@ import {
   TorusGeometry, TubeGeometry, Vector3, type BufferGeometry,
 } from 'three';
 import { EYE } from './anatomy.ts';
+import { createNecklace, NECKLACES, type Necklace } from './jewels.ts';
 import { compose, toyMaterial } from './toys.ts';
 
-export type Extra = 'shades' | 'bow' | 'crown';
+export type Extra = 'shades' | 'bow' | 'crown' | Necklace;
 
 const GOLD = 0xe3a93a;
 const LENS = 0.45;
@@ -88,20 +89,33 @@ function bow(): BufferGeometry {
   return compose(pieces);
 }
 
-const PLACE: Record<Extra, { make: () => BufferGeometry; at: [number, number, number]; turn: [number, number, number] }> = {
+const PLACE: Record<Exclude<Extra, Necklace>, { make: () => BufferGeometry; at: [number, number, number]; turn: [number, number, number] }> = {
   shades: { make: shades, at: [0, 0, 0], turn: [0, 0, 0] },
   crown: { make: crown, at: [0.0, 0.765, 0.02], turn: [0.12, 0, -0.1] },
   bow: { make: bow, at: [0.36, 0.765, 0.2], turn: [-0.1, 0.22, -0.3] },
 };
 
+const isNecklace = (name: Extra): name is Necklace => (NECKLACES as string[]).includes(name);
+
 /** Things the bird can put on. Each is built the first time it is worn. */
 export class Wardrobe {
+  /** what sits on the head */
   readonly group = new Group();
+  /** what hangs on the chest */
+  readonly chest = new Group();
   private readonly made = new Map<Extra, Mesh>();
 
   wear(extras: readonly Extra[]): void {
     for (const name of extras) {
       if (this.made.has(name)) continue;
+      if (isNecklace(name)) {
+        const necklace = createNecklace(name);
+        this.made.set(name, necklace);
+        this.chest.add(necklace);
+        continue;
+      }
+      // a newer version of the page may have sold something that this one does not know
+      if (!(name in PLACE)) continue;
       const { make, at, turn } = PLACE[name];
       const mesh = new Mesh(make(), toyMaterial());
       mesh.position.set(...at);

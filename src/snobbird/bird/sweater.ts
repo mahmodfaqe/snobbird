@@ -1,133 +1,112 @@
-import {
-  BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh, ShaderMaterial,
-} from 'three';
+import { Mesh } from 'three';
 import type { Uniforms } from './body.ts';
-import { STUDIO } from './shaders.ts';
-
-const KNIT = /* glsl */ `
-varying vec3 vNormal;
-varying vec3 vWorld;
-varying vec2 vUv;
-varying float vInside;
-uniform vec3 uWool;
-uniform vec3 uWoolDeep;
-uniform vec3 uWoolMist;
-${STUDIO}
-void main() {
-  vec3 n = normalize(vNormal);
-  if (!gl_FrontFacing) n = -n;
-  vec3 wool = mix(uWool, uWoolDeep, smoothstep(-0.55, 0.6, vWorld.x));
-  vec3 light = daylight(n, 0.15, 0.85);
-  vec3 c = wool * light;
-  c *= mix(1.0, 0.2, vInside);
-  c = mix(c, uWoolMist * (0.42 + 0.5 * light), smoothstep(-1.75, -2.6, vWorld.y) * 0.9);
-  gl_FragColor = vec4(display(c), 1.0);
-}
-`;
-
-interface Rings { rows: number; columns: number; point: (row: number, column: number) => [number, number, number, number] }
-
-function skin({ rows, columns, point }: Rings): BufferGeometry {
-  const position: number[] = [];
-  const uv: number[] = [];
-  const inside: number[] = [];
-  const index: number[] = [];
-  for (let r = 0; r <= rows; r++) {
-    for (let c = 0; c <= columns; c++) {
-      const [x, y, z, dark] = point(r / rows, c / columns);
-      position.push(x, y, z);
-      uv.push(c / columns, r / rows);
-      inside.push(dark);
-      if (r < rows && c < columns) {
-        const a = r * (columns + 1) + c;
-        const b = a + columns + 1;
-        index.push(a, b, a + 1, a + 1, b, b + 1);
-      }
-    }
-  }
-  const g = new BufferGeometry();
-  g.setAttribute('position', new Float32BufferAttribute(position, 3));
-  g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
-  g.setAttribute('inside', new Float32BufferAttribute(inside, 1));
-  g.setIndex(index);
-  g.computeVertexNormals();
-  return g;
-}
-
-const material = (uniforms: Uniforms): ShaderMaterial => new ShaderMaterial({
-  uniforms,
-  side: DoubleSide,
-  vertexShader: /* glsl */ `
-    attribute float inside;
-    varying vec3 vNormal;
-    varying vec3 vWorld;
-    varying vec2 vUv;
-    varying float vInside;
-    void main() {
-      vUv = uv;
-      vInside = inside;
-      vNormal = mat3(modelMatrix) * normal;
-      vec4 world = modelMatrix * vec4(position, 1.0);
-      vWorld = world.xyz;
-      gl_Position = projectionMatrix * viewMatrix * world;
-    }
-  `,
-  fragmentShader: KNIT,
-});
+import { cloth, knitted, PLAIN, STITCH } from './knit.ts';
+import { smoothstep } from './sdf.ts';
 
 const TILT = 0.34;
+const RIBS = 46;
 
-/**
- * Rolled collar. `from` and `to` are angles around the neck, 0 at the viewer.
- * `start` is where the roll begins; the front half leaves out its hidden inner wall.
- */
-export function createCollar(from: number, to: number, start: number, uniforms: Uniforms): Mesh {
-  const geometry = skin({
-    rows: 40,
-    columns: 240,
+/** The rolled collar, inner wall included. */
+export function createCollar(uniforms: Uniforms): Mesh {
+  const start = -Math.PI * 0.62;
+  const end = Math.PI * 0.98;
+  const geometry = cloth({
+    rows: 32,
+    columns: 276,
     point: (row, column) => {
-      const a = from + (to - from) * column;
-      const ribs = Math.cos(a * 46);
-      const roll = start + row * (Math.PI * 0.98 - start);
+      const a = (column * 2 - 1) * Math.PI;
+      const ribs = Math.cos(a * RIBS);
+      const roll = start + row * (end - start);
       const lip = Math.max(0, Math.cos(roll - 0.15));
-      const twist = Math.cos(a * 23 + roll * 0.9) * 0.014 * lip;
-      const tube = 0.082 + ribs * 0.0045 + twist;
-      const major = 0.368;
-      const out = major + Math.sin(roll) * tube;
+      const twist = Math.cos((a * RIBS) / 2 + roll * 0.9) * 0.012 * lip;
+      const tube = 0.082 + ribs * 0.006 + twist;
+      const out = 0.368 + Math.sin(roll) * tube;
       const up = Math.cos(roll) * tube * 1.25 - Math.max(0, roll - 1.2) * 0.05;
       const x = Math.sin(a) * out;
       const z = Math.cos(a) * out * 0.92;
-      const y = -1.385 + up - z * Math.sin(TILT) * 0.95;
-      return [x, y, z - 0.03, Math.max(0, Math.min(1, (-roll - 0.5) * 1.8)) * Math.max(0, -Math.cos(a) + 0.3)];
+      return {
+        at: [x, -1.385 + up - z * Math.sin(TILT) * 0.95, z - 0.03],
+        weave: [(a * RIBS) / (Math.PI * 2) + 0.5, -(roll * 0.082) / STITCH.high, PLAIN],
+        inside: Math.max(0, Math.min(1, (-roll - 0.5) * 1.8)),
+      };
     },
   });
-  const mesh = new Mesh(geometry, material(uniforms));
+  const mesh = new Mesh(geometry, knitted(uniforms));
   mesh.frustumCulled = false;
   return mesh;
 }
 
-export function createShoulders(uniforms: Uniforms): Mesh {
-  const profile: [number, number][] = [
-    [-1.4, 0.42], [-1.5, 0.43], [-1.6, 0.47], [-1.74, 0.57], [-1.92, 0.75],
-    [-2.14, 0.95], [-2.36, 1.15], [-2.62, 1.34], [-3.0, 1.52], [-3.8, 1.72], [-5.2, 1.86],
+/** Height, half the width, and how far the trunk reaches to the front and to the back. */
+const TRUNK: [number, number, number, number][] = [
+  [-1.40, 0.41, 0.40, 0.34], [-1.52, 0.44, 0.41, 0.35], [-1.63, 0.52, 0.43, 0.37], [-1.74, 0.65, 0.48, 0.39],
+  [-1.88, 0.76, 0.58, 0.42], [-2.08, 0.79, 0.68, 0.45], [-2.34, 0.785, 0.7, 0.47], [-2.64, 0.785, 0.65, 0.48],
+  [-2.94, 0.8, 0.63, 0.49], [-3.18, 0.82, 0.645, 0.5], [-3.31, 0.805, 0.63, 0.49], [-3.38, 0.755, 0.58, 0.45],
+];
+
+/** A smooth line through the rows of the table. */
+function outline(row: number): number[] {
+  const f = row * (TRUNK.length - 1);
+  const i = Math.min(TRUNK.length - 2, Math.floor(f));
+  const k = f - i;
+  const [a, b, c, d] = [-1, 0, 1, 2].map((n) => TRUNK[Math.min(TRUNK.length - 1, Math.max(0, i + n))]);
+  return b.map((v, n) => v + 0.5 * k * (c[n] - a[n] + k * (2 * a[n] - 5 * v + 4 * c[n] - d[n] + k * (3 * (v - c[n]) + d[n] - a[n]))));
+}
+
+/** The ribbed band at the lower end. */
+export function createHem(uniforms: Uniforms): Mesh {
+  const ribs = 58;
+  const rows: [number, number, number][] = [
+    [-3.32, 0.0, 0], [-3.36, 0.012, 0], [-3.45, 0.016, 0], [-3.56, 0.012, 0], [-3.62, 0.0, 0], [-3.635, -0.02, 0.4], [-3.6, -0.05, 1],
   ];
-  const geometry = skin({
-    rows: 60,
-    columns: 96,
+  const geometry = cloth({
+    rows: 14,
+    columns: 290,
     point: (row, column) => {
-      const f = row * (profile.length - 1);
-      const i = Math.min(profile.length - 2, Math.floor(f));
-      const k = f - i;
-      const s = k * k * (3 - 2 * k) * 0.35 + k * 0.65;
-      const y = profile[i][0] + (profile[i + 1][0] - profile[i][0]) * s;
-      const r = profile[i][1] + (profile[i + 1][1] - profile[i][1]) * s;
-      const a = (column - 0.5) * Math.PI * 1.04;
-      const depth = 0.92 - 0.3 * Math.min(1, Math.max(0, (-1.5 - y) / 1.0));
-      const front = Math.max(0, 1 - (y + 1.45) / -0.5) * 0.1;
-      return [Math.sin(a) * r, y - Math.cos(a) * front, Math.cos(a) * r * depth - 0.04, 0];
+      const f = row * (rows.length - 1);
+      const n = Math.min(rows.length - 2, Math.floor(f));
+      const [y, r, dark] = rows[n].map((v, i) => v + (rows[n + 1][i] - v) * (f - n));
+      const a = (column * 2 - 1) * Math.PI;
+      const out = r + 0.009 * Math.cos(a * ribs);
+      const c = Math.cos(a);
+      return {
+        at: [Math.sin(a) * (0.765 + out), y, c * ((c > 0 ? 0.59 : 0.46) + out) - 0.04],
+        weave: [(a * ribs) / (Math.PI * 2) + 0.5, y / STITCH.high, PLAIN], inside: dark,
+      };
     },
   });
-  const mesh = new Mesh(geometry, material(uniforms));
+  const mesh = new Mesh(geometry, knitted(uniforms));
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+/** How far the wool stands out at a place on the front. */
+export function chest(x: number, y: number): number {
+  let n = 0;
+  while (n < TRUNK.length - 2 && TRUNK[n + 1][0] > y) n++;
+  const [, wide, front] = outline(Math.max(0, n + (y - TRUNK[n][0]) / (TRUNK[n + 1][0] - TRUNK[n][0])) / (TRUNK.length - 1));
+  return front * Math.sqrt(Math.max(0.02, 1 - (x / wide) ** 2)) - 0.04;
+}
+
+export function createTrunk(uniforms: Uniforms): Mesh {
+  const geometry = cloth({
+    rows: 72,
+    columns: 88,
+    point: (row, column) => {
+      const [y, wide, front, back] = outline(row);
+      const a = (column * 2 - 1) * Math.PI;
+      const c = Math.cos(a);
+      const x = Math.sin(a) * wide;
+      const neck = Math.max(0, 1 - (y + 1.45) / -0.5) * 0.1;
+      const s = (a * (wide + front) * 0.5) / STITCH.wide;
+      return {
+        at: [x, y - c * neck, c * (c > 0 ? front : back) - 0.04],
+        weave: [s, (y + 1.4) / STITCH.high, Math.abs(s) - 7.6],
+        // in the shade of the collar
+        inside: 0.62 * (1 - smoothstep(-1.52, -1.86, y)),
+      };
+    },
+  });
+  const mesh = new Mesh(geometry, knitted(uniforms));
   mesh.frustumCulled = false;
   return mesh;
 }

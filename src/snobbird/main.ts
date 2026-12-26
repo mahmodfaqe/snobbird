@@ -3,7 +3,7 @@ import { googleReply } from '../account/google.ts';
 import { keepOffline, setUpInstall } from '../app/install.ts';
 import { Cursor } from '../shared/cursor.ts';
 import { all, find } from '../shared/dom.ts';
-import { KNITS } from './closet.ts';
+import { EXTRAS, isNecklace, KNITS } from './closet.ts';
 import type { Dinner } from './dinner.ts';
 import type { Dish, Tally } from './game/rules.ts';
 import { Sounds } from './game/sounds.ts';
@@ -47,7 +47,7 @@ const performer = new Performer(calm);
 const temper = new Temper();
 const cursor = new Cursor(find('#cursor'), 'a, button, input');
 const view = new View(touch);
-const runway = new Runway(calm);
+const runway = new Runway(calm, view);
 const portrait = new Portrait();
 const sounds = new Sounds(save.sound);
 const { head } = view;
@@ -57,7 +57,7 @@ let keyboard = false;
 addEventListener('keydown', () => { keyboard = true; }, true);
 addEventListener('pointerdown', () => { keyboard = false; }, true);
 let lastPoke = -Infinity;
-let inside: 'face' | 'wool' | null = null;
+let inside: ReturnType<typeof part> = null;
 let script: number[] = [];
 let lastGame: Tally | null = null;
 let dinner: Dinner | null = null;
@@ -74,8 +74,10 @@ function dress(): void {
   const knit = KNITS.find((k) => k.id === save.knit) ?? KNITS[0];
   view.bird?.dress(rooms.character.coat, knit.wool);
   view.bird?.wardrobe.wear(save.extras);
-  const extras = save.extras.length ? `, with ${save.extras.join(' and ')}` : '';
-  find('#canvas').setAttribute('aria-label', `${rooms.character.name}, a sulking ostrich in a turtleneck (${knit.name.toLowerCase()})${extras}. Eyes and head follow your pointer.`);
+  performer.jewelled = save.extras.some(isNecklace);
+  const worn = EXTRAS.filter(({ id }) => save.extras.includes(id)).map(({ name }) => name.toLowerCase());
+  const extras = worn.length ? `, with ${worn.join(' and ')}` : '';
+  find('#canvas').setAttribute('aria-label', `${rooms.character.name}, a sulking ostrich in a knitted turtleneck (${knit.name.toLowerCase()})${extras}, wings folded. Eyes and head follow your pointer.`);
 }
 
 function walk(): void {
@@ -118,7 +120,7 @@ const rooms = new Rooms(save, {
     performer.release();
     performer.perform(name);
     if (name === 'gasp' || name === 'faint') temper.hush();
-    else temper.say(name === 'roll' ? 'ugh' : 'hmph', 2000);
+    else temper.say(name === 'roll' ? 'ugh' : name === 'stop' ? 'nope' : name === 'clap' ? 'meh' : 'hmph', 2000);
   },
   say: (mood) => {
     performer.react(mood, 1);
@@ -205,11 +207,12 @@ function stopScript(): void {
 }
 
 /** Which part of the bird a point is on. */
-function part(x: number, y: number): 'face' | 'wool' | null {
+function part(x: number, y: number): 'face' | 'wool' | 'wing' | null {
   const dx = (x - head.x) / head.unit;
   const dy = (y - head.y) / head.unit;
   if (dx * dx / 0.86 + (dy + 0.02) ** 2 / 0.5 < 1) return 'face';
-  if (dy > 1.36 && Math.abs(dx) < 0.42 + (dy - 1.36) * 0.62) return 'wool';
+  if (Math.abs(dx) < 0.62 && dy > 2.05 && dy < 2.85) return 'wing';
+  if (dy > 1.2 && Math.abs(dx) < Math.min(0.92, 0.4 + (dy - 1.2) * 0.75)) return 'wool';
   return null;
 }
 
@@ -221,8 +224,9 @@ function touchBird(x: number, y: number, pressed: boolean): void {
   if (!at || (!entered && !pressed) || performer.acting || dinner?.busy) return;
   if (now - lastPoke < (pressed ? 350 : 1500)) return;
   lastPoke = now;
-  if (at === 'face') react('hmph', 28, x < head.x ? -1 : 1);
-  else react('ugh', 28);
+  const side = x < head.x ? -1 : 1;
+  if (at === 'face') react('hmph', 28, side);
+  else react(at === 'wing' ? 'nope' : 'ugh', 28, side);
 }
 
 const CONTROLS = 'a, button, input, .card, .room';
@@ -367,6 +371,7 @@ async function setTable(): Promise<void> {
   const table = new Table(bird, performer, sounds);
   await table.prepare();
   openKitchen(table);
+  await bird.grow();
 }
 
 let last = performance.now();
@@ -377,7 +382,9 @@ function frame(now: number): void {
   cursor.update(dt);
   play.update(dt);
   dinner?.update(dt);
+  performer.waiting = !occupied();
   pointArrow(dt);
+  runway.update(dt);
   view.frame(ms, performer);
   requestAnimationFrame(frame);
 }

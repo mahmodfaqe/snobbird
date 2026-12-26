@@ -4,6 +4,7 @@ import type { Bird } from './bird/Bird.ts';
 import { restPose, type Pose } from './bird/pose.ts';
 import type { Character } from './closet.ts';
 import type { Tally } from './game/rules.ts';
+import { GESTURES } from './gestures.ts';
 import { short } from './save.ts';
 
 const WIDTH = 1080;
@@ -16,8 +17,9 @@ const ADDRESS = 'mahmodfaqe.github.io/snobbird';
 /** Ways to look down on whoever holds the camera. */
 const POSES: Partial<Pose>[] = [
   { yaw: -0.34, roll: 0.05, gazeX: 0.36, leftLid: 0.58, rightLid: 0.5, squint: 0.5 },
-  { yaw: 0.3, pitch: 0.06, roll: -0.06, gazeX: -0.32, leftLid: 0.5, rightLid: 0.6, squint: 0.5 },
-  { yaw: 0.12, pitch: 0.17, roll: 0.1, bow: -0.05, gazeX: -0.1, gazeY: -0.14, leftLid: 0.47, rightLid: 0.47, squint: 0.55 },
+  { yaw: -0.24, pitch: 0.04, roll: -0.06, gazeX: 0.3, leftLid: 0.5, rightLid: 0.6, squint: 0.5, ...GESTURES.judge(0, 1) },
+  { yaw: 0.12, pitch: 0.17, roll: 0.1, bow: -0.05, gazeX: -0.1, gazeY: -0.14, leftLid: 0.47, rightLid: 0.47, squint: 0.55, ...GESTURES.hips(0) },
+  { yaw: 0.4, pitch: 0.14, roll: 0.05, gazeX: 0.2, leftLid: 0, rightLid: 0, squint: 0.5, ...GESTURES.stop(1, 0) },
 ];
 let turn = 0;
 
@@ -37,7 +39,8 @@ async function paint({ bird, character, fans, tally }: Sitter): Promise<HTMLCanv
   canvas.height = HEIGHT;
   const c = canvas.getContext('2d')!;
   backdrop(c);
-  c.drawImage(bird.picture(WIDTH, 1060, { x: 540, y: 500, scale: 262 }, { ...restPose(), ...POSES[turn++ % POSES.length] }), 0, 0, WIDTH, 1060);
+  const pose = { ...restPose(), ...POSES[turn++ % POSES.length] };
+  c.drawImage(bird.picture(WIDTH, 1060, { x: 540, y: 386, scale: 218 }, pose, [0.84, 0.95]), 0, 0, WIDTH, 1060);
 
   c.textBaseline = 'alphabetic';
   spaced(c, 'A SNOBBIRD GAME', 108, 92, 27, 2.4, CREAM);
@@ -77,7 +80,7 @@ function backdrop(c: CanvasRenderingContext2D): void {
     .forEach(([at, colour]) => across.addColorStop(at, colour));
   c.fillStyle = across;
   c.fillRect(0, 0, WIDTH, HEIGHT);
-  const glow = c.createRadialGradient(540, 560, 0, 540, 560, 640);
+  const glow = c.createRadialGradient(540, 540, 0, 540, 540, 640);
   ([[0, '#f5eaa6'], [0.34, '#eddc97'], [0.62, 'rgb(219 196 124 / 0.72)'], [1, 'rgb(200 178 108 / 0)']] as const)
     .forEach(([at, colour]) => glow.addColorStop(at, colour));
   c.fillStyle = glow;

@@ -161,6 +161,7 @@ a {
   position: absolute;
   z-index: -1;
   top: 0;
+  overflow: hidden;
   left: calc(51.82% - var(--u) * 620);
   width: calc(var(--u) * 1240);
   height: 100%;
@@ -168,14 +169,22 @@ a {
 
 /* --unit and --eye place the still where the 3D bird will stand; the same sums are in view.ts */
 .bird-still {
-  --unit: calc(var(--u) * 267);
-  --eye: min(36.1%, calc(var(--unit) * 1.75));
+  --unit: calc(var(--u) * 230);
+  --eye: min(34.5%, calc(var(--unit) * 1.75));
   position: absolute;
-  left: calc(50% - var(--bird-unit, var(--unit)) * 2.3221);
-  top: calc(var(--bird-eye, var(--eye)) - var(--bird-unit, var(--unit)) * 1.4607);
-  width: calc(var(--bird-unit, var(--unit)) * 4.6442);
+  left: calc(50% - var(--bird-unit, var(--unit)) * 2.6957);
+  top: calc(var(--bird-eye, var(--eye)) - var(--bird-unit, var(--unit)) * 1.62);
+  width: calc(var(--bird-unit, var(--unit)) * 5.3913);
   max-width: none;
   height: auto;
+}
+
+/* where the window reaches below its lower edge, the still fades out */
+@media (max-aspect-ratio: 8/5) {
+  .bird-still {
+    -webkit-mask-image: linear-gradient(#000 86%, transparent);
+    mask-image: linear-gradient(#000 86%, transparent);
+  }
 }
 
 .bird canvas {
@@ -641,7 +650,7 @@ a {
 .extras i {
   display: block;
   aspect-ratio: 1;
-  background: url("thumbs.webp") calc(var(--x) * 33.3333%) calc(var(--y) * 33.3333%) / 400% 400%;
+  background: url("thumbs.webp") calc(var(--x) * 33.3333%) calc(var(--y) * 20%) / 400% 600%;
 }
 
 .shame {
@@ -766,38 +775,40 @@ a {
 
 .extras {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: calc(var(--u) * 13);
-  width: max(230px, calc(var(--u) * 510));
-  margin-top: calc(var(--u) * 20);
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(var(--u) * 11);
+  width: max(250px, calc(var(--u) * 560));
+  margin-top: calc(var(--u) * 18);
 }
 
 .extras button {
   display: grid;
   justify-items: center;
   width: 100%;
-  padding: calc(var(--u) * 14) calc(var(--u) * 10) calc(var(--u) * 15);
-  border-radius: calc(var(--u) * 32);
+  padding: calc(var(--u) * 11) calc(var(--u) * 6) calc(var(--u) * 13);
+  border-radius: calc(var(--u) * 30);
   background: rgb(255 243 205 / 0.15);
   transition: background-color 0.25s, scale 0.3s var(--spring);
 }
 
 .extras i {
-  width: max(48px, calc(var(--u) * 112));
+  width: max(44px, calc(var(--u) * 100));
 }
 
 .extras b {
-  font-size: max(13px, calc(var(--u) * 23));
+  font-size: max(12px, calc(var(--u) * 22));
   font-weight: 900;
   line-height: 1.25;
 }
 
 .menu {
-  margin-top: calc(var(--u) * 44);
+  grid-template-columns: repeat(3, 1fr);
+  width: max(240px, calc(var(--u) * 510));
+  margin-top: calc(var(--u) * 34);
 }
 
 .menu i {
-  width: max(56px, calc(var(--u) * 134));
+  width: max(48px, calc(var(--u) * 116));
 }
 
 .menu b {
@@ -808,7 +819,7 @@ a {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 14);
-  margin: calc(var(--u) * 30) 0 0 calc(var(--u) * 9);
+  margin: calc(var(--u) * 24) 0 0 calc(var(--u) * 9);
 }
 
 .verdict button {
@@ -1389,12 +1400,32 @@ dialog:not([open]) {
   transition: opacity 0.7s;
 }
 
-.is-show .bird::before {
+/* a pool of light on the floor, as big and as far away as the bird itself */
+.bird::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: calc(var(--bird-eye, 0px) + var(--bird-unit, 0px) * 6.25);
+  width: calc(var(--bird-unit, 0px) * 8);
+  height: calc(var(--bird-unit, 0px) * 2);
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgb(46 26 6 / 0.62), rgb(120 90 40 / 0.5) 15%, rgb(255 232 170 / 0.52) 27%, rgb(255 226 150 / 0.2) 62%, transparent);
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+
+.is-show .bird::before,
+.is-show .bird::after {
   opacity: 1;
 }
 
 .is-show .line-b {
   color: var(--coral);
+}
+
+.is-show .side-eye {
+  opacity: 0;
 }
 
 /* the mirror */
@@ -1561,7 +1592,7 @@ dialog:not([open]) {
 
 .side-eye {
   position: absolute;
-  left: calc(51.82% - var(--u) * 223);
+  left: calc(51.82% - var(--u) * 378);
   top: calc(100% - var(--u) * 168);
   width: calc(var(--u) * 276);
   height: calc(var(--u) * 276);
@@ -1780,7 +1811,7 @@ dialog:not([open]) {
 
 /* narrow or low screens: the bird on top, everything else below it */
 
-@media (max-width: 899px), (max-height: 519px) {
+@media (max-width: 899px), (max-height: 519px), (max-aspect-ratio: 1/1) {
   :root {
     --u: clamp(0.5px, calc(100vw / 720), 0.86px);
   }
@@ -1793,6 +1824,12 @@ dialog:not([open]) {
 
   html {
     background: #a78c50;
+    transition: background-color 0.7s;
+  }
+
+  /* the bars of the phone go dark with the hall */
+  html.is-dim {
+    background: #39301b;
   }
 
   /* taller than the window: the bars of a phone browser let it show through */
@@ -1897,11 +1934,11 @@ dialog:not([open]) {
     left: 50%;
     width: 100vw;
     /* leaves room for everything down to START on a short phone */
-    --box: clamp(196px, min(calc(var(--vh) * 48), calc(var(--vh) * 100 - 372px)), 112vw);
+    --box: clamp(196px, min(calc(var(--vh) * 56), calc(var(--vh) * 100 - 372px)), 116vw);
     height: var(--box);
     margin: -16px 0 0 -50vw;
-    -webkit-mask-image: linear-gradient(#000 72%, transparent 97%);
-    mask-image: linear-gradient(#000 72%, transparent 97%);
+    -webkit-mask-image: linear-gradient(#000 94%, transparent);
+    mask-image: linear-gradient(#000 94%, transparent);
   }
 
   .stage {
@@ -1916,15 +1953,15 @@ dialog:not([open]) {
   .stats { order: 4; }
 
   .bird-still {
-    --unit: min(calc(var(--box) * 0.27), 31vw);
-    --eye: calc(var(--unit) * 1.36);
+    --unit: min(calc(var(--box) * 0.236), 28vw);
+    --eye: calc(var(--unit) * 1.2);
   }
 
   .room {
     position: relative;
     inset: auto;
     width: auto;
-    margin-top: calc(var(--vh) * -5.5);
+    margin-top: calc(var(--vh) * -4.2);
   }
 
   .tag {
@@ -2036,12 +2073,14 @@ dialog:not([open]) {
   .knits i { width: 40px; }
   :is(.knits, .extras) small { font-size: 12.5px; }
 
-  .extras { gap: 9px; margin-top: 10px; }
-  .extras button { padding: 9px 6px 11px; border-radius: 20px; }
-  .extras i { width: 72px; }
-  .extras b { font-size: 16px; }
-  .menu { margin-top: 16px; }
-  .menu i { width: 84px; }
+  .extras { gap: 8px; margin-top: 10px; }
+  .extras button { padding: 7px 3px 9px; border-radius: 18px; }
+  .extras i { width: min(64px, 100%); }
+  .extras b { font-size: clamp(12.5px, 3.7vw, 15px); }
+  .menu { gap: 9px; margin-top: 16px; }
+  .menu button { padding: 8px 6px 10px; }
+  .menu i { width: 76px; }
+  .menu b { font-size: 16px; }
   .verdict { gap: 11px; margin: 14px 0 0; }
   .verdict p { scroll-margin-bottom: 92px; }
   .verdict button { width: 42px; height: 42px; }
@@ -2099,8 +2138,8 @@ dialog:not([open]) {
     width: 100%;
     height: 100%;
     margin: 0;
-    -webkit-mask-image: linear-gradient(#000 78%, transparent 97%);
-    mask-image: linear-gradient(#000 78%, transparent 97%);
+    -webkit-mask-image: linear-gradient(#000 87%, transparent 98%);
+    mask-image: linear-gradient(#000 87%, transparent 98%);
   }
 
   .is-playing .player { display: none; }

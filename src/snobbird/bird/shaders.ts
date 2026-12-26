@@ -39,9 +39,9 @@ vec3 reflection(vec3 r, float blur) {
   return c;
 }
 
-/** Diffuse light for a normal. wrap softens the terminator on skin and down. */
-vec3 daylight(vec3 n, float wrap, float open) {
-  float key = max((dot(n, KEY) + wrap) / (1.0 + wrap), 0.0);
+/** Diffuse light for a normal. wrap softens the terminator on skin and down, sun is the part of the key light that gets there. */
+vec3 daylight(vec3 n, float wrap, float open, float sun) {
+  float key = max((dot(n, KEY) + wrap) / (1.0 + wrap), 0.0) * sun;
   float side = max((dot(n, SIDE) + 0.25) / 1.25, 0.0);
   float front = max(dot(n, normalize(vec3(-0.12, 0.05, 1.0))), 0.0);
   float back = max(-n.z * 0.75 + 0.18, 0.0);
@@ -52,6 +52,10 @@ vec3 daylight(vec3 n, float wrap, float open) {
   c += vec3(1.0, 0.9, 0.76) * front * 0.17 * open;
   c += GLOW * back * 0.4 * open;
   return c * (1.0 - 0.2 * smoothstep(0.15, 0.95, n.x));
+}
+
+vec3 daylight(vec3 n, float wrap, float open) {
+  return daylight(n, wrap, open, 1.0);
 }
 
 vec3 display(vec3 c) {
@@ -141,5 +145,23 @@ vec3 plumage(vec3 p) {
   float jaw = smoothstep(-0.38, -0.5, p.y) * smoothstep(-1.02, -0.7, p.y)
     * smoothstep(0.78, 0.3, abs(p.x)) * smoothstep(-0.1, 0.3, p.z);
   return mix(c, uDownJaw, jaw * 0.95);
+}
+`;
+
+/** Colour of one strand of down at t from root to tip. It needs STUDIO. */
+export const STRAND = /* glsl */ `
+vec3 strand(vec3 base, float shade, vec3 n, vec3 tangent, vec3 v, float t, float open, float sun) {
+  float depth = mix(0.5, 1.0, smoothstep(0.0, 0.7, t));
+  vec3 combed = normalize(n - tangent * dot(n, tangent) + vec3(1e-5));
+  vec3 shadeNormal = normalize(mix(n, combed, 0.45));
+  vec3 tint = base * mix(0.74, 1.28, shade);
+  tint = mix(tint, tint * vec3(1.16, 1.08, 1.06) + 0.02, t * t);
+  vec3 c = tint * daylight(shadeNormal, 0.16, open, sun) * 1.14 * depth * mix(0.55, 1.0, open);
+
+  vec3 h = normalize(KEY + v);
+  float shine = sqrt(max(0.0, 1.0 - pow(dot(tangent, h), 2.0)));
+  c += KEY_COLOR * pow(shine, 26.0) * 0.055 * open * sun * t * max(dot(n, KEY) + 0.35, 0.0);
+  float edge = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+  return c + GLOW * tint * edge * 0.55 * t * open;
 }
 `;

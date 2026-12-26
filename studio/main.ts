@@ -108,7 +108,7 @@ function offer(name: string, canvas: HTMLCanvasElement): void {
 async function birdStill(): Promise<void> {
   const canvas = document.createElement('canvas');
   const bird = new Bird(canvas, await fetchParts(sculpt, 70000));
-  bird.layout({ width: 1240, height: 1080, scale: 267, x: 620, y: 390 }, 1);
+  bird.layout({ width: 1240, height: 1080, scale: 230, x: 620, y: 372.6 }, 1);
   bird.setPose(restPose());
   bird.render();
   offer('bird-still', canvas);
@@ -146,13 +146,21 @@ function thumbs(): void {
   const camera = new PerspectiveCamera(20, 1, 0.5, 20);
   const sheet = document.createElement('canvas');
   sheet.width = cell * 4;
-  sheet.height = cell * 4;
+  sheet.height = cell * 6;
   const c = sheet.getContext('2d')!;
   const wide: Record<string, number> = { shades: 2.2, crown: 0.86, bow: 0.76 };
   const lift: Record<string, number> = { crown: -0.04, bow: 0.02, shades: -0.06 };
-  const extras = EXTRAS.map(({ id }) => {
+  /** height of the middle of each necklace */
+  const middle: Record<string, number> = { eye: -1.86, pearls: -1.79, coins: -1.79, chain: -1.89, diamond: -1.85 };
+  const extras = EXTRAS.map(({ id, neck }) => {
     const wardrobe = new Wardrobe();
     wardrobe.wear([id]);
+    if (neck) {
+      const mesh = wardrobe.chest.children[0] as Mesh;
+      mesh.children[0].visible = false;
+      mesh.position.set(0, -middle[id], -0.5);
+      return { mesh, view: 0.98, up: 0 };
+    }
     const mesh = wardrobe.group.children[0] as Mesh;
     mesh.position.set(0, id === 'shades' ? -0.05 : 0, id === 'shades' ? -0.6 : 0);
     mesh.rotation.set(id === 'crown' ? 0.32 : 0.05, id === 'shades' ? 0.38 : 0, 0);
@@ -166,7 +174,7 @@ function thumbs(): void {
   const dishes = DISHES.map((dish) => {
     const mesh = createDish(dish);
     mesh.rotation.set(...SERVED[dish]);
-    return { mesh, view: 1.06, up: dish === 'pasta' ? 0.02 : 0 };
+    return { mesh, view: dish === 'gelato' ? 1.56 : 1.06, up: { pasta: 0.02, gelato: -0.18, burger: 0.02 }[dish as string] ?? 0 };
   });
   [...toys, ...extras, ...dishes].forEach(({ mesh, view, up }, i) => {
     const scene = new Scene();

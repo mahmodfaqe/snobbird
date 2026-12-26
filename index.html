@@ -78,7 +78,7 @@
         <button type="button" data-go="runway">Runway</button>
         <button type="button" data-go="shame">Hall of shame</button>
         <button type="button" data-go="shop">Shop</button>
-        <button type="button" data-go="dinner" data-words="food pasta shawarma pizza">Dinner</button>
+        <button type="button" data-go="dinner" data-words="food pasta shawarma pizza burger dolma gelato ice cream">Dinner</button>
       </nav>
       <div class="tools">
         <form class="search" id="search" role="search">
@@ -139,7 +139,7 @@
         <span>A snobbird game</span>
       </p>
       <h2 class="headline" id="flock-title" aria-label="The flock"><span class="line line-a" data-letters aria-hidden="true" translate="no">THE</span><span class="line line-b" data-letters aria-hidden="true" translate="no">FLOCK</span></h2>
-      <ul class="flock" id="flock"></ul>
+      <ul class="flock" id="birds"></ul>
     </section>
 
     <section class="room" data-room="drama" aria-labelledby="drama-title" hidden>
@@ -153,6 +153,8 @@
         <li><button type="button" data-act="roll">Eye roll</button></li>
         <li><button type="button" data-act="gasp">Gasp</button></li>
         <li><button type="button" data-act="faint">Faint</button></li>
+        <li><button type="button" data-act="stop">The hand</button></li>
+        <li><button type="button" data-act="clap">Slow clap</button></li>
       </ul>
     </section>
 
@@ -174,7 +176,7 @@
         <span>A snobbird game</span>
       </p>
       <h2 class="headline" id="shame-title" aria-label="Hall of shame"><span class="line line-a" data-letters aria-hidden="true" translate="no">HALL OF</span><span class="line line-b" data-letters aria-hidden="true" translate="no">SHAME</span></h2>
-      <ul class="shame" id="shame"></ul>
+      <ul class="shame" id="obstacles"></ul>
       <p class="best">BEST <b id="best">0</b></p>
       <ul class="medals" id="medals"></ul>
       <p class="medal" id="medal" role="status"></p>
@@ -241,9 +243,9 @@
 
     <section class="card stats" aria-label="Snob stats">
       <div class="stats-head"><p class="small">SNOB STATS</p><p class="level" id="level">LVL 99</p></div>
-      <div class="stat" id="judgement" style="--v:.98;--c:#f4845a"><span>Judgement</span><b>98%</b><i><i></i></i></div>
-      <div class="stat" id="drama" style="--v:.87;--c:#fdfaf0"><span>Drama</span><b>87%</b><i><i></i></i></div>
-      <div class="stat" id="patience" style="--v:.3;--c:#4a0f24"><span>Patience</span><b>30%</b><i><i></i></i></div>
+      <div class="stat" id="gauge-judgement" style="--v:.98;--c:#f4845a"><span>Judgement</span><b>98%</b><i><i></i></i></div>
+      <div class="stat" id="gauge-drama" style="--v:.87;--c:#fdfaf0"><span>Drama</span><b>87%</b><i><i></i></i></div>
+      <div class="stat" id="gauge-patience" style="--v:.3;--c:#4a0f24"><span>Patience</span><b>30%</b><i><i></i></i></div>
     </section>
 
     <div class="hud" id="hud" role="group" aria-label="Game" tabindex="-1" hidden>

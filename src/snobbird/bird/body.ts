@@ -4,7 +4,7 @@ import {
 } from 'three';
 import type { Strands } from './fur.ts';
 import type { Sculpt } from './meshFile.ts';
-import { BILL, PLUMAGE, POSE, STUDIO, vec3 } from './shaders.ts';
+import { BILL, PLUMAGE, POSE, STRAND, STUDIO, vec3 } from './shaders.ts';
 
 export type Uniforms = Record<string, IUniform>;
 
@@ -61,7 +61,8 @@ export function createSkin(head: Sculpt, uniforms: Uniforms): Mesh {
   return mesh;
 }
 
-export function createFur(strands: Strands, uniforms: Uniforms): Mesh {
+/** One ribbon that every strand is drawn with: x is the side, y runs from root to tip. */
+export function ribbons(strands: Strands): InstancedBufferGeometry {
   const steps = 4;
   const position: number[] = [];
   const index: number[] = [];
@@ -81,8 +82,11 @@ export function createFur(strands: Strands, uniforms: Uniforms): Mesh {
   g.setAttribute('face', new InstancedBufferAttribute(strands.normal, 3));
   g.setAttribute('look', new InstancedBufferAttribute(strands.look, 4));
   g.instanceCount = strands.count;
+  return g;
+}
 
-  const mesh = new Mesh(g, new ShaderMaterial({
+export function createFur(strands: Strands, uniforms: Uniforms): Mesh {
+  const mesh = new Mesh(ribbons(strands), new ShaderMaterial({
     uniforms,
     side: DoubleSide,
     vertexShader: /* glsl */ `
@@ -97,6 +101,7 @@ export function createFur(strands: Strands, uniforms: Uniforms): Mesh {
       ${POSE}
       ${PLUMAGE}
       ${STUDIO}
+      ${STRAND}
       void main() {
         float t = position.y;
         float reachLength = length(reach);
@@ -114,19 +119,7 @@ export function createFur(strands: Strands, uniforms: Uniforms): Mesh {
         world.xyz += side * position.x * width;
 
         float open = look.x * look.x * shelter(root);
-        float depth = mix(0.5, 1.0, smoothstep(0.0, 0.7, t));
-        vec3 combed = normalize(n - tangent * dot(n, tangent) + vec3(1e-5));
-        vec3 shadeNormal = normalize(mix(n, combed, 0.45));
-        vec3 tint = base * mix(0.74, 1.28, look.z);
-        tint = mix(tint, tint * vec3(1.16, 1.08, 1.06) + 0.02, t * t);
-        vec3 c = tint * daylight(shadeNormal, 0.16, open) * 1.14 * depth * mix(0.55, 1.0, open);
-
-        vec3 h = normalize(KEY + v);
-        float shine = sqrt(max(0.0, 1.0 - pow(dot(tangent, h), 2.0)));
-        c += KEY_COLOR * pow(shine, 26.0) * 0.055 * open * t * max(dot(n, KEY) + 0.35, 0.0);
-        float edge = pow(1.0 - max(dot(n, v), 0.0), 3.0);
-        c += GLOW * tint * edge * 0.55 * t * open;
-        vColor = display(c);
+        vColor = display(strand(base, look.z, n, tangent, v, t, open, 1.0));
         gl_Position = projectionMatrix * viewMatrix * world;
       }
     `,

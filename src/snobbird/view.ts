@@ -3,6 +3,7 @@ import { Sharpness } from '../shared/sharpness.ts';
 import type { Bird } from './bird/Bird.ts';
 import sculpt from './bird/bird.bin?url';
 import { fetchParts } from './bird/parts.ts';
+import { smoothstep } from './bird/sdf.ts';
 import type { Performer } from './performer.ts';
 
 const MOST_PIXELS = 6e6;
@@ -11,10 +12,12 @@ const MOST_PIXELS = 6e6;
 export class View {
   /** The point between its eyes and half the width of its head, in page pixels. */
   readonly head = { x: 0, y: 0, unit: 1 };
-  readonly compact = matchMedia('(max-width: 899px), (max-height: 519px)');
+  readonly compact = matchMedia('(max-width: 899px), (max-height: 519px), (max-aspect-ratio: 1/1)');
   bird: Bird | null = null;
   /** During the game the bird steps back to make room. */
   playing = false;
+  /** On the runway it comes from afar: 0 is its whole figure, 1 where it always stands. */
+  way: number | null = null;
   private readonly box = find<HTMLElement>('#bird');
   private readonly stage = find<HTMLElement>('#stage');
   private readonly canvas = find<HTMLCanvasElement>('#canvas');
@@ -66,14 +69,16 @@ export class View {
     this.area = { left, top, width, height };
     const { goal } = this;
     if (this.compact.matches) {
-      goal.unit = this.playing ? Math.min(height * 0.15, width * 0.2) : Math.min(height * 0.27, width * 0.31);
-      goal.y = top + (this.playing ? height * 0.56 : goal.unit * 1.36);
+      goal.unit = this.playing ? Math.min(height * 0.15, width * 0.2) : Math.min(height * 0.236, width * 0.28);
+      goal.y = top + (this.playing ? height * 0.56 : goal.unit * 1.2);
       goal.x = left + width / 2;
+      if (this.way !== null) this.stepBack(height / 9.2, top + height * 0.162);
     } else {
       const u = Math.min(innerWidth / 1920, innerHeight / 1080);
-      goal.unit = u * (this.playing ? 205 : 267);
-      goal.y = top + (this.playing ? height * 0.44 : Math.min(height * 0.361, goal.unit * 1.75));
+      goal.unit = u * (this.playing ? 205 : 230);
+      goal.y = top + (this.playing ? height * 0.44 : Math.min(height * 0.345, goal.unit * 1.75));
       goal.x = innerWidth * (this.playing ? 0.5 : 0.5182);
+      if (this.way !== null) this.stepBack(u * 116, top + u * 214);
     }
     const from = this.stage.getBoundingClientRect().top;
     this.stage.style.setProperty('--bird-head', `${Math.round(top - from)}px`);
@@ -84,6 +89,15 @@ export class View {
       Object.assign(this.head, goal);
       this.layout();
     }
+  }
+
+  private stepBack(unit: number, y: number): void {
+    const { goal } = this;
+    const k = smoothstep(0, 1, this.way ?? 1);
+    // sizes grow by the same factor in the same time, as they do when somebody walks up
+    const near = goal.unit;
+    goal.unit = unit * (near / unit) ** k;
+    goal.y = y + ((goal.y - y) * (goal.unit - unit)) / (near - unit);
   }
 
   /** Lets the bird glide to its new place instead of jumping there. */

@@ -52,8 +52,16 @@ export const KNITS: Knit[] = [
   { id: 'cream', name: 'Cream', price: 4000, wool: { lit: 0xd8c6a1, deep: 0x89734f, mist: 0x9b8a78 } },
 ];
 
-export const EXTRAS: { id: Extra; name: string; price: number }[] = [
+/** The first three go on the head. Of the necklaces only one is worn at a time. */
+export const EXTRAS: { id: Extra; name: string; price: number; neck?: true }[] = [
   { id: 'bow', name: 'Bow', price: 6000 },
   { id: 'shades', name: 'Shades', price: 9000 },
   { id: 'crown', name: 'Crown', price: 30000 },
+  { id: 'eye', name: 'Evil eye', price: 5000, neck: true },
+  { id: 'pearls', name: 'Pearls', price: 8000, neck: true },
+  { id: 'coins', name: 'Coins', price: 12000, neck: true },
+  { id: 'chain', name: 'Chain', price: 18000, neck: true },
+  { id: 'diamond', name: 'Diamond', price: 25000, neck: true },
 ];
+
+export const isNecklace = (id: string): boolean => EXTRAS.some((x) => x.id === id && x.neck);

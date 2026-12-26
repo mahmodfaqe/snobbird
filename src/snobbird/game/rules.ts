@@ -2,7 +2,7 @@
 export const TOYS = ['cone', 'cactus', 'donut', 'duck', 'clock', 'ball', 'sandal', 'disco'] as const;
 export type Toy = (typeof TOYS)[number];
 /** What the bird eats, in the order of the menu. */
-export const DISHES = ['pasta', 'shawarma', 'pizza'] as const;
+export const DISHES = ['pasta', 'shawarma', 'pizza', 'burger', 'dolma', 'gelato'] as const;
 export type Dish = (typeof DISHES)[number];
 export const isDish = (kind: string): kind is Dish => (DISHES as readonly string[]).includes(kind);
 /** All that moves in the game. Hearts and dishes are let through, the mirror only passes by. */
