@@ -1,3 +1,4 @@
+import { lower } from '../i18n/index.ts';
 import { all, find } from '../shared/dom.ts';
 
 export interface Nav {
@@ -48,11 +49,11 @@ export function setUpNav(onPick: (room: string) => void, onWord: (word: string) 
     if (open) input.focus();
     else input.value = '';
   };
-  /** Small letters, and the Kurdish ones for those of an Arabic keyboard. */
-  const plain = (words: string): string => words.trim().toLowerCase().replace(/[يى]/g, 'ی').replace(/ك/g, 'ک');
+  /** Small letters, one kind of i, and the Kurdish letters for those of an Arabic keyboard. */
+  const plain = (words: string): string => lower(words.trim()).replace(/i\u0307|ı/g, 'i').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک');
   const match = (): HTMLButtonElement | undefined => {
     const wanted = plain(input.value);
-    return wanted ? buttons.find((b) => `${b.textContent} ${b.dataset.words ?? ''}`.toLowerCase().includes(wanted)) : undefined;
+    return wanted ? buttons.find((b) => plain(`${b.textContent} ${b.dataset.go ?? ''} ${b.dataset.words ?? ''}`).includes(wanted)) : undefined;
   };
   input.addEventListener('input', () => rest(match() ?? current, true));
   input.addEventListener('keydown', (e) => {
@@ -88,7 +89,7 @@ export function setUpNav(onPick: (room: string) => void, onWord: (word: string) 
   more.addEventListener('click', () => show(designs.hidden !== false));
   designs.addEventListener('click', () => show(false));
   document.addEventListener('pointerdown', (e) => {
-    if (!designs.hidden && e.target instanceof Element && !e.target.closest('.more')) show(false);
+    if (!designs.hidden && e.target instanceof Element && !e.target.closest('#more, #designs')) show(false);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !designs.hidden) {

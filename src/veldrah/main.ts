@@ -1,4 +1,5 @@
 import { keepOffline } from '../app/install.ts';
+import { figures, lower, t, translate, setUpLanguages } from '../i18n/index.ts';
 import { all, find, wait } from '../shared/dom.ts';
 import { Sharpness } from '../shared/sharpness.ts';
 import { Ambience } from './ambience.ts';
@@ -14,6 +15,11 @@ const light = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConc
 const MOST_PIXELS = 6e6;
 /** The words do not wait longer than this for the scene, in milliseconds. */
 const PATIENCE = 4600;
+
+translate(document.body);
+setUpLanguages(find('#language'), find('#languages'));
+document.title = `${t('Veldrah')}: ${find('#chapter').textContent}`;
+for (const count of all('.count b, .count span')) count.textContent = figures(count.textContent);
 
 const stage = find<HTMLElement>('#stage');
 const loader = find<HTMLElement>('#loader');
@@ -170,8 +176,8 @@ function setUpSearch(): void {
   const input = find<HTMLInputElement>('#query');
   const toggle = find<HTMLButtonElement>('#find');
   const match = (): HTMLButtonElement | undefined => {
-    const wanted = input.value.trim().toLowerCase();
-    return wanted ? hours.find((b) => b.textContent.toLowerCase().includes(wanted)) : undefined;
+    const wanted = lower(input.value.trim());
+    return wanted ? hours.find((b) => lower(b.textContent).includes(wanted)) : undefined;
   };
   const show = (found?: HTMLButtonElement): void =>
     hours.forEach((b) => b.classList.toggle('is-match', b === found));

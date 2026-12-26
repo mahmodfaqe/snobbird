@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { find, wait } from '../shared/dom.ts';
 import type { Grove } from './scene/Grove.ts';
 import { list, names, take } from './names.ts';
@@ -18,7 +19,7 @@ export function setUpNaming(calm: boolean, grove: () => Grove | null, onTaken: (
   const says = find<HTMLElement>('#says');
 
   const retell = (all: string[]): void => {
-    if (all.length) line.textContent = `What the fire leaves is not nothing. Veldrah keeps ${list(all)}.`;
+    if (all.length) line.textContent = t('What the fire leaves is not nothing. Veldrah keeps {names}.', { names: list(all) });
   };
   const ask = (on: boolean): void => {
     card.classList.toggle('is-asked', on);
@@ -32,7 +33,7 @@ export function setUpNaming(calm: boolean, grove: () => Grove | null, onTaken: (
     onTaken();
     written.textContent = name;
     stage.classList.add('is-burning');
-    says.textContent = `Veldrah keeps ${name}.`;
+    says.textContent = t('Veldrah keeps {names}.', { names: name });
     // the page needs a moment to fade, and a phone to put its keyboard away
     await wait(calm ? 60 : 650);
     fit(written);

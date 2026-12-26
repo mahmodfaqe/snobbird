@@ -1,6 +1,7 @@
 import { READY } from '../account/config.ts';
 import { googleReply } from '../account/google.ts';
 import { keepOffline, setUpInstall } from '../app/install.ts';
+import { comma, joined, lines, lower, num, setUpLanguages, t, translate } from '../i18n/index.ts';
 import { Cursor } from '../shared/cursor.ts';
 import { all, find } from '../shared/dom.ts';
 import { EXTRAS, isNecklace, KNITS } from './closet.ts';
@@ -40,14 +41,22 @@ const arrow = find<SVGElement>('#arrow');
 const sideEye = find<HTMLElement>('#side-eye');
 
 for (const line of all<HTMLElement>('[data-letters]')) {
-  const offset = line.classList.contains('line-b') ? 5 : 0;
-  line.replaceChildren(...[...line.textContent].map((letter, i) => {
+  const second = line.classList.contains('line-b');
+  const offset = second ? 5 : 0;
+  const heading = line.parentElement?.getAttribute('aria-label') ?? '';
+  const words = lines(heading)[second ? 1 : 0] || line.textContent;
+  // joined letters have to stay together, so there it is the words that come one by one
+  line.replaceChildren(...(joined ? words.split(/(?<= )/) : [...words]).map((letter, i) => {
     const span = document.createElement('span');
     span.textContent = letter;
     span.style.setProperty('--i', String(i + offset));
     return span;
   }));
 }
+
+translate(document.body);
+setUpLanguages(find('#language'), find('#languages'));
+document.title = `snobbird: ${lower(find('#title').getAttribute('aria-label') ?? '')}`;
 
 const save = load();
 // some medals are won on the other page
@@ -90,9 +99,11 @@ function dress(): void {
   view.bird?.dress(rooms.character.coat, knit.wool);
   view.bird?.wardrobe.wear(save.extras);
   performer.jewelled = save.extras.some(isNecklace);
-  const worn = EXTRAS.filter(({ id }) => save.extras.includes(id)).map(({ name }) => name.toLowerCase());
-  const extras = worn.length ? `, with ${worn.join(' and ')}` : '';
-  find('#canvas').setAttribute('aria-label', `${rooms.character.name}, a sulking ostrich in a knitted turtleneck (${knit.name.toLowerCase()})${extras}, wings folded. Eyes and head follow your pointer.`);
+  const worn = EXTRAS.filter(({ id }) => save.extras.includes(id)).map(({ name }) => lower(t(name)));
+  const extras = worn.length ? t(', with {list}', { list: worn.join(comma) }) : '';
+  find('#canvas').setAttribute('aria-label', t('{name}, a sulking ostrich in a knitted turtleneck ({knit}){extras}, wings folded. Eyes and head follow your pointer.', {
+      name: t(rooms.character.name), knit: lower(t(knit.name)), extras,
+    }));
 }
 
 /** It laughs, and is ashamed of it at once. */
@@ -159,7 +170,7 @@ function score(): void {
   save.fans += total * APPLAUSE;
   keep(save);
   rooms.refresh();
-  find('#look').textContent = `${total} of 30. ${total * APPLAUSE} new fans.`;
+  find('#look').textContent = t('{n} of 30. {fans} new fans.', { n: total, fans: total * APPLAUSE });
   sounds.applause(1 + total / 14);
   turn = [window.setTimeout(sober, 3200)];
   if (total >= 24) witness('jury');
@@ -258,7 +269,7 @@ const rooms = new Rooms(save, {
     if (name === 'runway' && view.bird) walk();
   },
   go: (room) => visit(room),
-  rose: (level) => temper.announce(`You are level ${level}.`),
+  rose: (level) => temper.announce(`${t('You are level {n}', { n: level })}.`),
 });
 
 const mimic = new Mimic({
@@ -306,10 +317,10 @@ const play = new Play(view, performer, temper, cursor, sounds, save, {
     }
     lastGame = result;
     performer.perform('faint');
-    find('#won').textContent = `+${result.score.toLocaleString('en')}`;
-    find('#judged').textContent = String(result.judged);
-    find('#record').textContent = (play.rush ? save.rush : save.best).toLocaleString('en');
-    find('#over-tag').textContent = play.rush ? 'A rush of 60 seconds' : 'A snobbird game';
+    find('#won').textContent = `+${num(result.score)}`;
+    find('#judged').textContent = num(result.judged);
+    find('#record').textContent = num(play.rush ? save.rush : save.best);
+    find('#over-tag').textContent = t(play.rush ? 'A rush of 60 seconds' : 'A snobbird game');
     if (!play.rush) settleDare(result.score);
     rooms.open('over');
     land('#again', '#over-title');
@@ -326,10 +337,10 @@ const nav = setUpNav(visit, obey);
 
 /** Words in the search that are no room but something the bird can do. */
 const ORDERS: [RegExp, Act][] = [
-  [/laugh|ha ?ha|joke|funny|پێکەن|پێبکەن|نوکتە/, 'laugh'], [/halpark|kurd|govend|هەڵپەڕ|کورد|شایی/, 'halparke'],
-  [/danc|music|party|سەما|مۆسیقا|گۆرانی/, 'dance'], [/sneez|choo|bless|پژم/, 'sneeze'],
-  [/faint|die|dead|بوورا|ببوورێ/, 'faint'], [/gasp|omg|shock|what|سەرسام|وای/, 'gasp'], [/clap|bravo|applau|چەپڵە|دەست ?خۆش|ئافەرین/, 'clap'],
-  [/roll|bored|boring|بێزار/, 'roll'], [/side|eye|چاو|سەیر/, 'side'], [/hand|stop|talk|بوەستە|دەست|بەسە/, 'stop'],
+  [/laugh|ha ?ha|joke|funny|پێکەن|پێبکەن|نوکتە|ضحک|نکتة|gül|kahkaha|şaka|خند|جوک/, 'laugh'], [/halpark|kurd|kürt|halay|govend|هەڵپەڕ|کورد|شایی|کرد|دبکة/, 'halparke'],
+  [/danc|music|party|سەما|مۆسیقا|گۆرانی|رقص|موسیق|dans|müzik|parti/, 'dance'], [/sneez|choo|bless|پژم|عطس|hapş|çok yaşa/, 'sneeze'],
+  [/faint|die|dead|بوورا|ببوورێ|إغماء|اغماء|bayıl|غش/, 'faint'], [/gasp|omg|shock|what|سەرسام|سەرسو|وای|شهق|صدمة|şaş|حیرت/, 'gasp'], [/clap|bravo|applau|چەپڵە|دەست ?خۆش|ئافەرین|تصفیق|برافو|alkış|تشویق|آفرین/, 'clap'],
+  [/roll|bored|boring|بێزار|چاوسوو|تقلیب|ملل|devir|sıkıl|چشم‌غره|حوصله/, 'roll'], [/side|eye|چاو|سەیر|نظرة|عین|bakış|göz|نگاه|چشم/, 'side'], [/hand|stop|talk|بوەستە|دەست|بەسە|قف|ید|dur|el işareti|ایست|دست/, 'stop'],
 ];
 
 /** The feast comes to whoever asks for it, on any day of the year. */
@@ -356,18 +367,18 @@ function obey(word: string): void {
     witness('question');
     return;
   }
-  if (/sleep|nap|night|خەو|بنوو/.test(word)) {
+  if (/sleep|nap|night|خەو|بنوو|نوم|نم|uyu|خواب/.test(word)) {
     nod();
     witness('word');
     return;
   }
-  if (/tickl|rub|ختووک/.test(word)) {
+  if (/tickl|rub|ختووک|دغدغ|gıdık|قلقلک/.test(word)) {
     act('laugh');
     witness('tickle');
     witness('word');
     return;
   }
-  const wish: Feast | null = /new ?year|firework|سەری ساڵ|ئاگربازی/.test(word) ? 'new year' : /new ?roz|nowruz|fire|نەورۆز|ئاگر/.test(word) ? 'newroz' : null;
+  const wish: Feast | null = /new ?year|firework|سەری ساڵ|ئاگربازی|ألعاب ناریة|العاب ناریة|رأس السنة|havai ?fişek|yılbaşı|آتش ?.?بازی|سال نو/.test(word) ? 'new year' : /new ?roz|nowruz|fire|نەورۆز|ئاگر|نوروز|نیروز|nevruz|ateş|آتش/.test(word) ? 'newroz' : null;
   if (wish) {
     celebrate(wish);
     witness('word');
@@ -429,8 +440,8 @@ function visit(room: string): void {
 /** Says at the end of a game who has won, if somebody has sent the visitor here with a number to beat. */
 function settleDare(score: number): void {
   if (!dare?.beat) return;
-  const rival = dare.from ? `@${dare.from}` : 'your friend';
-  find('#over-tag').textContent = score > dare.beat ? `You beat ${rival}` : `${(dare.beat - score + 1).toLocaleString('en')} short of beating ${rival}`;
+  const rival = dare.from ? `@${dare.from}` : t('your friend');
+  find('#over-tag').textContent = score > dare.beat ? t('You beat {rival}', { rival }) : t('{n} short of beating {rival}', { n: dare.beat - score + 1, rival });
 }
 
 /** Opens a room by name; a name that does not exist leads to the lobby. */
@@ -438,7 +449,7 @@ function show(room: string): void {
   const name = nav.show(room) ? room : 'lobby';
   if (name !== room) nav.show(name);
   rooms.open(name as RoomName);
-  document.title = `snobbird: ${rooms.title.toLowerCase()}`;
+  document.title = `snobbird: ${lower(rooms.title)}`;
 }
 
 const route = new Route((room) => {
@@ -569,7 +580,7 @@ function open(): void {
   nav.replay();
   if (pointer && !touch) return;
   const glance = (ms: number, x: number, y: number): void => {
-    script.push(window.setTimeout(() => performer.watch(x, y), ms));
+    script.push(window.setTimeout(() => performer.watch(joined ? -x : x, y), ms));
   };
   glance(0, 0, 0);
   if (view.compact.matches) {
@@ -710,8 +721,8 @@ view.wake(performer).then(() => {
   openKitchen(null);
 });
 if (dare) {
-  const rival = dare.from ? `@${dare.from}` : 'A friend';
-  find('#lobby-tag').textContent = dare.beat ? `${rival} dares you: ${dare.beat.toLocaleString('en')} fans` : `${rival} mentioned you`;
+  const rival = dare.from ? `@${dare.from}` : t('A friend');
+  find('#lobby-tag').textContent = dare.beat ? t('{rival} dares you: {n} fans', { rival, n: dare.beat }) : t('{rival} mentioned you', { rival });
   window.setTimeout(() => {
     if (occupied() || rooms.current !== 'lobby') return;
     performer.react('hmph', 1);
@@ -725,7 +736,7 @@ if (today && !dare) window.setTimeout(() => {
 }, 3600);
 setUpMention({
   best: () => save.best,
-  bird: () => rooms.character.name,
+  bird: () => t(rooms.character.name),
   mentioned: (name) => {
     performer.react('hmph', 1);
     temper.call(name);

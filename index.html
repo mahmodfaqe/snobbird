@@ -77,16 +77,16 @@
       </a>
       <nav class="nav" id="nav" aria-label="Main">
         <span class="nav-glide" id="glide" aria-hidden="true"></span>
-        <button type="button" aria-current="page" data-go="lobby" data-words="home start game ماڵەوە یاری سەرەکی">Lobby</button>
-        <button type="button" data-go="missions" data-words="quests tasks level ئەرک لیڤڵ">Missions</button>
-        <button type="button" data-go="drama" data-words="acts copy mimic دراما لاسایی">Drama club</button>
-        <button type="button" data-go="runway" data-words="show fashion نمایش">Runway</button>
-        <button type="button" data-go="dinner" data-words="food pasta shawarma pizza burger dolma gelato ice cream خواردن نان پاستا شاورمە پیتزا بەرگر دۆڵمە">Dinner</button>
-        <button type="button" data-go="flock" data-words="birds باڵندە">The flock</button>
-        <button type="button" data-go="shop" data-words="buy sweater necklace دوکان کڕین بلووز ملوانکە">Shop</button>
-        <button type="button" data-go="mansion" data-words="house furniture کۆشک خانوو">Mansion</button>
-        <button type="button" data-go="shame" data-words="medals best مەدالیا">Hall of shame</button>
-        <button type="button" data-go="mention" data-words="friend invite share dare هاوڕێ بانگهێشت">Mention</button>
+        <button type="button" aria-current="page" data-go="lobby" data-words="home start game ماڵەوە یاری سەرەکی الرئيسية لعبة ana sayfa oyun خانه بازی">Lobby</button>
+        <button type="button" data-go="missions" data-words="quests tasks level ئەرک لیڤڵ مهام مستوى görev seviye مأموریت سطح">Missions</button>
+        <button type="button" data-go="drama" data-words="acts copy mimic دراما لاسایی تقليد taklit تقلید درام">Drama club</button>
+        <button type="button" data-go="runway" data-words="show fashion نمایش مۆدە أزياء عرض defile moda مد">Runway</button>
+        <button type="button" data-go="dinner" data-words="food pasta shawarma pizza burger dolma gelato ice cream خواردن نان پاستا شاورمە پیتزا بەرگر دۆڵمە طعام عشاء بيتزا yemek makarna غذا شام دلمه">Dinner</button>
+        <button type="button" data-go="flock" data-words="birds باڵندە طيور سرب kuş sürü پرنده">The flock</button>
+        <button type="button" data-go="shop" data-words="buy sweater necklace دوکان کڕین بلووز ملوانکە متجر شراء كنزة قلادة dükkân mağaza kazak kolye خرید پلیور گردنبند">Shop</button>
+        <button type="button" data-go="mansion" data-words="house furniture کۆشک خانوو قصر بيت أثاث konak ev mobilya عمارت مبل">Mansion</button>
+        <button type="button" data-go="shame" data-words="medals best مەدالیا أوسمة وسام madalya مدال">Hall of shame</button>
+        <button type="button" data-go="mention" data-words="friend invite share dare هاوڕێ بانگهێشت صديق دعوة arkadaş davet دوست دعوت">Mention</button>
       </nav>
       <div class="tools">
         <form class="search" id="search" role="search">
@@ -95,6 +95,12 @@
             <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="12.5" cy="12.5" r="9.2" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="m19.4 19.4 5 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
           </button>
         </form>
+        <div class="more">
+          <button type="button" id="language" aria-label="Language" aria-expanded="false" aria-controls="languages">
+            <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="14" cy="14" r="10.4"/><path d="M3.6 14h20.8M14 3.6c-7 7-7 13.8 0 20.8M14 3.6c7 7 7 13.8 0 20.8"/></svg>
+          </button>
+          <ul class="designs" id="languages" hidden></ul>
+        </div>
         <button type="button" class="me" data-account="sign" aria-label="Sign in" hidden>
           <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4.2a5.3 5.3 0 1 0 0 10.6 5.3 5.3 0 0 0 0-10.6zM4.2 24.2c.8-4.3 4.7-6.6 9.8-6.6s9 2.3 9.8 6.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
         </button>
@@ -108,7 +114,7 @@
           <ul class="designs" id="designs" hidden>
             <li><a href="./" aria-current="page">snobbird</a></li>
             <li><a href="./veldrah/">Veldrah</a></li>
-            <li><button type="button" class="sound-word" data-sound aria-pressed="true">Sound</button></li>
+            <li><button type="button" class="sound-word" data-yes="on" data-no="off" data-sound aria-pressed="true">Sound</button></li>
             <li><button type="button" data-account="word" hidden>Sign in</button></li>
             <li><button type="button" data-install hidden>Install the app</button></li>
           </ul>

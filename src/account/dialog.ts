@@ -1,4 +1,5 @@
 import { dismiss, present } from '../shared/dialog.ts';
+import { t, translate } from '../i18n/index.ts';
 import { all, find } from '../shared/dom.ts';
 import type { Save } from '../snobbird/save.ts';
 import { Account, type State } from './Account.ts';
@@ -84,6 +85,7 @@ export function setUpAccount(save: Save, changed: () => void, reply: Reply | nul
   dialog.className = 'frame account';
   dialog.setAttribute('aria-labelledby', 'account-title');
   dialog.innerHTML = MARKUP;
+  translate(dialog);
   document.body.append(dialog);
 
   const form = find<HTMLFormElement>('form', dialog);
@@ -104,8 +106,8 @@ export function setUpAccount(save: Save, changed: () => void, reply: Reply | nul
   };
 
   const words = (): string => {
-    if (page === 'mine') return `${account.email}\n${STANDS[account.state]}`;
-    return page === 'erase' && account.google ? ERASE_WITH_GOOGLE : LEADS[page];
+    if (page === 'mine') return `\u2066${account.email}\u2069\n${STANDS[account.state] && t(STANDS[account.state])}`;
+    return page === 'erase' && account.google ? t(ERASE_WITH_GOOGLE) : t(LEADS[page]);
   };
 
   const show = (next: Page): void => {
@@ -114,9 +116,9 @@ export function setUpAccount(save: Save, changed: () => void, reply: Reply | nul
     if (!googleOpen()) find<HTMLElement>('.account-google', dialog).hidden = true;
     if (page === 'erase' && account.google) secret.hidden = true;
     for (const tab of all<HTMLElement>('.account-tabs button', dialog)) tab.setAttribute('aria-pressed', String(tab.dataset.page === page));
-    find('h2', dialog).textContent = TITLES[page];
+    find('h2', dialog).textContent = t(TITLES[page]);
     lead.textContent = words();
-    send.textContent = DOES[page];
+    send.textContent = DOES[page] && t(DOES[page]);
     password.autocomplete = page === 'join' ? 'new-password' : 'current-password';
     password.value = '';
     note.textContent = '';
@@ -127,8 +129,8 @@ export function setUpAccount(save: Save, changed: () => void, reply: Reply | nul
     const known = account.state !== 'out' && account.state !== 'again';
     for (const door of doors) {
       door.hidden = known && door.dataset.account === 'guest';
-      if (door.dataset.account === 'word') door.textContent = known ? 'Your account' : 'Sign in';
-      if (door.dataset.account === 'sign') door.setAttribute('aria-label', known ? 'Your account' : 'Sign in');
+      if (door.dataset.account === 'word') door.textContent = t(known ? 'Your account' : 'Sign in');
+      if (door.dataset.account === 'sign') door.setAttribute('aria-label', t(known ? 'Your account' : 'Sign in'));
     }
     if (busy) return;
     if (page === 'mine' || page === 'erase') {
@@ -153,7 +155,7 @@ export function setUpAccount(save: Save, changed: () => void, reply: Reply | nul
         show('open');
         password.value = typed;
       }
-      note.textContent = SAYS[trouble];
+      note.textContent = t(SAYS[trouble]);
       if (trouble === 'other' || trouble === 'stale') console.warn('Account:', error);
     } finally {
       busy = false;
@@ -165,7 +167,7 @@ export function setUpAccount(save: Save, changed: () => void, reply: Reply | nul
     if (page === 'mine') {
       await account.leave();
       show('open');
-      note.textContent = 'Signed out.';
+      note.textContent = t('Signed out.');
       return;
     }
     if (page === 'erase' && account.google) {
@@ -175,7 +177,7 @@ export function setUpAccount(save: Save, changed: () => void, reply: Reply | nul
     if (page === 'erase') {
       await account.erase(password.value);
       show('join');
-      note.textContent = 'The account is gone.';
+      note.textContent = t('The account is gone.');
       return;
     }
     if (!/^\S+@\S+\.\S+$/.test(email.value.trim())) {
@@ -211,7 +213,7 @@ export function setUpAccount(save: Save, changed: () => void, reply: Reply | nul
       else {
         await account.eraseWithGoogle(token);
         show('join');
-        note.textContent = 'The account is gone.';
+        note.textContent = t('The account is gone.');
       }
     } catch (error) {
       show(errand === 'erase' ? 'mine' : 'open');
@@ -240,7 +242,7 @@ export function setUpAccount(save: Save, changed: () => void, reply: Reply | nul
           throw new Refused('email');
         }
         await account.forgot(to);
-        note.textContent = 'If that address has an account, a letter with a link is on its way.';
+        note.textContent = t('If that address has an account, a letter with a link is on its way.');
       });
     }
   });

@@ -1,3 +1,4 @@
+import { figures, t } from '../i18n/index.ts';
 import { CHERRY, PINK, type Coat, type Wool } from './bird/plumes.ts';
 import type { Extra } from './bird/wardrobe.ts';
 
@@ -83,5 +84,8 @@ export const EXTRAS: { id: Extra; name: string; price: number; neck?: true }[] =
   { id: 'chain', name: 'Chain', price: 18000, neck: true },
   { id: 'diamond', name: 'Diamond', price: 25000, neck: true },
 ];
+
+/** The length of a neck, as in 2.4m. */
+export const metres = (neck: string): string => t('{n}m#metres', { n: figures(neck.slice(0, -1)) });
 
 export const isNecklace = (id: string): boolean => EXTRAS.some((x) => x.id === id && x.neck);

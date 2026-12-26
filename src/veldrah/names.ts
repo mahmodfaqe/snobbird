@@ -1,3 +1,5 @@
+import { comma, t } from '../i18n/index.ts';
+
 const KEY = 'veldrah';
 const MOST = 60;
 /** how many are called by name, the others are only counted */
@@ -28,7 +30,7 @@ export function take(name: string): string[] {
 export function list(all: string[]): string {
   const called = all.slice(-CALLED).reverse().map((n) => `\u2068${n}\u2069`);
   const more = all.length - called.length;
-  if (more > 0) called.push(`${more} more`);
+  if (more > 0) called.push(t('{n} more', { n: more }));
   const last = called.pop() ?? '';
-  return called.length ? `${called.join(', ')} and ${last}` : last;
+  return called.length ? t('{names} and {last}', { names: called.join(comma), last }) : last;
 }

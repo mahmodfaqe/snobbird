@@ -1,5 +1,6 @@
+import { figures, lang, lower, num, t } from '../i18n/index.ts';
 import { all, find } from '../shared/dom.ts';
-import { EXTRAS, FLOCK, isNecklace, KNITS, type Character } from './closet.ts';
+import { EXTRAS, FLOCK, isNecklace, KNITS, metres, type Character } from './closet.ts';
 import { DISHES, TOYS, type Dish } from './game/rules.ts';
 import { standing } from './level.ts';
 import { openMail, today, worth } from './mail.ts';
@@ -97,7 +98,7 @@ export class Rooms {
     this.refresh();
     const words = VERDICTS[dish][many % VERDICTS[dish].length];
     const line = find<HTMLElement>('#verdict');
-    line.textContent = medal ? `${words} Medal: ${medal.name}.` : words;
+    line.textContent = medal ? `${t(words)} ${t('Medal: {name}', { name: t(medal.name) })}.` : t(words);
     // on a short phone it may be behind the bar of the browser
     line.scrollIntoView({ block: 'nearest', behavior: this.calm ? 'auto' : 'smooth' });
   }
@@ -105,45 +106,45 @@ export class Rooms {
   /** Brings every number and mark on the page in line with what is saved. */
   refresh(): void {
     const { save, character } = this;
-    find('#who-number').textContent = `PLAYER 0${FLOCK.indexOf(character) + 1}`;
-    find('#who-name').textContent = character.name;
-    find('#who-neck').textContent = character.neck;
+    find('#who-number').textContent = place(FLOCK.indexOf(character));
+    find('#who-name').textContent = t(character.name);
+    find('#who-neck').textContent = metres(character.neck);
     find('#who-fans').textContent = short(save.fans);
-    find('#best').textContent = save.best.toLocaleString('en');
+    find('#best').textContent = num(save.best);
     const { level: reached } = standing(save);
     all<HTMLButtonElement>('#birds button').forEach((b, i) => {
       const { id, level = 1 } = FLOCK[i];
       const locked = reached < level && id !== character.id;
       mark(b, id === character.id);
       b.classList.toggle('is-locked', locked);
-      find('small', b).textContent = locked ? `FROM LEVEL ${level}` : `PLAYER 0${i + 1}`;
+      find('small', b).textContent = locked ? t('FROM LEVEL {n}', { n: level }) : place(i);
     });
     all<HTMLElement>('#obstacles li').forEach((li, i) => {
       const many = save.judged[TOYS[i]] ?? 0;
-      find('b', li).textContent = String(many);
+      find('b', li).textContent = num(many);
       li.classList.toggle('is-unseen', many === 0);
     });
     all<HTMLButtonElement>('#menu button').forEach((b) => {
       const many = save.eaten[b.dataset.id as Dish] ?? 0;
-      find('small', b).textContent = many ? `x${many}` : 'Not yet';
+      find('small', b).textContent = many ? t('x{n}', { n: many }) : t('Not yet');
     });
     all<HTMLButtonElement>('#medals button').forEach((b, i) => {
       const won = save.medals.includes(MEDALS[i].id);
       b.classList.toggle('is-won', won);
-      b.setAttribute('aria-label', `${MEDALS[i].name}, ${won ? 'won' : 'not yet'}`);
+      b.setAttribute('aria-label', t(won ? '{name}, won' : '{name}, not yet', { name: t(MEDALS[i].name) }));
     });
-    find('#medal').textContent = `${save.medals.length} of ${MEDALS.length} medals`;
+    find('#medal').textContent = t('{n} of {all} medals', { n: save.medals.length, all: MEDALS.length });
     this.rank();
     this.fillMissions();
     this.mansion.furnish(save.owned, character);
     all<HTMLButtonElement>('#house button').forEach((b, i) => {
       const { id, name, price, level, does } = HOUSE[i];
       const owned = save.owned.includes(id);
-      const state = owned ? does ?? 'Yours' : this.level < level ? `Level ${level}` : short(price);
+      const state = owned ? t(does ?? 'Yours') : this.level < level ? t('Level {n}', { n: level }) : short(price);
       mark(b, owned);
       b.classList.toggle('is-locked', !owned && this.level < level);
       find('small', b).textContent = state;
-      b.setAttribute('aria-label', `${name}, ${owned ? does?.toLowerCase() ?? 'yours' : `${price.toLocaleString('en')} fans, from level ${level}`}`);
+      b.setAttribute('aria-label', owned ? `${t(name)}: ${lower(t(does ?? 'Yours'))}` : t('{name}, {price} fans, from level {n}', { name: t(name), price, n: level }));
     });
     find('#purse').textContent = short(save.fans);
     all<HTMLButtonElement>('#knits button, #extras button').forEach((b) => {
@@ -153,8 +154,8 @@ export class Rooms {
       mark(b, worn);
       b.classList.toggle('is-owned', owned);
       const cost = Number(b.dataset.price);
-      find('small', b).textContent = worn ? 'On' : owned ? 'Yours' : short(cost);
-      b.setAttribute('aria-label', `${b.dataset.name}, ${owned ? 'yours' : `${cost.toLocaleString('en')} fans`}`);
+      find('small', b).textContent = worn ? t('On') : owned ? t('Yours') : short(cost);
+      b.setAttribute('aria-label', owned ? `${b.dataset.name}: ${lower(t('Yours'))}` : t('{name}, {price} fans', { name: b.dataset.name ?? '', price: cost }));
     });
   }
 
@@ -162,9 +163,9 @@ export class Rooms {
   private rank(): void {
     const { level, has, needs } = standing(this.save);
     const card = find<HTMLElement>('#level');
-    if (!this.stage.classList.contains('is-playing')) card.textContent = `LVL ${level}`;
-    find('#rank').textContent = `Level ${level}`;
-    find('#rank-points').textContent = `${has} / ${needs}`;
+    if (!this.stage.classList.contains('is-playing')) card.textContent = t('LVL {n}', { n: level });
+    find('#rank').textContent = t('Level {n}', { n: level });
+    find('#rank-points').textContent = `${num(has)} / ${num(needs)}`;
     find<HTMLElement>('#rank-bar').style.setProperty('--v', (has / needs).toFixed(3));
     const rose = level > this.level;
     this.level = level;
@@ -185,8 +186,8 @@ export class Rooms {
       const button = make('button', { type: 'button' });
       button.classList.toggle('is-done', done);
       button.append(
-        text('b', mission.what),
-        text('small', done ? `Collect ${mission.fans.toLocaleString('en')}` : `${has.toLocaleString('en')} / ${mission.goal.toLocaleString('en')}`),
+        text('b', t(mission.what, { n: mission.goal })),
+        text('small', done ? t('Collect {n}', { n: mission.fans }) : `${num(has)} / ${num(mission.goal)}`),
       );
       const bar = document.createElement('i');
       bar.style.setProperty('--v', (has / mission.goal).toFixed(3));
@@ -197,8 +198,8 @@ export class Rooms {
     if (held >= 0) all<HTMLButtonElement>('button', list)[held]?.focus({ preventScroll: true });
     const many = ready(save).length + Number(today(save).waits);
     const link = find<HTMLElement>('[data-go="missions"]');
-    link.dataset.ready = many ? String(many) : '';
-    link.setAttribute('aria-label', many ? `Missions, ${many} to collect` : 'Missions');
+    link.dataset.ready = many ? num(many) : '';
+    link.setAttribute('aria-label', many ? t('Missions, {n} to collect', { n: many }) : t('Missions'));
   }
 
   /** The first line of the list: something for everybody who comes back. */
@@ -208,8 +209,8 @@ export class Rooms {
     const button = make('button', { type: 'button' });
     button.classList.toggle('is-done', waits);
     button.append(
-      text('b', row > 1 ? `Fan mail, day ${row} in a row` : 'Fan mail'),
-      text('small', waits ? `Collect ${worth(row).toLocaleString('en')}` : `Tomorrow ${worth(row + 1).toLocaleString('en')}`),
+      text('b', row > 1 ? t('Fan mail, day {n} in a row', { n: row }) : t('Fan mail')),
+      text('small', t(waits ? 'Collect {n}' : 'Tomorrow {n}', { n: worth(waits ? row : row + 1) })),
     );
     button.addEventListener('click', () => {
       if (!today(save).waits) {
@@ -242,7 +243,7 @@ export class Rooms {
       const button = make('button', { type: 'button' });
       const picture = document.createElement('i');
       picture.innerHTML = art('-shop');
-      button.append(picture, text('b', name), text('small', ''));
+      button.append(picture, text('b', t(name)), text('small', ''));
       button.addEventListener('click', () => {
         const { save } = this;
         if (save.owned.includes(id)) {
@@ -266,7 +267,7 @@ export class Rooms {
       face.style.setProperty('--lid', css(c.coat.lid));
       face.style.setProperty('--horn', css(c.coat.horn));
       face.style.setProperty('--iris', css(c.coat.iris));
-      button.append(text('b', c.name), text('small', ''));
+      button.append(text('b', t(c.name)), text('small', ''));
       button.addEventListener('click', () => {
         if (button.classList.contains('is-locked')) {
           this.refuse(button);
@@ -282,9 +283,9 @@ export class Rooms {
   private fillShame(): void {
     find('#obstacles').append(...TOYS.map((kind, i) => {
       const li = document.createElement('li');
-      const picture = make('i', { role: 'img', 'aria-label': kind });
+      const picture = make('i', { role: 'img', 'aria-label': t(kind) });
       thumb(picture, i);
-      li.append(picture, text('b', '0'));
+      li.append(picture, text('b', figures('0')));
       return li;
     }));
   }
@@ -294,7 +295,7 @@ export class Rooms {
     find('#medals').append(...MEDALS.map(({ name, how, sign }) => {
       const button = make('button', { type: 'button' });
       button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${sign}"/></svg>`;
-      const tell = (): void => { line.textContent = `${name}: ${how.charAt(0).toLowerCase()}${how.slice(1)}`; };
+      const tell = (): void => { line.textContent = `${t(name)}: ${lang === 'en' ? how.charAt(0).toLowerCase() + how.slice(1) : t(how)}`; };
       button.addEventListener('click', tell);
       button.addEventListener('pointerenter', tell);
       button.addEventListener('focus', tell);
@@ -304,7 +305,7 @@ export class Rooms {
 
   private fillShop(): void {
     find('#knits').append(...KNITS.map((k) => {
-      const button = make('button', { type: 'button', 'data-id': k.id, 'data-price': String(k.price), 'data-name': `${k.name} sweater` });
+      const button = make('button', { type: 'button', 'data-id': k.id, 'data-price': String(k.price), 'data-name': t('{name} sweater', { name: t(k.name) }) });
       const dot = document.createElement('i');
       dot.style.background = `linear-gradient(120deg, ${css(k.wool.lit)} 30%, ${css(k.wool.deep)} 110%)`;
       button.append(dot, text('small', ''));
@@ -316,10 +317,10 @@ export class Rooms {
       return wrap(button);
     }));
     find('#extras').append(...EXTRAS.map((x, i) => {
-      const button = make('button', { type: 'button', 'data-id': x.id, 'data-price': String(x.price), 'data-name': x.name });
+      const button = make('button', { type: 'button', 'data-id': x.id, 'data-price': String(x.price), 'data-name': t(x.name) });
       const picture = document.createElement('i');
       thumb(picture, TOYS.length + i);
-      button.append(picture, text('b', x.name), text('small', ''));
+      button.append(picture, text('b', t(x.name)), text('small', ''));
       button.addEventListener('click', () => {
         const { save } = this;
         if (!this.buy(x.id, x.price, button)) return;
@@ -336,7 +337,7 @@ export class Rooms {
       const button = make('button', { type: 'button', 'data-id': dish, 'aria-pressed': 'false' });
       const picture = document.createElement('i');
       thumb(picture, TOYS.length + EXTRAS.length + i);
-      button.append(picture, text('b', dish), text('small', ''));
+      button.append(picture, text('b', t(dish)), text('small', ''));
       button.addEventListener('click', () => this.hooks.serve(dish));
       return wrap(button);
     }));
@@ -375,6 +376,9 @@ const thumb = (picture: HTMLElement, n: number): void => {
   picture.style.setProperty('--x', String(n % 4));
   picture.style.setProperty('--y', String(Math.floor(n / 4)));
 };
+
+/** PLAYER 01 and so on. */
+const place = (i: number): string => t('PLAYER {n}', { n: figures(`0${i + 1}`) });
 
 const mark = (button: HTMLButtonElement, on: boolean): void => button.setAttribute('aria-pressed', String(on));
 

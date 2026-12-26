@@ -1,3 +1,4 @@
+import { lang, num, t } from '../i18n/index.ts';
 import { all, find } from '../shared/dom.ts';
 import type { Cursor } from '../shared/cursor.ts';
 import type { Game } from './game/Game.ts';
@@ -120,7 +121,7 @@ export class Play {
       if (document.hidden) this.sounds.sleep();
       if (!this.on) return;
       this.paused = true;
-      this.tell('Paused', true);
+      this.tell(t('Paused'), true);
     });
     // whoever leaves in the middle of a game keeps what it has earned so far
     addEventListener('pagehide', () => this.leave());
@@ -135,14 +136,14 @@ export class Play {
       arena: () => this.arena(),
       depth: (z) => bird.depth(z),
       sent: (kind, rare) => {
-        if (rare === 'gold') this.tell('Gold! Five times the fans');
+        if (rare === 'gold') this.tell(t('Gold! Five times the fans'));
         if (rare === 'giant') {
           this.sounds.giant();
-          this.tell(`A giant ${kind}! Do not look away`);
+          this.tell(t('A giant {kind}! Do not look away', { kind: t(kind) }));
         }
-        if (kind === 'heart' && !this.knowsHearts) this.tell('Let the hearts in');
-        if (isDish(kind) && !this.knowsFood) this.tell(`${kind.charAt(0).toUpperCase()}${kind.slice(1)}! Let it in`);
-        if (kind === 'mirror' && !this.knowsMirror) this.tell('A mirror! Look into it');
+        if (kind === 'heart' && !this.knowsHearts) this.tell(t('Let the hearts in'));
+        if (isDish(kind) && !this.knowsFood) this.tell(t('{dish}! Let it in', { dish: lang === 'en' ? kind.charAt(0).toUpperCase() + kind.slice(1) : t(kind) }));
+        if (kind === 'mirror' && !this.knowsMirror) this.tell(t('A mirror! Look into it'));
       },
       judged: (kind, x, y, points, row, rare) => {
         this.save.judged[kind] = (this.save.judged[kind] ?? 0) + 1;
@@ -151,7 +152,7 @@ export class Play {
           this.sounds.jackpot();
           this.hooks.struck(rare);
         }
-        this.float(`+${points}`, x, y);
+        this.float(`+${num(points)}`, x, y);
         this.performer.sign('flick', 0.5, x < 0 ? 0 : 1);
         if (row % 5 === 0) this.temper.say(row % 10 === 0 ? 'pfft' : 'ugh', 1100);
         this.deeds.row = row;
@@ -172,7 +173,7 @@ export class Play {
         this.knowsHearts = true;
         this.performer.sign('touched', 1.3);
         this.sounds.love();
-        this.float(`+${LOVE}`, x, y);
+        this.float(`+${num(LOVE)}`, x, y);
       },
       ate: (dish, x, y) => {
         this.knowsFood = true;
@@ -182,7 +183,7 @@ export class Play {
         if (dish === 'pasta') this.sounds.slurp(0.35);
         else this.sounds.crunch();
         this.sounds.gulp(CHEW);
-        this.float(`+${LOVE}`, x, y);
+        this.float(`+${num(LOVE)}`, x, y);
         this.earn();
       },
       broke: (kind) => {
@@ -190,19 +191,19 @@ export class Play {
         else this.knowsFood = false;
         this.deeds.row = 0;
         this.sounds.crack();
-        this.tell(`Not the ${kind === 'heart' ? 'hearts' : kind}!`);
+        this.tell(t('Not the {kind}!', { kind: t(kind === 'heart' ? 'hearts' : kind) }));
       },
       admired: () => {
         this.knowsMirror = true;
         this.deeds.mirrors++;
         this.sounds.shimmer();
         this.performer.perform('vain');
-        this.tell('Time slows for beauty');
+        this.tell(t('Time slows for beauty'));
         this.earn();
       },
       levelled: (level) => {
         this.sounds.level();
-        this.level.textContent = `LVL ${level}`;
+        this.level.textContent = t('LVL {n}', { n: level });
         this.performer.sign('clap', 1.9);
         this.earn();
       },
@@ -235,11 +236,11 @@ export class Play {
     all('.gain', this.hud).forEach((note) => note.remove());
     this.hud.hidden = false;
     this.clock.hidden = !rush;
-    this.clock.textContent = String(RUSH.seconds);
+    this.clock.textContent = num(RUSH.seconds);
     this.clock.classList.remove('is-late');
     this.stage.classList.add('is-playing');
     document.documentElement.classList.add('is-gaming');
-    this.level.textContent = 'LVL 1';
+    this.level.textContent = t('LVL {n}', { n: 1 });
     this.view.glide(true);
     this.view.setPlaying(true);
     const { x, y } = this.aim ?? { x: innerWidth / 2, y: innerHeight * 0.25 };
@@ -248,7 +249,7 @@ export class Play {
     this.deeds = { ...NO_DEEDS, tally: game.tally };
     this.rank = standing(this.save).level;
     this.done = ready(this.save).length;
-    this.tell(rush ? 'Sixty seconds. Hits cost time, hearts and food give some back' : 'Stare at them until they pop');
+    this.tell(t(rush ? 'Sixty seconds. Hits cost time, hearts and food give some back' : 'Stare at them until they pop'));
     this.hooks.began();
     this.hud.focus({ preventScroll: true });
   }
@@ -333,14 +334,14 @@ export class Play {
       this.power.setAttribute('aria-disabled', String(!charged));
       if (charged) {
         this.sounds.charged();
-        this.tell(this.touched ? 'The glare is ready: tap the eye' : 'The glare is ready: press the space bar');
+        this.tell(t(this.touched ? 'The glare is ready: tap the eye' : 'The glare is ready: press the space bar'));
       }
     }
     if (tally.score !== this.shown) {
       this.shown = tally.score;
-      this.score.textContent = tally.score.toLocaleString('en');
+      this.score.textContent = num(tally.score);
     }
-    const factor = `x${times(tally.drama)}`;
+    const factor = t('x{n}', { n: times(tally.drama) });
     if (this.factor.textContent !== factor) this.factor.textContent = factor;
   }
 
@@ -349,7 +350,7 @@ export class Play {
     if (seconds === this.seconds) return;
     if (seconds < this.seconds && seconds <= 10 && seconds > 0) this.sounds.tick();
     this.seconds = seconds;
-    this.clock.textContent = String(seconds);
+    this.clock.textContent = num(seconds);
     this.clock.classList.toggle('is-late', seconds <= 10);
   }
 
@@ -379,7 +380,7 @@ export class Play {
     if (this.touched) this.cursor.hide();
     this.stage.classList.remove('is-playing', 'is-shaken');
     document.documentElement.classList.remove('is-gaming');
-    this.level.textContent = `LVL ${standing(this.save).level}`;
+    this.level.textContent = t('LVL {n}', { n: standing(this.save).level });
     this.performer.setStare(false);
     this.performer.open(0);
     this.performer.endAct();
@@ -403,9 +404,9 @@ export class Play {
     const medal = award(this.save, this.deeds);
     const { level } = standing(this.save);
     const done = ready(this.save).length;
-    const news = medal ? `Medal: ${medal.name}`
-      : level > this.rank ? `You are level ${level}`
-        : done > this.done ? 'Mission done' : '';
+    const news = medal ? t('Medal: {name}', { name: t(medal.name) })
+      : level > this.rank ? t('You are level {n}', { n: level })
+        : done > this.done ? t('Mission done') : '';
     this.rank = level;
     this.done = done;
     if (!news) return;

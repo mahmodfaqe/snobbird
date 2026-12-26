@@ -4,11 +4,43 @@
   font-display: swap;
 }
 
+/* the rest of the Turkish letters */
+@font-face {
+  font-family: "Titan One";
+  src: url("../fonts/titan-one-ext.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA;
+}
+
 @font-face {
   font-family: "Nunito";
   src: url("../fonts/nunito.woff2") format("woff2");
   font-weight: 200 1000;
   font-display: swap;
+}
+
+@font-face {
+  font-family: "Nunito";
+  src: url("../fonts/nunito-ext.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA;
+}
+
+/* Kurdish, Arabic and Persian; fetched only where such letters are */
+@font-face {
+  font-family: "Estedad";
+  src: url("../fonts/estedad.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+@font-face {
+  font-family: "Estedad Black";
+  src: url("../fonts/estedad-black.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
 }
 
 /* --u is one pixel of the 1920 x 1080 drawing the page is measured from */
@@ -20,8 +52,8 @@
   --wine: #4a0f24;
   --coral: #f4845a;
   --gold: #b29755;
-  --display: "Titan One", "Arial Black", sans-serif;
-  --text: "Nunito", system-ui, sans-serif;
+  --display: "Titan One", "Estedad Black", "Arial Black", sans-serif;
+  --text: "Nunito", "Estedad", system-ui, sans-serif;
   --settle: cubic-bezier(0.2, 0.9, 0.25, 1);
   --spring: cubic-bezier(0.22, 1.5, 0.36, 1);
 }
@@ -347,7 +379,7 @@ a {
   position: absolute;
   z-index: 3;
   top: calc(100% + var(--u) * 12);
-  right: 0;
+  inset-inline-end: 0;
   min-width: max(150px, calc(var(--u) * 220));
   padding: calc(var(--u) * 10);
   border-radius: calc(var(--u) * 26);
@@ -371,10 +403,10 @@ a {
   background: rgb(74 15 36 / 0.09);
 }
 
-.sound-word[aria-pressed="true"]::after { content: " on"; }
-.sound-word[aria-pressed="false"]::after { content: " off"; }
+.sound-word[aria-pressed="true"]::after { content: " " attr(data-yes); }
+.sound-word[aria-pressed="false"]::after { content: " " attr(data-no); }
 
-.designs a[aria-current] {
+.designs [aria-current] {
   color: #fff;
   background: var(--wine);
 }
@@ -388,7 +420,7 @@ a {
 
 .room {
   position: absolute;
-  left: 67.45%;
+  inset-inline-start: var(--aside);
   top: calc(50% - var(--u) * 285);
   width: calc(var(--u) * 610);
   /* every room keeps to one column below its heading: the same width, edge and distance */
@@ -461,7 +493,7 @@ a {
 .actions {
   position: absolute;
   top: calc(var(--u) * 565);
-  left: calc(var(--u) * -3);
+  inset-inline-start: calc(var(--u) * -3);
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 24);
@@ -551,6 +583,53 @@ a {
 
 .start[aria-busy="true"] svg {
   animation: wait 0.9s ease-in-out infinite alternate;
+}
+
+/* where the bird stands, seen from the side on which the lines begin, and where the rooms do */
+:root {
+  --mid: 51.82%;
+  --aside: 67.45%;
+  --half: -50%;
+}
+
+/* the page is mirrored for languages that are written from right to left */
+[dir="rtl"] {
+  --mid: 48.18%;
+  --aside: 63.83%;
+  --half: 50%;
+  --tail: 8%;
+  --tip: 22%;
+}
+
+/* letters that are joined must not be pulled apart */
+[dir="rtl"] * {
+  letter-spacing: 0 !important;
+}
+
+[dir="rtl"] .start svg {
+  scale: -1 1;
+}
+
+[dir="rtl"] .start:hover svg {
+  translate: calc(var(--u) * -7) 0;
+}
+
+[dir="rtl"] .start-label {
+  padding: 0.18em 0;
+}
+
+[dir="rtl"] .lead {
+  line-height: 1.5;
+}
+
+/* the ring beside the bird is a picture made of English words */
+.side-eye svg {
+  direction: ltr;
+}
+
+/* "thousand" is a whole word there */
+:is([dir="rtl"], [lang="tr"]) #who-fans {
+  font-size: 0.8em;
 }
 
 /* rooms of the menu */
@@ -1006,7 +1085,7 @@ a {
 /* the ring around the eye fills up with everything that is judged */
 .power {
   position: absolute;
-  right: calc(var(--u) * 60);
+  inset-inline-end: calc(var(--u) * 60);
   bottom: calc(var(--u) * 60);
   display: grid;
   place-items: center;
@@ -1039,7 +1118,7 @@ a {
 .hud-tools {
   position: absolute;
   top: calc(var(--u) * 23);
-  right: calc(var(--u) * 28);
+  inset-inline-end: calc(var(--u) * 28);
   display: flex;
   gap: calc(var(--u) * 12);
   pointer-events: auto;
@@ -1119,7 +1198,7 @@ a {
 
 .snap {
   position: absolute;
-  right: calc(var(--u) * 24);
+  inset-inline-end: calc(var(--u) * 24);
   bottom: calc(var(--u) * 24);
   display: grid;
   place-items: center;
@@ -1403,7 +1482,7 @@ dialog:not([open]) {
 .account-secret button {
   position: absolute;
   top: 3px;
-  right: 4px;
+  inset-inline-end: 4px;
   display: grid;
   place-items: center;
   width: 44px;
@@ -1562,7 +1641,7 @@ dialog:not([open]) {
   content: attr(data-ready);
   position: absolute;
   top: -3px;
-  right: 0;
+  inset-inline-end: 0;
   min-width: 17px;
   border-radius: 999px;
   background: var(--coral);
@@ -1844,7 +1923,7 @@ dialog:not([open]) {
 .pitch .rush {
   position: absolute;
   top: calc(var(--u) * 682);
-  left: 0;
+  inset-inline-start: 0;
 }
 
 .next {
@@ -1951,7 +2030,7 @@ dialog:not([open]) {
 
 .card {
   position: absolute;
-  left: calc(var(--u) * 30);
+  inset-inline-start: calc(var(--u) * 30);
   width: max(236px, calc(var(--u) * 430));
   padding: calc(var(--u) * 28) 0 calc(var(--u) * 28);
   padding-inline: max(16px, calc(var(--u) * 28)) max(16px, calc(var(--u) * 32));
@@ -1997,7 +2076,7 @@ dialog:not([open]) {
 .rank {
   position: absolute;
   top: min(calc(var(--u) * 3), calc(var(--u) * 14 - 7px));
-  right: 0;
+  inset-inline-end: 0;
   padding: calc(var(--u) * 6) calc(var(--u) * 13);
   border-radius: 999px;
   background: var(--coral);
@@ -2089,11 +2168,11 @@ dialog:not([open]) {
 
 .side-eye {
   position: absolute;
-  left: calc(51.82% - var(--u) * 378);
+  inset-inline-start: calc(var(--mid) - var(--u) * 378);
   top: calc(100% - var(--u) * 168);
   width: calc(var(--u) * 276);
   height: calc(var(--u) * 276);
-  transform: translate(-50%, -50%);
+  transform: translate(var(--half), -50%);
   pointer-events: none;
 }
 
@@ -2115,8 +2194,7 @@ dialog:not([open]) {
   top: 50%;
   width: calc(var(--u) * 92);
   height: calc(var(--u) * 71);
-  margin: calc(var(--u) * -35.5) 0 0;
-  margin-inline: calc(var(--u) * -46) 0;
+  margin: calc(var(--u) * -35.5) 0 0 calc(var(--u) * -46);
   overflow: visible;
   --pen: 2;
   transform: rotate(var(--aim, -40deg));
@@ -2130,7 +2208,7 @@ dialog:not([open]) {
 
 .bubble {
   position: absolute;
-  left: calc(51.82% - var(--u) * 480);
+  inset-inline-start: calc(var(--mid) - var(--u) * 480);
   top: calc(var(--u) * 205);
   min-width: calc(var(--u) * 170);
   padding: calc(var(--u) * 20) calc(var(--u) * 37) calc(var(--u) * 24);
@@ -2140,7 +2218,7 @@ dialog:not([open]) {
   font: 400 max(20px, calc(var(--u) * 45)) / 1.12 var(--display);
   text-align: center;
   rotate: var(--lean, -5deg);
-  transform-origin: 92% 100%;
+  transform-origin: var(--tail, 92%) 100%;
   filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 16) rgb(80 48 8 / 0.26));
   opacity: 0;
   scale: 0.2;
@@ -2151,12 +2229,12 @@ dialog:not([open]) {
 .bubble::after {
   content: "";
   position: absolute;
-  right: calc(var(--u) * 26);
+  inset-inline-end: calc(var(--u) * 26);
   top: calc(100% - var(--u) * 4);
   width: calc(var(--u) * 24);
   height: calc(var(--u) * 20);
   background: inherit;
-  clip-path: polygon(0 0, 100% 0, 78% 100%);
+  clip-path: polygon(0 0, 100% 0, var(--tip, 78%) 100%);
 }
 
 .bubble.is-said {
@@ -2181,8 +2259,7 @@ dialog:not([open]) {
   left: 0;
   width: max(64px, calc(var(--u) * 138));
   height: max(64px, calc(var(--u) * 138));
-  margin: calc(max(64px, var(--u) * 138) / -2) 0 0;
-  margin-inline: calc(max(64px, var(--u) * 138) / -2) 0;
+  margin: calc(max(64px, var(--u) * 138) / -2) 0 0 calc(max(64px, var(--u) * 138) / -2);
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.2s;
@@ -2330,29 +2407,27 @@ dialog:not([open]) {
   .mimic { margin-top: calc(var(--u) * 10); }
 }
 
-/* ten items are too many for a small window, also beside the open search: the menu scrolls */
-@media (max-width: 1499px) {
-  .top {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    column-gap: 12px;
-  }
-
-  .nav {
-    justify-self: center;
-    max-width: 100%;
-    margin: 0 0 -22px;
-    padding: 0 16px 22px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
-  }
-
-  .nav::-webkit-scrollbar { display: none; }
-  .nav button { flex: none; }
-  .nav-glide { height: max(32px, calc(var(--u) * 50)); }
-  .nav [data-ready]:not([data-ready=""])::after { top: 0; }
+/* ten items are too many for many a window, beside the open search and in some of the languages: the menu scrolls */
+.top {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 12px;
 }
+
+.nav {
+  justify-self: center;
+  max-width: 100%;
+  margin: 0 0 -22px;
+  padding: 0 16px 22px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+}
+
+.nav::-webkit-scrollbar { display: none; }
+.nav button { flex: none; }
+.nav-glide { height: max(32px, calc(var(--u) * 50)); }
+.nav [data-ready]:not([data-ready=""])::after { top: 0; }
 
 /* narrow or low screens: the bird on top, everything else below it */
 
@@ -2471,7 +2546,7 @@ dialog:not([open]) {
   .mimic p { font-size: 16px; }
   .pitch .rush { position: static; margin-top: 8px; }
   .next { gap: 24px; }
-  .clock { top: max(13px, env(safe-area-inset-top)); left: 64px; width: 40px; height: 40px; font-size: 19px; line-height: 40px; }
+  .clock { top: max(13px, env(safe-area-inset-top)); left: auto; inset-inline-start: 64px; width: 40px; height: 40px; font-size: 19px; line-height: 40px; }
 
   .designs {
     border-radius: 20px;
@@ -2485,12 +2560,14 @@ dialog:not([open]) {
 
   .bird {
     position: relative;
-    left: 50%;
+    left: auto;
+    inset-inline-start: 50%;
     width: 100vw;
     /* leaves room for everything down to START on a short phone */
     --box: clamp(196px, min(calc(var(--vh) * 56), calc(var(--vh) * 100 - 372px)), 116vw);
     height: var(--box);
-    margin: -16px 0 0 -50vw;
+    margin: -16px 0 0;
+    margin-inline: -50vw 0;
     -webkit-mask-image: linear-gradient(#000 94%, transparent);
     mask-image: linear-gradient(#000 94%, transparent);
   }
@@ -2713,11 +2790,11 @@ dialog:not([open]) {
   .score i { position: static; font-size: 17px; }
   .hint { top: max(94px, calc(env(safe-area-inset-top) + 80px)); font-size: 18px; }
 
-  .power { right: 16px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 78px); width: 72px; height: 72px; }
+  .power { inset-inline-end: 16px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 78px); width: 72px; height: 72px; }
 
   .hud-tools {
     top: max(14px, env(safe-area-inset-top));
-    right: 14px;
+    inset-inline-end: 14px;
     gap: 8px;
   }
 
@@ -2774,7 +2851,7 @@ dialog:not([open]) {
   }
 
   .is-playing .bubble {
-    left: 7%;
+    inset-inline-start: 7%;
     top: 26%;
   }
 
@@ -2796,7 +2873,7 @@ dialog:not([open]) {
   .name { font-size: 19px; }
   .rank { top: 0; padding: 4px 10px; font-size: 10.5px; }
   .player { position: relative; inset: auto; }
-  .snap { right: 16px; bottom: 16px; width: 42px; height: 42px; }
+  .snap { inset-inline-end: 16px; bottom: 16px; width: 42px; height: 42px; }
   .snap-big { width: 60px; padding: 0; }
   .facts { margin-top: 16px; padding-top: 14px; }
   .facts dd { font-size: 20px; }
@@ -2808,7 +2885,7 @@ dialog:not([open]) {
 
   .side-eye {
     top: calc(var(--bird-foot, 60vh) - 116px);
-    left: 17%;
+    inset-inline-start: 17%;
     width: 104px;
     height: 104px;
   }
@@ -2820,12 +2897,11 @@ dialog:not([open]) {
   .side-eye-arrow {
     width: 36px;
     height: 28px;
-    margin: -14px 0 0;
-    margin-inline: -18px 0;
+    margin: -14px 0 0 -18px;
   }
 
   .bubble {
-    left: 5%;
+    inset-inline-start: 5%;
     top: calc(var(--bird-head, 130px) + 18px);
     min-width: 0;
     padding: 9px 18px 11px;
@@ -2839,7 +2915,7 @@ dialog:not([open]) {
   }
 
   .bubble::after {
-    right: 14px;
+    inset-inline-end: 14px;
     top: calc(100% - 2px);
     width: 13px;
     height: 11px;
@@ -2885,7 +2961,7 @@ dialog:not([open]) {
     grid-row: 2 / span 3;
     position: sticky;
     top: 0;
-    left: auto;
+    inset-inline-start: auto;
     width: auto;
     --box: calc(var(--vh) * 100 - 70px);
     margin: 0 0 0;
@@ -2906,12 +2982,12 @@ dialog:not([open]) {
   }
 
   .side-eye {
-    left: 9%;
+    inset-inline-start: 9%;
     top: calc(var(--vh) * 100 - 80px);
   }
 
   .bubble {
-    left: 2%;
+    inset-inline-start: 2%;
   }
 }
 

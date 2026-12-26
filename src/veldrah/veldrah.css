@@ -11,6 +11,24 @@
   font-display: swap;
 }
 
+/* the rest of the Turkish letters */
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("../fonts/cormorant-garamond-ext.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA;
+}
+
+/* Kurdish, Arabic and Persian; fetched only where such letters are */
+@font-face {
+  font-family: "Noto Naskh Arabic";
+  src: url("../fonts/noto-naskh.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+
 /* --u is one pixel of the 1920 x 1080 drawing the page is measured from */
 :root {
   --u: min(calc(100vw / 1920), calc(100vh / 1080));
@@ -18,8 +36,8 @@
   --lvh: 1vh;
   --ink: #fff3ea;
   --night: #0d0508;
-  --display: "Italiana", "Didot", "Bodoni 72", serif;
-  --text: "Cormorant Garamond", "Garamond", "Times New Roman", serif;
+  --display: "Italiana", "Cormorant Garamond", "Noto Naskh Arabic", "Didot", "Bodoni 72", serif;
+  --text: "Cormorant Garamond", "Noto Naskh Arabic", "Garamond", "Times New Roman", serif;
   --settle: cubic-bezier(0.2, 0.75, 0.2, 1);
 }
 
@@ -181,6 +199,7 @@ a {
 
 .home,
 .hear,
+.tongue > button,
 .search button {
   display: grid;
   place-items: center;
@@ -190,6 +209,7 @@ a {
 
 .home svg,
 .hear svg,
+.tongue svg,
 .search svg {
   width: max(17px, calc(var(--u) * 33));
   height: max(17px, calc(var(--u) * 33));
@@ -197,6 +217,7 @@ a {
 
 .home,
 .hear,
+.tongue > button,
 .hours button,
 .search button {
   opacity: 0.82;
@@ -205,6 +226,7 @@ a {
 
 .home:hover,
 .hear:hover,
+.tongue > button:hover,
 .hours button:hover,
 .search button:hover,
 .hours button[aria-current] {
@@ -216,7 +238,7 @@ a {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 48);
-  margin: 0 calc(var(--u) * 82) 0 calc(var(--u) * 74);
+  margin-inline: calc(var(--u) * 74) calc(var(--u) * 82);
 }
 
 .hours button {
@@ -254,7 +276,7 @@ a {
 }
 
 .hear {
-  margin: 0 calc(var(--u) * 16) 0 auto;
+  margin-inline: auto calc(var(--u) * 16);
 }
 
 .hear[aria-pressed="true"] .off,
@@ -296,6 +318,60 @@ a {
   opacity: 1;
   visibility: visible;
 }
+
+/* languages */
+
+.tongue {
+  position: relative;
+  margin-inline-end: calc(var(--u) * 16);
+}
+
+.tongues {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  min-width: 140px;
+  margin: 0;
+  padding: 7px 0;
+  border: 1px solid rgb(255 196 150 / 0.34);
+  border-radius: 12px;
+  background: rgb(20 8 6 / 0.92);
+  list-style: none;
+}
+
+.tongues button {
+  width: 100%;
+  padding: 7px 18px;
+  font-size: 18px;
+  text-align: start;
+}
+
+.tongues button:hover,
+.tongues button[aria-current] {
+  background: rgb(255 196 150 / 0.16);
+}
+
+/* letters that are joined must not be pulled apart, and stand taller than Latin ones */
+[dir="rtl"] * {
+  letter-spacing: 0 !important;
+}
+
+[dir="rtl"] :is(.columns, .coal) {
+  line-height: 1.75;
+}
+
+[dir="rtl"] .story h2 {
+  line-height: 1.5;
+}
+
+/* arrows point the other way where the lines run from right to left */
+[dir="rtl"] :is(.count, .naming) button svg {
+  scale: -1 1;
+}
+
+[dir="rtl"] .count #back:hover { translate: calc(var(--u) * 5) 0; }
+[dir="rtl"] .count #next:hover { translate: calc(var(--u) * -5) 0; }
 
 /* title */
 
@@ -377,11 +453,11 @@ a {
 }
 
 .count #back {
-  margin-left: calc(var(--u) * 26);
+  margin-inline-start: calc(var(--u) * 26);
 }
 
 .count #next {
-  margin-left: calc(var(--u) * -8);
+  margin-inline-start: calc(var(--u) * -8);
 }
 
 .count button:hover {
@@ -633,7 +709,7 @@ a {
   visibility: visible;
 }
 
-.is-named :is(.home, .hours > *, .hear, .search) {
+.is-named :is(.home, .hours > *, .hear, .tongue, .search) {
   animation: fade 0.9s linear var(--wait) backwards;
 }
 
@@ -643,7 +719,7 @@ a {
 .is-named .hours > :nth-child(5) { --wait: 0.2s; }
 .is-named .hours > :nth-child(6) { --wait: 0.28s; }
 .is-named .hours > :nth-child(7) { --wait: 0.36s; }
-.is-named :is(.hear, .search) { --wait: 0.44s; }
+.is-named :is(.hear, .tongue, .search) { --wait: 0.44s; }
 
 .is-told .dusk { animation: fade 1.1s linear backwards; }
 .is-told .story > h2 { animation: rise 1s var(--settle) 0.55s backwards; }
@@ -757,18 +833,20 @@ button:disabled {
 
   .home,
   .hear,
+  .tongue > button,
   .search button {
     width: 42px;
     height: 42px;
   }
 
-  .home { margin-left: -10px; }
-  .search { margin-right: -10px; }
+  .home { margin-inline-start: -10px; }
+  .search { margin-inline-end: -10px; }
 
-  .hear { margin-right: 4px; }
+  .hear { margin-inline-end: 4px; }
 
   .home svg,
   .hear svg,
+  .tongue svg,
   .search svg {
     width: 23px;
     height: 23px;
@@ -862,8 +940,8 @@ button:disabled {
     margin-bottom: -5px;
   }
 
-  .count #back { margin-left: 14px; }
-  .count #next { margin-left: 0; }
+  .count #back { margin-inline-start: 14px; }
+  .count #next { margin-inline-start: 0; }
 
   .count svg {
     width: 27px;

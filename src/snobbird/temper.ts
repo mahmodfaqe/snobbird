@@ -1,3 +1,4 @@
+import { figures, t } from '../i18n/index.ts';
 import { find } from '../shared/dom.ts';
 import type { Mood } from './performer.ts';
 
@@ -25,6 +26,7 @@ export class Gauge {
     this.row = find<HTMLElement>(`#gauge-${id}`);
     this.figure = find<HTMLElement>('b', this.row);
     this.value = this.shown = parseInt(this.figure.textContent, 10);
+    this.write();
   }
 
   /** Moves there with a count, for changes that happen now and then. */
@@ -55,7 +57,11 @@ export class Gauge {
     const next = Math.round(value);
     if (next === this.shown) return;
     this.shown = next;
-    this.figure.textContent = `${next}%`;
+    this.write();
+  }
+
+  private write(): void {
+    this.figure.textContent = t('{n}%', { n: figures(String(this.shown)) });
   }
 }
 
@@ -71,7 +77,7 @@ export class Temper {
   private calmTimer = 0;
 
   say(word: Word, hold = HOLD): void {
-    this.speak(`${word}.`, LEAN[word], hold);
+    this.speak(`${t(word)}.`, LEAN[word], hold);
   }
 
   /** Calls somebody by their name. */

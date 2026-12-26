@@ -17,6 +17,12 @@ A mention is a link with a friend's name and, after a first game, a number of fa
 
 The search knows more than the rooms: a word such as dance, sneeze or sleep is an order for the bird, in English or in Kurdish. Every second dance is a halparke. At the turn of the year there are fireworks behind the bird and at Newroz a great fire; the words fireworks and newroz bring them on any other day. A question, with its question mark, gets an answer in the same language, and always the same one. Left alone for 45 seconds it falls asleep, and rubbing it back and forth makes it laugh.
 
+## Languages
+
+English, Kurdish (Sorani), Arabic, Turkish and Persian. A page opens in the language of the browser until the visitor picks another behind the globe; `?lang=ckb` at the end of an address asks for one as well. For Kurdish, Arabic and Persian the first page is mirrored, and numbers have the digits of the language. The Kurdish follows the orthography of the Ministry of Education of the Kurdistan Region.
+
+The English texts stand in the pages and in the code, and `src/i18n/` has one book for each other language with the English text as the key. In the dev server the console names every text that a book lacks.
+
 ## As an app
 
 Both pages can be installed from the browser and then open without a connection. The build writes `sw.js` with the list of all files; pages come from the network while there is one, so a new version shows at once. On iPhones the install button explains the way through Safari.
@@ -70,6 +76,7 @@ npm run dev
 | `src/snobbird/season.ts` | Snow, petals and leaves in the lobby, by the month |
 | `src/snobbird/medals.ts`, `portrait.ts` | What the medals ask for, and the poster to save or share |
 | `src/snobbird/route.ts` | Rooms and games as steps in the browser's history, so that Back works |
+| `src/i18n/` | The languages: which one it is, the books, numbers, and the list to pick from |
 | `src/account/` | Sign-in, storage, and the joining of two devices |
 | `firestore.rules` | Who may read and write what is stored for the accounts |
 | `src/app/` | Offline worker and install button |
@@ -82,4 +89,4 @@ npm run dev
 | `scripts/lettering.ts` | Prints the paths of the VELDRAH title: `npm run lettering` |
 | `studio/` | Repaints the still pictures and the icons; open `/studio/` in the dev server |
 
-Fonts: Titan One, Nunito, Italiana and Cormorant Garamond, under the SIL Open Font License. The licences of the fonts and of Three.js are in `public/licenses.txt` and are published with the site.
+Fonts: Titan One, Nunito, Italiana, Cormorant Garamond, Estedad and Noto Naskh Arabic, under the SIL Open Font License. The licences of the fonts and of Three.js are in `public/licenses.txt` and are published with the site.

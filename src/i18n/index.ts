@@ -59,6 +59,7 @@ export const num = (n: number): string => figures(n.toLocaleString('en'));
  * are told apart by something behind a #, which is never shown.
  */
 export function t(text: string, places: Record<string, string | number> = {}): string {
+  if (!text) return '';
   if (import.meta.env?.DEV && lang !== 'en' && !(text in words)) console.warn(`No ${lang} for: ${text}`);
   return (words[text] ?? text.replace(/#\w+$/, ''))
     .replace(/\{(\w+)\}/g, (_, name: string) => {
@@ -93,7 +94,7 @@ export function translate(root: Element): void {
 }
 
 /** The two lines of a heading. */
-export const lines = (heading: string): string[] => (words[heading] ?? '').split('|');
+export const lines = (heading: string): string[] => (words[`${heading}#lines`] ?? words[heading] ?? '').split('|');
 
 /** Opens the list of languages. The page starts again in the one that is picked. */
 export function setUpLanguages(button: HTMLButtonElement, list: HTMLElement): void {
@@ -105,7 +106,6 @@ export function setUpLanguages(button: HTMLButtonElement, list: HTMLElement): vo
     const choice = document.createElement('button');
     choice.type = 'button';
     choice.lang = name;
-    choice.dir = 'auto';
     choice.textContent = LANGS[name];
     if (name === lang) choice.setAttribute('aria-current', 'true');
     choice.addEventListener('click', () => {
@@ -130,7 +130,7 @@ export function setUpLanguages(button: HTMLButtonElement, list: HTMLElement): vo
     li.append(choice);
     return li;
   }));
-  button.addEventListener('click', () => show(list.hidden));
+  button.addEventListener('click', () => show(list.hidden !== false));
   document.addEventListener('pointerdown', (e) => {
     if (!list.hidden && e.target instanceof Node && !list.contains(e.target) && !button.contains(e.target)) show(false);
   });

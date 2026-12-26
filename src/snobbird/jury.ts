@@ -1,3 +1,4 @@
+import { num, t } from '../i18n/index.ts';
 import { all, find } from '../shared/dom.ts';
 import { EXTRAS, FLOCK, KNITS, type Character } from './closet.ts';
 import type { Save } from './save.ts';
@@ -63,9 +64,9 @@ export class Jury {
       li.innerHTML = '<svg aria-hidden="true"><use href="#i-face"/></svg><b></b><span></span><strong></strong>';
       li.style.setProperty('--i', String(i));
       for (const part of ['down', 'lid', 'horn', 'iris'] as const) li.style.setProperty(`--${part}`, css(coat[part]));
-      find('b', li).textContent = name;
-      find('span', li).textContent = words;
-      find('strong', li).textContent = String(points);
+      find('b', li).textContent = t(name);
+      find('span', li).textContent = t(words);
+      find('strong', li).textContent = num(points);
       this.list.append(li);
     });
     this.list.hidden = false;

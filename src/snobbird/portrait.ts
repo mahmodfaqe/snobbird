@@ -1,8 +1,9 @@
 import { dismiss, present } from '../shared/dialog.ts';
+import { joined, lang, num, t } from '../i18n/index.ts';
 import { find } from '../shared/dom.ts';
 import type { Bird } from './bird/Bird.ts';
 import { restPose, type Pose } from './bird/pose.ts';
-import type { Character } from './closet.ts';
+import { metres, type Character } from './closet.ts';
 import type { Tally } from './game/rules.ts';
 import { GESTURES } from './gestures.ts';
 import { short } from './save.ts';
@@ -12,6 +13,11 @@ const HEIGHT = 1350;
 const CREAM = '#fbf9ef';
 const WINE = '#4a0f24';
 const CORAL = '#f4845a';
+const DISPLAY = '"Titan One", "Estedad Black"';
+const TEXT = '"Nunito", "Estedad"';
+/** The side on which the lines begin, and a place so far from it. */
+const START = joined ? 'right' : 'left';
+const from = (x: number): number => (joined ? WIDTH - x : x);
 const ADDRESS = 'mahmodfaqe.github.io/snobbird';
 
 /** Ways to look down on whoever holds the camera. */
@@ -33,7 +39,8 @@ export interface Sitter {
 
 /** Paints a poster of the bird as it is dressed now. */
 async function paint({ bird, character, fans, tally }: Sitter): Promise<HTMLCanvasElement> {
-  await Promise.all([document.fonts.load('400 100px "Titan One"'), document.fonts.load('800 30px "Nunito"')]);
+  const name = t(character.name);
+  await Promise.all([document.fonts.load(`400 100px ${DISPLAY}`, name), document.fonts.load(`800 30px ${TEXT}`, name)]);
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -42,35 +49,37 @@ async function paint({ bird, character, fans, tally }: Sitter): Promise<HTMLCanv
   const pose = { ...restPose(), ...POSES[turn++ % POSES.length] };
   c.drawImage(bird.picture(WIDTH, 1060, { x: 540, y: 386, scale: 218 }, pose, [0.84, 0.95]), 0, 0, WIDTH, 1060);
 
+  c.direction = joined ? 'rtl' : 'ltr';
   c.textBaseline = 'alphabetic';
-  spaced(c, 'A SNOBBIRD GAME', 108, 92, 27, 2.4, CREAM);
-  seal(c, 72, 82, 21);
+  spaced(c, t('A snobbird game').toLocaleUpperCase('en'), 108, 92, 27, 2.4, CREAM);
+  seal(c, from(72), 82, 21);
 
-  const words = character.name.toUpperCase().split(' ');
+  const words = name.toLocaleUpperCase(lang === 'tr' ? 'tr' : 'en').split(' ');
   const last = words.pop()!;
-  c.textAlign = 'left';
+  c.textAlign = START;
   c.fillStyle = CREAM;
-  c.font = '400 92px "Titan One"';
-  c.fillText(words.join(' '), 66, 1012);
+  c.font = `400 92px ${DISPLAY}`;
+  c.fillText(words.join(' '), from(66), 1012);
   c.fillStyle = WINE;
   let size = 176;
-  do c.font = `400 ${size -= 4}px "Titan One"`; while (c.measureText(last).width > WIDTH - 126);
-  c.fillText(last, 60, 1022 + size * 0.76);
+  do c.font = `400 ${size -= 4}px ${DISPLAY}`; while (c.measureText(last).width > WIDTH - 126);
+  c.fillText(last, from(60), 1022 + size * 0.76);
 
   const facts: [string, string][] = tally
-    ? [['JUDGED', String(tally.judged)], ['NEW FANS', `+${tally.score.toLocaleString('en')}`], ['EGO', character.ego]]
-    : [['NECK', character.neck], ['FANS', short(fans)], ['EGO', character.ego]];
+    ? [['JUDGED', num(tally.judged)], ['NEW FANS', `+${num(tally.score)}`], ['EGO', t(character.ego)]]
+    : [['NECK', metres(character.neck)], ['FANS', short(fans)], ['EGO', t(character.ego)]];
   facts.forEach(([label, value], i) => {
     const x = 68 + i * 262;
-    spaced(c, label, x, 1228, 23, 3.2, 'rgb(255 248 224 / 0.8)');
+    spaced(c, t(label), x, 1228, 23, 3.2, 'rgb(255 248 224 / 0.8)');
     c.fillStyle = label === 'EGO' ? CORAL : CREAM;
-    c.font = '900 46px "Nunito"';
-    c.fillText(value, x, 1280);
+    c.font = `900 46px ${TEXT}`;
+    c.fillText(value, from(x), 1280);
   });
-  c.textAlign = 'right';
+  c.textAlign = joined ? 'left' : 'right';
+  c.direction = 'ltr';
   c.fillStyle = 'rgb(255 248 224 / 0.8)';
-  c.font = '700 25px "Nunito"';
-  c.fillText(ADDRESS, WIDTH - 62, 91);
+  c.font = `700 25px ${TEXT}`;
+  c.fillText(ADDRESS, from(WIDTH - 62), 91);
   return canvas;
 }
 
@@ -94,11 +103,15 @@ function backdrop(c: CanvasRenderingContext2D): void {
   c.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
-/** Small capitals with air between them; not every browser can space text on a canvas. */
+/** Small capitals with air between them; not every browser can space text on a canvas. Joined letters get none. */
 function spaced(c: CanvasRenderingContext2D, words: string, x: number, y: number, size: number, gap: number, colour: string): void {
-  c.font = `800 ${size}px "Nunito"`;
+  c.font = `800 ${size}px ${TEXT}`;
   c.fillStyle = colour;
-  c.textAlign = 'left';
+  c.textAlign = START;
+  if (joined) {
+    c.fillText(words, from(x), y);
+    return;
+  }
   let at = x;
   for (const letter of words) {
     c.fillText(letter, at, y);
@@ -158,7 +171,7 @@ export class Portrait {
       this.file = new File([blob], name, { type: blob.type });
       URL.revokeObjectURL(this.picture.src);
       this.picture.src = this.keep.href = URL.createObjectURL(blob);
-      this.picture.alt = `Portrait of ${sitter.character.name}`;
+      this.picture.alt = t('Portrait of {name}', { name: t(sitter.character.name) });
       this.keep.download = name;
       this.send.hidden = !navigator.canShare?.({ files: [this.file] });
       await this.picture.decode();

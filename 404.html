@@ -18,5 +18,22 @@
     <p>There is no such page, and it is beneath us to look for it.</p>
     <a href="./">BACK TO THE LOBBY</a>
   </main>
+  <script>
+    (() => {
+      const words = {
+        ckb: ['نەخێر.', 'لاپەڕەیەکی وا نییە، و گەڕان بەدوایدا لە شانی ئێمە نایەت.', 'بگەڕێوە بۆ پێشوازی'],
+        ar: ['كلا.', 'لا توجد صفحة كهذه، والبحث عنها لا يليق بنا.', 'العودة إلى الردهة'],
+        tr: ['YOK.', 'Böyle bir sayfa yok, aramak da bize yakışmaz.', 'LOBİYE DÖN'],
+        fa: ['نچ.', 'چنین صفحه‌ای نیست و گشتن دنبالش در شأن ما نیست.', 'بازگشت به سرسرا'],
+      };
+      let lang = null;
+      try { lang = localStorage.getItem('snobbird-lang'); } catch { /* then the browser decides */ }
+      lang ??= navigator.languages.map((l) => l.split('-')[0].replace('ku', 'ckb')).find((l) => l === 'en' || l in words);
+      if (!(lang in words)) return;
+      document.documentElement.lang = lang;
+      if (lang !== 'tr') document.documentElement.dir = 'rtl';
+      ['h1', 'p', 'a'].forEach((name, i) => { document.querySelector(name).textContent = words[lang][i]; });
+    })();
+  </script>
 </body>
 </html>

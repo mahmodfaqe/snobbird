@@ -1,3 +1,4 @@
+import { comma, lower, t } from '../i18n/index.ts';
 import { find } from '../shared/dom.ts';
 import type { Bird } from './bird/Bird.ts';
 import type { Extra } from './bird/wardrobe.ts';
@@ -52,8 +53,8 @@ export class Runway {
         const wool = KNITS.find((k) => k.id === knit) ?? KNITS[0];
         bird.dress(character.coat, wool.wool);
         bird.wardrobe.wear(extras);
-        const names = extras.map((id) => EXTRAS.find((x) => x.id === id)?.name.toLowerCase());
-        this.look.textContent = [wool.name, ...names].join(', ');
+        const names = extras.map((id) => lower(t(EXTRAS.find((x) => x.id === id)?.name ?? '')));
+        this.look.textContent = [t(wool.name), ...names].join(comma);
         this.fire();
       }, 350 + i * beat));
     });

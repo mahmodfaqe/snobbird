@@ -26,7 +26,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------
-Fonts, Latin subsets
+Fonts, Latin and Arabic subsets
 
 Titan One           Copyright (c) 2011 Rodrigo Fuenzalida (hello@rfuenzalida.com),
                     with Reserved Font Name "Titan One"
@@ -36,6 +36,10 @@ Italiana            Copyright (c) 2011 by Santiago Orozco (hi@typemade.mx)
                     with reserved name Italiana
 Cormorant Garamond  Copyright 2015 The Cormorant Project Authors
                     (https://github.com/CatharsisFonts/Cormorant)
+Estedad             Copyright 2022 The Estedad Project Authors
+                    (https://github.com/aminabedi68/Estedad)
+Noto Naskh Arabic   Copyright 2022 The Noto Project Authors
+                    (https://github.com/notofonts/arabic)
 
 These fonts are licensed under the SIL Open Font License, Version 1.1.
 

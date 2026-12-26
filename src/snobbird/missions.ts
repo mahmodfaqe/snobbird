@@ -4,6 +4,7 @@ import type { Save } from './save.ts';
 
 export interface Mission {
   id: string;
+  /** in English, with the goal as {n} */
   what: string;
   goal: number;
   /** what it pays, in fans */
@@ -18,13 +19,13 @@ export const ACTS = ['side', 'roll', 'gasp', 'faint', 'stop', 'clap', 'laugh', '
 
 const total = (counts: Partial<Record<string, number>>): number => Object.values(counts).reduce<number>((all, n) => all + (n ?? 0), 0);
 const judge = (kind: Toy, many: string, goal: number, fans: number): Mission => ({
-  id: `judge-${kind}`, what: `Judge ${goal} ${many}`, goal, fans, room: 'lobby', has: (save) => save.judged[kind] ?? 0,
+  id: `judge-${kind}`, what: `Judge {n} ${many}`, goal, fans, room: 'lobby', has: (save) => save.judged[kind] ?? 0,
 });
 const crowd = (goal: number, fans: number): Mission => ({
-  id: `judge-${goal}`, what: `Judge ${goal} things in all`, goal, fans, room: 'lobby', has: (save) => total(save.judged),
+  id: `judge-${goal}`, what: 'Judge {n} things in all', goal, fans, room: 'lobby', has: (save) => total(save.judged),
 });
 const score = (goal: number, fans: number): Mission => ({
-  id: `score-${goal}`, what: `Win ${goal.toLocaleString('en')} fans in one game`, goal, fans, room: 'lobby', has: (save) => save.best,
+  id: `score-${goal}`, what: 'Win {n} fans in one game', goal, fans, room: 'lobby', has: (save) => save.best,
 });
 const eat = (dish: Dish, what: string, fans: number): Mission => ({
   id: `eat-${dish}`, what, goal: 1, fans, room: 'dinner', has: (save) => save.eaten[dish] ?? 0,
@@ -33,7 +34,7 @@ const once = (seen: string, what: string, fans: number, room: string): Mission =
   id: `once-${seen}`, what, goal: 1, fans, room, has: (save) => Number(save.seen.includes(seen)),
 });
 const furnish = (goal: number, fans: number): Mission => ({
-  id: `home-${goal}`, what: `Put ${goal} things into the mansion`, goal, fans, room: 'mansion',
+  id: `home-${goal}`, what: goal === 1 ? 'Put something into the mansion' : 'Put {n} things into the mansion', goal, fans, room: 'mansion',
   has: (save) => save.owned.filter((id) => id.startsWith('home-')).length,
 });
 
@@ -47,8 +48,8 @@ const MISSIONS: Mission[] = [
   score(2000, 800),
   { id: 'acts', what: 'See every act of the drama club', goal: ACTS.length, fans: 800, room: 'drama', has: (save) => ACTS.filter((act) => save.seen.includes(act)).length },
   once('dance', 'Make it dance', 500, 'drama'),
-  once('mention', 'Mention a friend', 500, 'mention'),
-  { id: 'copy', what: 'Copy the bird, a row of 5', goal: 5, fans: 1000, room: 'drama', has: (save) => save.copied },
+  once('mention', 'Mention a friend#mission', 500, 'mention'),
+  { id: 'copy', what: 'Copy the bird, a row of {n}', goal: 5, fans: 1000, room: 'drama', has: (save) => save.copied },
   judge('duck', 'ducks', 15, 900),
   once('glare', 'Use the glare in a game', 700, 'lobby'),
   { id: 'necklace', what: 'Buy a necklace', goal: 1, fans: 1000, room: 'shop', has: (save) => Number(save.owned.some(isNecklace)) },
@@ -61,14 +62,14 @@ const MISSIONS: Mission[] = [
   once('sleep', 'Bore it to sleep', 800, 'lobby'),
   once('jury', 'Get 24 points from the jury', 2000, 'runway'),
   score(5000, 2000),
-  { id: 'rush', what: 'Win 3,000 fans in a rush', goal: 3000, fans: 2000, room: 'lobby', has: (save) => save.rush },
-  { id: 'plates', what: 'Empty 20 plates', goal: 20, fans: 1500, room: 'dinner', has: (save) => total(save.eaten) },
+  { id: 'rush', what: 'Win {n} fans in a rush', goal: 3000, fans: 2000, room: 'lobby', has: (save) => save.rush },
+  { id: 'plates', what: 'Empty {n} plates', goal: 20, fans: 1500, room: 'dinner', has: (save) => total(save.eaten) },
   judge('disco', 'disco balls', 25, 1500),
-  { id: 'medals', what: 'Win 5 medals', goal: 5, fans: 2500, room: 'shame', has: (save) => save.medals.length },
+  { id: 'medals', what: 'Win {n} medals', goal: 5, fans: 2500, room: 'shame', has: (save) => save.medals.length },
   once('giant', 'Stare down a giant', 2500, 'lobby'),
   once('halparke', 'Find its Kurdish dance', 1500, 'drama'),
   once('feast', 'Search for fireworks', 900, 'lobby'),
-  { id: 'copy-10', what: 'Copy the bird, a row of 10', goal: 10, fans: 4000, room: 'drama', has: (save) => save.copied },
+  { id: 'copy-10', what: 'Copy the bird, a row of {n}', goal: 10, fans: 4000, room: 'drama', has: (save) => save.copied },
   furnish(8, 5000),
   score(10000, 4000),
   furnish(12, 8000),

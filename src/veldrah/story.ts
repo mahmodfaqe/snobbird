@@ -1,3 +1,4 @@
+import { figures, joined, t } from '../i18n/index.ts';
 import { all, find, wait } from '../shared/dom.ts';
 import { LATER, type Chapter } from './chapters.ts';
 
@@ -11,10 +12,10 @@ export function setUpStory(calm: boolean, onTurn: (chapter: Chapter, index: numb
   const first = find<HTMLElement>('.columns', book);
   const chapters: Chapter[] = [
     { title: title.textContent, hour: 1, lines: all('p', first).map((p) => p.textContent) },
-    ...LATER,
+    ...LATER.map(({ title, hour, lines }) => ({ title: t(title), hour, lines: lines.map((line) => t(line)) })),
   ];
   // every page lies in the same place, so the longest one sets the height and the arrows never move
-  const pages = [first, ...LATER.map(({ lines }) => {
+  const pages = [first, ...chapters.slice(1).map(({ lines }) => {
     const page = document.createElement('div');
     page.className = 'columns is-off';
     page.append(...lines.map((line) => {
@@ -38,8 +39,8 @@ export function setUpStory(calm: boolean, onTurn: (chapter: Chapter, index: numb
     if (mine !== turn) return;
     pages.forEach((page, i) => page.classList.toggle('is-off', i !== at));
     title.textContent = chapter.title;
-    number.textContent = `0${at + 1}`;
-    says.textContent = `Chapter ${at + 1} of ${chapters.length}: ${chapter.title}`;
+    number.textContent = figures(`0${at + 1}`);
+    says.textContent = t('Chapter {n} of {all}: {title}', { n: at + 1, all: chapters.length, title: chapter.title });
     story.classList.remove('is-turning', 'is-turned');
     void story.offsetWidth;
     story.classList.add('is-turned');
@@ -50,7 +51,7 @@ export function setUpStory(calm: boolean, onTurn: (chapter: Chapter, index: numb
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.target instanceof HTMLInputElement) return;
     if (story.closest('.is-film')) return;
-    if (e.key === 'ArrowRight') void show(at + 1);
-    if (e.key === 'ArrowLeft') void show(at - 1);
+    if (e.key === (joined ? 'ArrowLeft' : 'ArrowRight')) void show(at + 1);
+    if (e.key === (joined ? 'ArrowRight' : 'ArrowLeft')) void show(at - 1);
   });
 }

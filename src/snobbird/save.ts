@@ -1,3 +1,4 @@
+import { figures, t } from '../i18n/index.ts';
 import type { Extra } from './bird/wardrobe.ts';
 import type { Dish, Toy } from './game/rules.ts';
 import type { Mail } from './mail.ts';
@@ -82,7 +83,7 @@ export function follow(save: Save, changed: () => void): void {
 
 /** 950, 12.4k, 1.2m */
 export function short(n: number): string {
-  if (n < 1000) return String(n);
-  if (n < 999950) return `${(Math.floor(n / 100) / 10).toFixed(1).replace(/\.0$/, '')}k`;
-  return `${(Math.floor(n / 1e5) / 10).toFixed(1).replace(/\.0$/, '')}m`;
+  if (n < 1000) return figures(String(n));
+  if (n < 999950) return t('{n}k', { n: figures((Math.floor(n / 100) / 10).toFixed(1).replace(/\.0$/, '')) });
+  return t('{n}m', { n: figures((Math.floor(n / 1e5) / 10).toFixed(1).replace(/\.0$/, '')) });
 }

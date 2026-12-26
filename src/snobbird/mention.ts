@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { find } from '../shared/dom.ts';
 
 const ADDRESS = 'https://mahmodfaqe.github.io/snobbird/';
@@ -62,7 +63,7 @@ export function setUpMention({ best, bird, mentioned, missing }: MentionHooks): 
     friend.value = to;
     self.value = from;
     if (!to) {
-      note.textContent = 'It needs a name to look down on.';
+      note.textContent = t('It needs a name to look down on.');
       friend.focus();
       missing();
       return;
@@ -74,7 +75,7 @@ export function setUpMention({ best, bird, mentioned, missing }: MentionHooks): 
     }
     const beat = best();
     const url = link({ to, from, beat });
-    const text = `@${to}, ${bird()} is judging you.${beat ? ` Beat ${beat.toLocaleString('en')} fans.` : ''}`;
+    const text = `${t('{friend}, {bird} is judging you.', { friend: `@${to}`, bird: bird() })}${beat ? ` ${t('Beat {n} fans.', { n: beat })}` : ''}`;
     note.textContent = '';
     const done = (): void => mentioned(to);
     const copy = (): void => {
@@ -84,7 +85,7 @@ export function setUpMention({ best, bird, mentioned, missing }: MentionHooks): 
         done();
         return;
       }
-      navigator.clipboard.writeText(`${text} ${url}`).then(() => { note.textContent = 'Copied. Paste it wherever they will see it.'; }, fail).then(done);
+      navigator.clipboard.writeText(`${text} ${url}`).then(() => { note.textContent = t('Copied. Paste it wherever they will see it.'); }, fail).then(done);
     };
     if (matchMedia('(pointer: coarse)').matches && navigator.share) {
       navigator.share({ text, url }).then(done, (error: unknown) => {

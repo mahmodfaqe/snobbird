@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { all, find } from '../shared/dom.ts';
 import type { Gesture } from './gestures.ts';
 import type { Act } from './performer.ts';
@@ -55,7 +56,7 @@ export class Mimic {
     if (n !== this.row[this.at]) {
       const done = this.row.length - 1;
       this.stop();
-      this.line.textContent = done ? `Wrong. You copied a row of ${done}.` : 'Wrong. That was the first one.';
+      this.line.textContent = done ? t('Wrong. You copied a row of {n}.', { n: done }) : t('Wrong. That was the first one.');
       this.hooks.wrong();
       return;
     }
@@ -64,7 +65,7 @@ export class Mimic {
     if (this.at < this.row.length) return;
     const { length } = this.row;
     this.at = -1;
-    this.line.textContent = `Row of ${length}. ${length * PAY} new fans.`;
+    this.line.textContent = t('Row of {n}. {fans} new fans.', { n: length, fans: length * PAY });
     this.grow();
     this.wait(1.5, () => this.show());
     this.hooks.right(length, length * PAY);
@@ -86,7 +87,7 @@ export class Mimic {
     this.label();
     this.hooks.began();
     this.grow();
-    this.line.textContent = 'Watch.';
+    this.line.textContent = t('Watch.');
     this.wait(0.7, () => this.show());
   }
 
@@ -100,7 +101,7 @@ export class Mimic {
 
   private show(): void {
     this.clear();
-    this.line.textContent = 'Watch.';
+    this.line.textContent = t('Watch.');
     const step = Math.max(PACE.least, PACE.first - PACE.faster * (this.row.length - 1));
     this.row.forEach((n, i) => this.wait(i * step, () => {
       this.make(n, step * 0.8);
@@ -108,7 +109,7 @@ export class Mimic {
     }));
     this.wait(this.row.length * step, () => {
       this.at = 0;
-      this.line.textContent = 'Your turn.';
+      this.line.textContent = t('Your turn.');
     });
   }
 
@@ -135,6 +136,6 @@ export class Mimic {
   }
 
   private label(): void {
-    this.toggle.textContent = this.on ? 'Enough' : 'Copy the bird';
+    this.toggle.textContent = t(this.on ? 'Enough' : 'Copy the bird');
   }
 }
