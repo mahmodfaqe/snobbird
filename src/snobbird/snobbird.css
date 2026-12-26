@@ -620,6 +620,12 @@ a {
   transition: background-color 0.25s, scale 0.3s var(--spring);
 }
 
+.acts svg {
+  width: 1.5em;
+  height: 1.5em;
+  margin: 0 auto;
+}
+
 :is(.flock, .acts, .knits, .extras) button:hover {
   background: rgb(255 243 205 / 0.28);
 }

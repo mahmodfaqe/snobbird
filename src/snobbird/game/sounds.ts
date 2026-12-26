@@ -1,12 +1,16 @@
+import { GASP, HAS } from '../laugh.ts';
+
 /** long enough for the last notes, in milliseconds */
 const QUIET_AFTER = 2500;
 
-/** Small sounds made on the spot. Nothing plays before the visitor starts the game or orders a dish. */
+/** Small sounds made on the spot. Nothing plays before the visitor starts the game, orders a dish or asks for a laugh. */
 export class Sounds {
   on: boolean;
   private resting = 0;
   private context: AudioContext | null = null;
   private out: GainNode | null = null;
+  /** the laugh that is running, which can be cut short */
+  private voice: GainNode | null = null;
 
   constructor(on: boolean) {
     this.on = on;
@@ -96,6 +100,58 @@ export class Sounds {
     this.tone('triangle', 523, 392, 1.1, 0.2);
   }
 
+  /** The whole laugh at once, in time with the bill. */
+  laugh(): void {
+    this.hush();
+    if (!this.on || !this.context || !this.out) return;
+    const { context } = this;
+    const voice = this.voice = context.createGain();
+    voice.gain.value = 1.8;
+    voice.connect(this.out);
+    // what escapes while it still holds it in
+    this.puff(0.1, 900, 0.5, 0.2, 900, voice);
+    this.puff(0.14, 1100, 0.7, 0.42, 1100, voice);
+    for (const { at, length, pitch, loud } of HAS) {
+      this.puff(0.07, 1500, loud * 0.45, at - 0.03, 1500, voice);
+      this.call(pitch, length, loud, at, voice);
+    }
+    this.puff(0.2, 900, 0.55, GASP, 2400, voice);
+  }
+
+  /** Cuts a laugh short. */
+  hush(): void {
+    if (this.voice && this.context) this.voice.gain.setTargetAtTime(0, this.context.currentTime, 0.02);
+    this.voice = null;
+  }
+
+  /** One "ha": a buzzing voice through the three resonances of an open throat. */
+  private call(pitch: number, length: number, loud: number, wait: number, to: AudioNode): void {
+    const { context } = this;
+    if (!context) return;
+    const at = context.currentTime + wait;
+    const osc = context.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(pitch * 0.92, at);
+    osc.frequency.exponentialRampToValueAtTime(pitch * 1.08, at + 0.04);
+    osc.frequency.exponentialRampToValueAtTime(pitch * 0.76, at + length);
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(loud, at + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    for (const [frequency, q, share] of [[880, 4, 1], [1350, 6, 0.7], [2900, 8, 0.3]]) {
+      const throat = context.createBiquadFilter();
+      throat.type = 'bandpass';
+      throat.frequency.value = frequency;
+      throat.Q.value = q;
+      const part = context.createGain();
+      part.gain.value = share;
+      osc.connect(throat).connect(part).connect(gain);
+    }
+    gain.connect(to);
+    osc.start(at);
+    osc.stop(at + length + 0.03);
+  }
+
   level(): void {
     [523, 659, 784].forEach((f, i) => this.tone('triangle', f, f, 0.22, 0.46, i * 0.085));
   }
@@ -121,8 +177,8 @@ export class Sounds {
   }
 
   /** Breath of noise around a pitch, which can glide to another one. */
-  private puff(length: number, pitch: number, loud: number, wait = 0, to = pitch): void {
-    if (!this.on || !this.context || !this.out) return;
+  private puff(length: number, pitch: number, loud: number, wait = 0, to = pitch, into: AudioNode | null = this.out): void {
+    if (!this.on || !this.context || !into) return;
     const { context } = this;
     const many = Math.ceil(context.sampleRate * length);
     const noise = context.createBuffer(1, many, context.sampleRate);
@@ -143,7 +199,7 @@ export class Sounds {
     filter.frequency.exponentialRampToValueAtTime(to, at + length);
     const gain = context.createGain();
     gain.gain.value = loud;
-    source.connect(filter).connect(gain).connect(this.out);
+    source.connect(filter).connect(gain).connect(into);
     source.start(at);
   }
 }

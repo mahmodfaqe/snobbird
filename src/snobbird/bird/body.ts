@@ -177,6 +177,7 @@ function horn(half: number, uniforms: Uniforms): ShaderMaterial {
         vec3 p = position;
         if (uHalf == ${f(UPPER)}) p += raise(p);
         if (uHalf == ${f(LOWER)}) p += jaw(p.x);
+        p += smile(position.x);
         vec4 world = modelMatrix * vec4(p, 1.0);
         vWorld = world.xyz;
         gl_Position = projectionMatrix * viewMatrix * world;
@@ -305,7 +306,7 @@ function throat(uniforms: Uniforms): ShaderMaterial {
         float hide = smoothstep(0.66, 0.5, abs(position.x));
         vec3 high = vec3(position.x, lip + 0.03 * hide, position.z - 0.03);
         vec3 low = vec3(position.x, lip - 0.035 * hide, position.z - 0.045) + jaw(position.x);
-        vec3 p = mix(high + raise(high), low, position.y);
+        vec3 p = mix(high + raise(high), low, position.y) + smile(position.x);
         gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
       }
     `,

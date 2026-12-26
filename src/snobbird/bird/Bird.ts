@@ -1,5 +1,5 @@
 import {
-  Euler, Group, Matrix4, PerspectiveCamera, Quaternion, Scene, Vector2, Vector3, Vector4, WebGLRenderer,
+  Euler, Group, Matrix4, PerspectiveCamera, Quaternion, Scene, Vector3, Vector4, WebGLRenderer,
 } from 'three';
 import { JOINT_HEAD, JOINT_NECK, NECK } from './anatomy.ts';
 import { Arms } from './arms.ts';
@@ -56,7 +56,7 @@ export class Bird {
     uHeadTurn: { value: new Vector4(0, 0, 0, 1) },
     uNeckTurn: { value: new Vector4(0, 0, 0, 1) },
     uDrag: { value: new Vector3() },
-    uGape: { value: new Vector2() },
+    uGape: { value: new Vector3() },
     uMeal: { value: new Vector3() },
     uThin: { value: 1 },
     uBone: { value: Array.from({ length: 4 }, () => new Vector4(0, -50, 0, 0.1)) },
@@ -168,7 +168,7 @@ export class Bird {
     (this.uniforms.uNeckTurn.value as Vector4).copy(this.neckTurn as unknown as Vector4);
     (this.uniforms.uDrag.value as Vector3).set(pose.dragX, pose.dragY, 0);
     this.beak.open(pose.gape > 0.004);
-    (this.uniforms.uGape.value as Vector2).set(pose.gape, pose.chew);
+    (this.uniforms.uGape.value as Vector3).set(pose.gape, pose.chew, pose.smile);
     (this.uniforms.uMeal.value as Vector3).set(pose.gulp, pose.lump, pose.stuffed);
 
     joint(this.head.matrix, this.headTurn, JOINT_HEAD.low, JOINT_HEAD.high);

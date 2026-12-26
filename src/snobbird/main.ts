@@ -7,6 +7,7 @@ import { EXTRAS, isNecklace, KNITS } from './closet.ts';
 import type { Dinner } from './dinner.ts';
 import type { Dish, Tally } from './game/rules.ts';
 import { Sounds } from './game/sounds.ts';
+import { BURST, SOBER } from './laugh.ts';
 import { award, NO_DEEDS } from './medals.ts';
 import { setUpNav } from './nav.ts';
 import { Performer, type Mood } from './performer.ts';
@@ -59,6 +60,7 @@ addEventListener('pointerdown', () => { keyboard = false; }, true);
 let lastPoke = -Infinity;
 let inside: ReturnType<typeof part> = null;
 let script: number[] = [];
+let laugh: number[] = [];
 let lastGame: Tally | null = null;
 let dinner: Dinner | null = null;
 let kitchen: 'coming' | 'open' | 'never' = 'coming';
@@ -80,7 +82,31 @@ function dress(): void {
   find('#canvas').setAttribute('aria-label', `${rooms.character.name}, a sulking ostrich in a knitted turtleneck (${knit.name.toLowerCase()})${extras}, wings folded. Eyes and head follow your pointer.`);
 }
 
+/** It laughs, and is ashamed of it at once. */
+function crackUp(): void {
+  sounds.wake();
+  sounds.laugh();
+  temper.hush();
+  laugh = [
+    window.setTimeout(() => temper.say('ha ha ha', (SOBER - BURST) * 1000 - 200), BURST * 1000),
+    window.setTimeout(() => {
+      temper.say('hmph', 2000);
+      sober();
+    }, SOBER * 1000),
+  ];
+}
+
+/** Ends a laugh, also one that something else has interrupted. */
+function sober(): void {
+  if (laugh.length === 0) return;
+  laugh.forEach((id) => clearTimeout(id));
+  laugh = [];
+  sounds.hush();
+  sounds.rest();
+}
+
 function walk(): void {
+  sober();
   if (view.bird) runway.start(view.bird, performer, rooms.character, dress);
   else temper.say('nope');
 }
@@ -101,6 +127,7 @@ function serve(dish: Dish): void {
     return;
   }
   stopScript();
+  sober();
   performer.endAct();
   temper.hush();
   sounds.wake();
@@ -117,8 +144,11 @@ function serve(dish: Dish): void {
 const rooms = new Rooms(save, {
   dress,
   act: (name) => {
+    sober();
     performer.release();
+    if (name === 'laugh') crackUp();
     performer.perform(name);
+    if (name === 'laugh') return;
     if (name === 'gasp' || name === 'faint') temper.hush();
     else temper.say(name === 'roll' ? 'ugh' : name === 'stop' ? 'nope' : name === 'clap' ? 'meh' : 'hmph', 2000);
   },
@@ -147,6 +177,7 @@ const rooms = new Rooms(save, {
 const play = new Play(view, performer, temper, cursor, sounds, save, {
   began: () => {
     stopScript();
+    sober();
     if (runway.walking) runway.stop();
     dress();
   },

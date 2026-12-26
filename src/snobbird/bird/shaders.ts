@@ -67,7 +67,7 @@ vec3 display(vec3 c) {
 
 /** The line between the halves of the bill, and how far the lower one moves when it opens. x: open, y: chewing */
 export const BILL = /* glsl */ `
-uniform vec2 uGape;
+uniform vec3 uGape;
 float mouth(float x) {
   float a = abs(x);
   return -0.352 - 0.03 * exp(-x * x / 0.016) - 0.135 * pow(a / 0.7, 2.6);
@@ -79,6 +79,10 @@ vec3 jaw(float x) {
 }
 vec3 raise(vec3 p) {
   return vec3(0.0, uGape.x * 0.035 * smoothstep(0.3, 0.8, p.z) * smoothstep(0.66, 0.2, abs(p.x)), 0.0);
+}
+/** The corners of the bill go up, for once. */
+vec3 smile(float x) {
+  return vec3(0.0, uGape.z * 0.24 * pow(min(abs(x) / 0.7, 1.1), 2.2), 0.0);
 }
 `;
 

@@ -72,6 +72,8 @@ export interface Pose {
   /** How far the bill is open, 0 to 1, and how far the lower half is pushed aside while chewing. */
   gape: number;
   chew: number;
+  /** Corners of the bill lifted, 0 to 1. */
+  smile: number;
   /** Full cheeks, 0 to 1. */
   stuffed: number;
   /** Something on its way down the neck: its height in head units and its size, 0 to 1. */
@@ -91,6 +93,6 @@ export interface Pose {
 export const restPose = (): Pose => ({
   yaw: 0, pitch: 0, roll: 0, lean: 0, bow: 0, gazeX: 0, gazeY: 0,
   leftLid: 0.64, rightLid: 0.64, squint: 0.3, pupil: 0.435,
-  dragX: 0, dragY: 0, breath: 0, gape: 0, chew: 0, stuffed: 0, gulp: -0.7, lump: 0,
+  dragX: 0, dragY: 0, breath: 0, gape: 0, chew: 0, smile: 0, stuffed: 0, gulp: -0.7, lump: 0,
   turn: 0, tip: 0, shrug: 0, step: 0, stride: 0, arms: folded(),
 });

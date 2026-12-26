@@ -1,5 +1,6 @@
 import { facing, folded, type ArmPose, type Triple } from './bird/pose.ts';
 import { mix, smoothstep } from './bird/sdf.ts';
+import { BURST, heave, SPENT } from './laugh.ts';
 
 /** What both arms and the trunk do at one moment. */
 export interface Stance {
@@ -100,6 +101,17 @@ export const GESTURES = {
     const open = t < 0.45 ? 1 : 1 - gap ** 3;
     const hand = arm([0.12 + 0.42 * open, -2.35, 1.12], [-0.12 - 0.1 * open, 0.8, 0.6], [1, 0.12, 0.1 * open], { bend: OPEN, fan: 0.2 });
     return { arms: [hand, { ...hand, wrist: [hand.wrist[0], hand.wrist[1] - 0.05, hand.wrist[2]] }], haste: 3 };
+  },
+  /** A hand over the bill until it is too late, then both on the belly, and a tear to wipe off. */
+  laugh: (t: number, which: number) => {
+    const shake = heave(t);
+    const belly = arm([0.2, -2.72 + shake * 0.07, 1.0], [-0.92, 0.2, -0.2], [-0.1, 0.2, 0.95], { fan: 0.5 });
+    const lead = t < BURST
+      ? arm([0.34, -1.3, 1.25], [-0.5, 0.86, 0.02], [0.1, 0, 1], { fan: 0.15, onHead: 1 })
+      : t < SPENT
+        ? arm([0.24, -2.38 + shake * 0.07, 1.1], [-0.85, 0.42, -0.2], [0, 0.2, 0.95], { fan: 0.6 })
+        : arm([0.86 + Math.sin(t * 9) * 0.04, -0.72, 0.92], [-0.3, 0.95, 0.02], [0.6, 0, 0.8], { bend: [0.05, 0.6, 0.66, 0.7, 0.4], fan: 0.1, onHead: 1 });
+    return { arms: one(which, lead, belly), haste: 2.4, shrug: t < BURST ? 0.1 + Math.sin(t * 42) * 0.02 : shake * 0.16 };
   },
   /** Chin on the hand, a finger along the cheek. */
   judge: (_t: number, which: number) => ({

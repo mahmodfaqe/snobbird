@@ -48,6 +48,7 @@ npm run dev
 | `src/snobbird/bird/` | The bird: shape, down, eyes, lids, knitted sweater, arms and hands, legs, necklaces and other extras, food, and the things that fly at it |
 | `src/snobbird/performer.ts` | Turns pointer movement, pokes and scenes into poses |
 | `src/snobbird/gestures.ts`, `limb.ts` | What the wings can say, and the springs that take them from one gesture to the next |
+| `src/snobbird/laugh.ts` | When each "ha" of the laugh falls, for the bill, the wings and the sound |
 | `src/snobbird/game/` | Rules, feathers and sounds of the game; `play.ts` runs it on the page |
 | `src/snobbird/rooms.ts` | The rooms of the menu |
 | `src/snobbird/dinner.ts` | Serves a dish and lets the bird eat it; the food itself is in `bird/recipes.ts` |

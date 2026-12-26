@@ -75,6 +75,7 @@ export class Play {
         save.sound = sounds.on = !sounds.on;
         mark();
         if (save.sound) sounds.wake();
+        else sounds.hush();
         keep(save);
       });
     }
