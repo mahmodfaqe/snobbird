@@ -14,7 +14,7 @@ export interface Mission {
 }
 
 /** What has to be seen once. The acts have the names they have in the drama club. */
-export const ACTS = ['side', 'roll', 'gasp', 'faint', 'stop', 'clap', 'laugh'];
+export const ACTS = ['side', 'roll', 'gasp', 'faint', 'stop', 'clap', 'laugh', 'sneeze', 'dance'];
 
 const total = (counts: Partial<Record<string, number>>): number => Object.values(counts).reduce<number>((all, n) => all + (n ?? 0), 0);
 const judge = (kind: Toy, many: string, goal: number, fans: number): Mission => ({
@@ -46,10 +46,13 @@ const MISSIONS: Mission[] = [
   once('runway', 'Send it down the runway', 400, 'runway'),
   score(2000, 800),
   { id: 'acts', what: 'See every act of the drama club', goal: ACTS.length, fans: 800, room: 'drama', has: (save) => ACTS.filter((act) => save.seen.includes(act)).length },
+  once('dance', 'Make it dance', 500, 'drama'),
   once('mention', 'Mention a friend', 500, 'mention'),
   judge('duck', 'ducks', 15, 900),
+  once('glare', 'Use the glare in a game', 700, 'lobby'),
   { id: 'necklace', what: 'Buy a necklace', goal: 1, fans: 1000, room: 'shop', has: (save) => Number(save.owned.some(isNecklace)) },
   crowd(100, 1500),
+  once('gold', 'Judge something made of gold', 1200, 'lobby'),
   once('portrait', 'Take its portrait', 400, 'lobby'),
   furnish(4, 2000),
   score(5000, 2000),
@@ -58,6 +61,7 @@ const MISSIONS: Mission[] = [
   { id: 'medals', what: 'Win 5 medals', goal: 5, fans: 2500, room: 'shame', has: (save) => save.medals.length },
   furnish(8, 5000),
   score(10000, 4000),
+  furnish(12, 8000),
 ];
 
 /** how many are open at the same time */

@@ -29,5 +29,11 @@ export const SLOW = 0.3;
 /** how many have to be judged before the next level */
 export const PER_LEVEL = 8;
 
+/** how often what comes is made of gold, and how many times the fans it brings */
+export const GOLDEN = 0.08;
+export const CARAT = 5;
+/** how many have to be judged before the glare is ready */
+export const CHARGE = 12;
+
 /** Points are multiplied by one more for every quarter of drama. */
 export const times = (drama: number): number => 1 + Math.min(4, Math.floor(drama / 25));

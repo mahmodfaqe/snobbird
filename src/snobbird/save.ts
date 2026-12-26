@@ -1,5 +1,6 @@
 import type { Extra } from './bird/wardrobe.ts';
 import type { Dish, Toy } from './game/rules.ts';
+import type { Mail } from './mail.ts';
 
 /** What is kept between visits, on this device and in the account if there is one. */
 export interface Save {
@@ -16,13 +17,14 @@ export interface Save {
   missions: string[];
   /** acts and other things that have happened at least once */
   seen: string[];
+  mail: Mail;
   sound: boolean;
 }
 
 const KEY = 'snobbird';
 
 export const fresh = (): Save => ({
-  fans: 12400, best: 0, judged: {}, eaten: {}, owned: ['cherry'], bird: 'snobsworth', knit: 'cherry', extras: [], medals: [], missions: [], seen: [], sound: true,
+  fans: 12400, best: 0, judged: {}, eaten: {}, owned: ['cherry'], bird: 'snobsworth', knit: 'cherry', extras: [], medals: [], missions: [], seen: [], mail: { day: '', row: 0 }, sound: true,
 });
 
 export function load(): Save {
@@ -45,6 +47,7 @@ export function repair(kept: Partial<Save>): Save {
       Object.assign(save, { [key]: value });
     }
   }
+  if (typeof save.mail.day !== 'string' || !(save.mail.row >= 0)) save.mail = fresh().mail;
   if (kept.sound === false) save.sound = false;
   if (kept.fans === 0) save.fans = 0;
   return save;

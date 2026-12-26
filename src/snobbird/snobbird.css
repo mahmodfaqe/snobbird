@@ -563,9 +563,9 @@ a {
 
 .flock {
   display: grid;
-  gap: calc(var(--u) * 12);
+  gap: calc(var(--u) * 9);
   width: max(210px, calc(var(--u) * 470));
-  margin-top: calc(var(--u) * 42);
+  margin-top: calc(var(--u) * 26);
 }
 
 .flock button {
@@ -574,7 +574,7 @@ a {
   column-gap: calc(var(--u) * 20);
   align-items: center;
   width: 100%;
-  padding: calc(var(--u) * 11) calc(var(--u) * 26) calc(var(--u) * 11) calc(var(--u) * 14);
+  padding: calc(var(--u) * 8) calc(var(--u) * 26) calc(var(--u) * 8) calc(var(--u) * 14);
   border-radius: 999px;
   background: rgb(255 243 205 / 0.13);
   text-align: left;
@@ -583,8 +583,13 @@ a {
 
 .flock svg {
   grid-row: 1 / 3;
-  width: max(34px, calc(var(--u) * 70));
-  height: max(34px, calc(var(--u) * 70));
+  width: max(32px, calc(var(--u) * 58));
+  height: max(32px, calc(var(--u) * 58));
+}
+
+.flock .is-locked svg {
+  opacity: 0.5;
+  filter: brightness(0.35);
 }
 
 .flock b {
@@ -612,7 +617,7 @@ a {
 
 .acts button {
   width: 100%;
-  height: max(44px, calc(var(--u) * 96));
+  height: max(38px, calc(var(--u) * 80));
   border-radius: 999px;
   background: rgb(255 243 205 / 0.15);
   font-size: max(14px, calc(var(--u) * 27));
@@ -747,7 +752,7 @@ a {
 
 .knits {
   display: flex;
-  gap: calc(var(--u) * 10);
+  gap: calc(var(--u) * 6);
   margin-top: calc(var(--u) * 34);
 }
 
@@ -755,14 +760,14 @@ a {
   display: grid;
   justify-items: center;
   gap: calc(var(--u) * 7);
-  width: max(42px, calc(var(--u) * 92));
+  width: max(38px, calc(var(--u) * 74));
   padding: calc(var(--u) * 9) 0 calc(var(--u) * 8);
   border-radius: calc(var(--u) * 26);
   transition: background-color 0.25s;
 }
 
 .knits i {
-  width: max(30px, calc(var(--u) * 62));
+  width: max(26px, calc(var(--u) * 52));
   aspect-ratio: 1;
   border-radius: 50%;
   box-shadow: 0 0 0 calc(var(--u) * 4) rgb(255 243 205 / 0.3);
@@ -950,6 +955,39 @@ a {
 .hint.is-told {
   opacity: 1;
 }
+
+/* the ring around the eye fills up with everything that is judged */
+.power {
+  position: absolute;
+  right: calc(var(--u) * 60);
+  bottom: calc(var(--u) * 60);
+  display: grid;
+  place-items: center;
+  width: max(64px, calc(var(--u) * 124));
+  height: max(64px, calc(var(--u) * 124));
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--wine) 82%, transparent 84%),
+    conic-gradient(var(--coral) calc(var(--v, 0) * 100%), rgb(255 243 205 / 0.34) 0);
+  color: rgb(251 249 239 / 0.5);
+  pointer-events: auto;
+  transition: scale 0.3s var(--spring), color 0.2s;
+}
+
+.power svg {
+  width: 54%;
+}
+
+.power[aria-disabled="false"] {
+  color: var(--cream);
+  animation: charged 1s ease-in-out infinite alternate;
+}
+
+.power:active {
+  scale: 0.93;
+}
+
+@keyframes charged { to { transform: scale(1.09); } }
 
 .hud-tools {
   position: absolute;
@@ -1524,6 +1562,9 @@ dialog:not([open]) {
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 160'%3E%3Cpath fill='%238f2c48' fill-opacity='.5' d='M0 0h60v160H0z'/%3E%3Cg fill='%23f6dc93' fill-opacity='.62'%3E%3Cpath d='M30 18q20 26 0 52-20-26 0-52zM30 58q24-4 26 18-20 4-26-18zM30 58q-24-4-26 18 20 4 26-18zM90 98q20 26 0 52-20-26 0-52zM90 138q24-4 26 18-20 4-26-18zM90 138q-24-4-26 18 20 4 26-18z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / calc(var(--k) * 90);
 }
 
+.home.is-day { --sky-a: #6fa8cf; --sky-b: #a9cfe0; --sky-c: #e6f0dc; --orb: #ffe07a; --rise: -58px; --hill: #7f9a72; --field: #5d7c3e; }
+.home.is-night { --sky-a: #11183a; --sky-b: #2a2f5c; --sky-c: #56507c; --orb: #f4f0dc; --rise: -40px; --stars: 1; --hill: #2c3047; --field: #1d2433; }
+
 .home-floor {
   position: absolute;
   inset: calc(var(--k) * var(--ground)) 0 0;
@@ -1578,7 +1619,21 @@ dialog:not([open]) {
 .home-plant { --x: -985; --y: 590; --w: 172; }
 .home-lamp { --x: -365; --y: 480; --w: 138; }
 .home-chandelier { --x: 175; --y: -20; --w: 270; }
+.home-clock { --x: -478; --y: 474; --w: 112; }
+.home-rug { --x: -900; --y: 915; --w: 640; }
+.home-cat { --x: -660; --y: 712; --w: 150; }
+.home-gramophone { --x: -480; --y: 760; --w: 190; }
 .home-plant, .home-lamp { z-index: 1; }
+.home-cat { z-index: 2; }
+.home-gramophone { z-index: 3; }
+
+.home-cat .tail {
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+  animation: tail 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes tail { to { transform: rotate(-16deg); } }
 
 .is-home :is(.side-eye, .bird::before) {
   visibility: hidden;
@@ -1606,6 +1661,22 @@ dialog:not([open]) {
 .house svg {
   width: 88%;
   height: 88%;
+}
+
+.house {
+  margin-top: calc(var(--u) * 16);
+}
+
+.house button {
+  padding: calc(var(--u) * 7) calc(var(--u) * 4) calc(var(--u) * 9);
+}
+
+.house i {
+  width: max(40px, calc(var(--u) * 88));
+}
+
+.house b {
+  font-size: max(11px, calc(var(--u) * 19.5));
 }
 
 .house .is-locked i {
@@ -2374,9 +2445,10 @@ dialog:not([open]) {
   .medal { margin: 9px 0 0 2px; font-size: 15px; }
   .best b { font-size: 30px; }
 
-  .knits { justify-content: space-between; gap: 4px; max-width: 420px; }
-  .knits button { width: 58px; gap: 5px; padding: 7px 0; border-radius: 16px; }
-  .knits i { width: 40px; }
+  .knits { gap: 3px; max-width: 420px; }
+  .knits li { flex: 1 1 0; min-width: 0; }
+  .knits button { width: 100%; gap: 5px; padding: 7px 0; border-radius: 16px; }
+  .knits i { width: min(36px, 78%); }
   :is(.knits, .extras) small { font-size: 12.5px; }
 
   .extras { gap: 8px; margin-top: 10px; }
@@ -2407,6 +2479,9 @@ dialog:not([open]) {
   .mention input { height: 52px; font-size: 18px; }
   .mention p { font-size: 15px; }
   .house { margin-top: 16px; }
+  .house button { padding: 8px 3px 10px; }
+  .house i { width: min(60px, 100%); }
+  .house b { font-size: clamp(11px, 3.3vw, 15px); }
 
   /* the room takes the place of the picture, one part of its height is the measure */
   .home {
@@ -2424,6 +2499,10 @@ dialog:not([open]) {
   .home-plant { --x: -470; --y: 500; --w: 200; }
   .home-lamp { --x: 285; --y: 480; --w: 135; }
   .home-chandelier { --x: 190; --y: 20; --w: 245; }
+  .home-clock { --x: -400; --y: 432; --w: 100; }
+  .home-rug { --x: -430; --y: 890; --w: 860; }
+  .home-cat { --x: 230; --y: 560; --w: 150; }
+  .home-gramophone { --x: -440; --y: 700; --w: 175; }
 
   .result { gap: 26px; margin: 12px 0 0 2px; }
   .result dt { font-size: 10.5px; }
@@ -2445,6 +2524,8 @@ dialog:not([open]) {
   .score span { font-size: 11px; text-align: right; }
   .score i { position: static; font-size: 17px; }
   .hint { top: max(94px, calc(env(safe-area-inset-top) + 80px)); font-size: 18px; }
+
+  .power { right: 16px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 78px); width: 72px; height: 72px; }
 
   .hud-tools {
     top: max(14px, env(safe-area-inset-top));

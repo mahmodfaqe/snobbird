@@ -1,0 +1,28 @@
+/** Beats in a second, and what the band plays. The steps and the sound both go by these. */
+export const TEMPO = 2.1;
+const BARS = 4;
+/** seconds the dance takes */
+export const DANCE = (BARS * 4) / TEMPO;
+
+export interface Note {
+  /** in beats from the start */
+  at: number;
+  length: number;
+  /** half tones above the A of 220 hertz */
+  tone: number;
+}
+
+const line = (step: number, length: number, tones: (number | null)[]): Note[] =>
+  tones.flatMap((tone, i) => (tone === null ? [] : [{ at: i * step, length, tone }]));
+
+/** A small swinging tune in A minor, half a beat to a sign. */
+export const TUNE = line(0.5, 0.42, [
+  12, null, 15, 12, 19, null, 15, null, 17, null, 20, 17, 24, null, null, 20,
+  19, null, 16, 19, 23, null, 19, null, 24, 23, 20, 19, 12, null, 12, null,
+]);
+/** Bass on the first and third beat of a bar. */
+export const BASS = line(2, 0.8, [-12, -5, -7, 0, -5, -1, -12, -12]);
+/** Chords on the beats between. */
+export const CHORDS: [number, number[]][] = [
+  [1, [3, 7]], [3, [3, 7]], [5, [5, 8]], [7, [5, 8]], [9, [4, 7]], [11, [4, 7]], [13, [3, 7]],
+];

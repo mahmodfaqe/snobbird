@@ -161,6 +161,8 @@
         <li><button type="button" data-act="stop">The hand</button></li>
         <li><button type="button" data-act="clap">Slow clap</button></li>
         <li><button type="button" data-act="laugh">Laugh</button></li>
+        <li><button type="button" data-act="sneeze">Sneeze</button></li>
+        <li><button type="button" data-act="dance">Dance</button></li>
         <li><button type="button" data-sound aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h4.5L15 5.5v17L8.5 17H4z" fill="currentColor"/><path class="waves" d="M19 10.5a5 5 0 0 1 0 7M22 7.5a9.5 9.5 0 0 1 0 13"/><path class="off" d="m19.5 11 5.5 6m0-6-5.5 6"/></svg></button></li>
       </ul>
     </section>
@@ -291,6 +293,9 @@
     <div class="hud" id="hud" role="group" aria-label="Game" tabindex="-1" hidden>
       <p class="score" translate="no"><b id="score">0</b><span>FANS</span><i id="times">x1</i></p>
       <p class="hint" id="hint" role="status"></p>
+      <button type="button" class="power" id="power" aria-disabled="true" aria-label="The glare: judge everything in sight">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13s3.6-5.5 10-5.5S22 13 22 13s-3.6 5.5-10 5.5S2 13 2 13zM12 10.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6zM3 7l8-3M21 7l-8-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
       <div class="hud-tools">
         <button type="button" id="sound" data-sound aria-pressed="true" aria-label="Sound">
           <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h4.5L15 5.5v17L8.5 17H4z" fill="currentColor"/><path class="waves" d="M19 10.5a5 5 0 0 1 0 7M22 7.5a9.5 9.5 0 0 1 0 13"/><path class="off" d="m19.5 11 5.5 6m0-6-5.5 6"/></svg>

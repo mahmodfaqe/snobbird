@@ -7,11 +7,12 @@ import { EXTRAS, isNecklace, KNITS } from './closet.ts';
 import type { Dinner } from './dinner.ts';
 import type { Dish, Tally } from './game/rules.ts';
 import { Sounds } from './game/sounds.ts';
+import { DANCE } from './dance.ts';
 import { BURST, SOBER } from './laugh.ts';
 import { award, NO_DEEDS } from './medals.ts';
 import { receive, setUpMention } from './mention.ts';
 import { setUpNav } from './nav.ts';
-import { Performer, type Mood } from './performer.ts';
+import { CHOO, Performer, type Mood } from './performer.ts';
 import { Play } from './play.ts';
 import { Portrait } from './portrait.ts';
 import { Rooms, type RoomName } from './rooms.ts';
@@ -62,7 +63,8 @@ addEventListener('pointerdown', () => { keyboard = false; }, true);
 let lastPoke = -Infinity;
 let inside: ReturnType<typeof part> = null;
 let script: number[] = [];
-let laugh: number[] = [];
+/** what is still to come of a laugh, a sneeze or a dance */
+let turn: number[] = [];
 let lastGame: Tally | null = null;
 let dinner: Dinner | null = null;
 let kitchen: 'coming' | 'open' | 'never' = 'coming';
@@ -89,7 +91,7 @@ function crackUp(): void {
   sounds.wake();
   sounds.laugh();
   temper.hush();
-  laugh = [
+  turn = [
     window.setTimeout(() => temper.say('ha ha ha', (SOBER - BURST) * 1000 - 200), BURST * 1000),
     window.setTimeout(() => {
       temper.say('hmph', 2000);
@@ -98,11 +100,34 @@ function crackUp(): void {
   ];
 }
 
-/** Ends a laugh, also one that something else has interrupted. */
+function sneeze(): void {
+  sounds.wake();
+  sounds.sneeze(CHOO);
+  temper.hush();
+  turn = [
+    window.setTimeout(() => temper.say('choo', 1100), CHOO * 1000),
+    window.setTimeout(() => {
+      temper.say('hmph', 1600);
+      sober();
+    }, 2700),
+  ];
+}
+
+function dance(): void {
+  sounds.wake();
+  sounds.tune();
+  temper.hush();
+  turn = [window.setTimeout(() => {
+    temper.say('meh', 2000);
+    sober();
+  }, DANCE * 1000 + 250)];
+}
+
+/** Ends whatever has a sound of its own, also when something else has interrupted it. */
 function sober(): void {
-  if (laugh.length === 0) return;
-  laugh.forEach((id) => clearTimeout(id));
-  laugh = [];
+  if (turn.length === 0) return;
+  turn.forEach((id) => clearTimeout(id));
+  turn = [];
   sounds.hush();
   sounds.rest();
 }
@@ -158,10 +183,11 @@ const rooms = new Rooms(save, {
   act: (name) => {
     sober();
     performer.release();
-    if (name === 'laugh') crackUp();
+    const loud = { laugh: crackUp, sneeze, dance }[name as string];
+    loud?.();
     performer.perform(name);
     witness(name);
-    if (name === 'laugh') return;
+    if (loud) return;
     if (name === 'gasp' || name === 'faint') temper.hush();
     else temper.say(name === 'roll' ? 'ugh' : name === 'stop' ? 'nope' : name === 'clap' ? 'meh' : 'hmph', 2000);
   },
@@ -213,6 +239,11 @@ const play = new Play(view, performer, temper, cursor, sounds, save, {
     settleDare(result.score);
     rooms.open('over');
     land('#again', '#over-title');
+  },
+  struck: () => witness('gold'),
+  glared: () => {
+    runway.fire();
+    witness('glare');
   },
   left: () => route.leaveGame(),
 });

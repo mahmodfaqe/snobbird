@@ -6,6 +6,8 @@ export interface Character {
   name: string;
   neck: string;
   ego: string;
+  /** the level from which it joins the visitor */
+  level?: number;
   coat: Coat;
 }
 
@@ -35,6 +37,22 @@ export const FLOCK: Character[] = [
       iris: 0xb56a30, irisLight: 0xdb9f5d, irisDeep: 0x693613,
     },
   },
+  {
+    id: 'nope', name: 'Count Nope', neck: '3.1m', ego: 'MAX', level: 5, coat: {
+      down: 0x4a4550, cool: 0x37384a, jaw: 0x2a2028, neck: 0x3a353f, bare: 0x4b434d,
+      lid: 0x6d5f78, lidDeep: 0x3b3145,
+      horn: 0xd9b24a, hornEdge: 0xa97f24, hornTop: 0xf0d27c, crease: 0x4f3508,
+      iris: 0xc8433c, irisLight: 0xf08a6c, irisDeep: 0x661418,
+    },
+  },
+  {
+    id: 'ugh', name: 'Madame Ugh', neck: '3.4m', ego: 'MAX', level: 10, coat: {
+      down: 0x9db9c4, cool: 0x7f97b4, jaw: 0x5a6b86, neck: 0x7f9aa8, bare: 0x86969f,
+      lid: 0xb39cc0, lidDeep: 0x6f5a86,
+      horn: 0xe58f9e, hornEdge: 0xbf6478, hornTop: 0xf5bcc3, crease: 0x62202f,
+      iris: 0x8d6bc0, irisLight: 0xc4abe6, irisDeep: 0x452a72,
+    },
+  },
 ];
 
 export interface Knit {
@@ -50,6 +68,8 @@ export const KNITS: Knit[] = [
   { id: 'bottle', name: 'Bottle green', price: 3000, wool: { lit: 0x2f6b4d, deep: 0x11311f, mist: 0x44604f } },
   { id: 'ink', name: 'Ink', price: 4000, wool: { lit: 0x36435f, deep: 0x141a2b, mist: 0x4a4f66 } },
   { id: 'cream', name: 'Cream', price: 4000, wool: { lit: 0xd8c6a1, deep: 0x89734f, mist: 0x9b8a78 } },
+  { id: 'rose', name: 'Rose', price: 5000, wool: { lit: 0xc77387, deep: 0x6d2c40, mist: 0x916a70 } },
+  { id: 'sky', name: 'Sky', price: 7000, wool: { lit: 0x6f9db8, deep: 0x2b4a63, mist: 0x6f8590 } },
 ];
 
 /** The first three go on the head. Of the necklaces only one is worn at a time. */

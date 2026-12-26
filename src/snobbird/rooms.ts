@@ -2,6 +2,7 @@ import { all, find } from '../shared/dom.ts';
 import { EXTRAS, FLOCK, isNecklace, KNITS, type Character } from './closet.ts';
 import { DISHES, TOYS, type Dish } from './game/rules.ts';
 import { standing } from './level.ts';
+import { openMail, today, worth } from './mail.ts';
 import { HOUSE, Mansion } from './mansion.ts';
 import { award, MEDALS, NO_DEEDS } from './medals.ts';
 import { VERDICTS } from './menu.ts';
@@ -109,7 +110,14 @@ export class Rooms {
     find('#who-neck').textContent = character.neck;
     find('#who-fans').textContent = short(save.fans);
     find('#best').textContent = save.best.toLocaleString('en');
-    all<HTMLButtonElement>('#birds button').forEach((b) => mark(b, b.dataset.id === character.id));
+    const { level: reached } = standing(save);
+    all<HTMLButtonElement>('#birds button').forEach((b, i) => {
+      const { id, level = 1 } = FLOCK[i];
+      const locked = reached < level && id !== character.id;
+      mark(b, id === character.id);
+      b.classList.toggle('is-locked', locked);
+      find('small', b).textContent = locked ? `FROM LEVEL ${level}` : `PLAYER 0${i + 1}`;
+    });
     all<HTMLElement>('#obstacles li').forEach((li, i) => {
       const many = save.judged[TOYS[i]] ?? 0;
       find('b', li).textContent = String(many);
@@ -129,13 +137,13 @@ export class Rooms {
     this.fillMissions();
     this.mansion.furnish(save.owned, character);
     all<HTMLButtonElement>('#house button').forEach((b, i) => {
-      const { id, name, price, level } = HOUSE[i];
+      const { id, name, price, level, does } = HOUSE[i];
       const owned = save.owned.includes(id);
-      const state = owned ? 'Yours' : this.level < level ? `Level ${level}` : short(price);
+      const state = owned ? does ?? 'Yours' : this.level < level ? `Level ${level}` : short(price);
       mark(b, owned);
       b.classList.toggle('is-locked', !owned && this.level < level);
       find('small', b).textContent = state;
-      b.setAttribute('aria-label', `${name}, ${owned ? 'yours' : `${price.toLocaleString('en')} fans, from level ${level}`}`);
+      b.setAttribute('aria-label', `${name}, ${owned ? does?.toLowerCase() ?? 'yours' : `${price.toLocaleString('en')} fans, from level ${level}`}`);
     });
     find('#purse').textContent = short(save.fans);
     all<HTMLButtonElement>('#knits button, #extras button').forEach((b) => {
@@ -171,7 +179,7 @@ export class Rooms {
     const { save } = this;
     const list = find<HTMLElement>('#missions');
     const held = [...list.querySelectorAll('button')].indexOf(document.activeElement as HTMLButtonElement);
-    list.replaceChildren(...open(save).map((mission) => {
+    list.replaceChildren(this.mail(), ...open(save).map((mission) => {
       const done = isDone(mission, save);
       const has = Math.min(mission.goal, mission.has(save));
       const button = make('button', { type: 'button' });
@@ -187,10 +195,33 @@ export class Rooms {
       return wrap(button);
     }));
     if (held >= 0) all<HTMLButtonElement>('button', list)[held]?.focus({ preventScroll: true });
-    const many = ready(save).length;
+    const many = ready(save).length + Number(today(save).waits);
     const link = find<HTMLElement>('[data-go="missions"]');
     link.dataset.ready = many ? String(many) : '';
     link.setAttribute('aria-label', many ? `Missions, ${many} to collect` : 'Missions');
+  }
+
+  /** The first line of the list: something for everybody who comes back. */
+  private mail(): HTMLLIElement {
+    const { save } = this;
+    const { row, waits } = today(save);
+    const button = make('button', { type: 'button' });
+    button.classList.toggle('is-done', waits);
+    button.append(
+      text('b', row > 1 ? `Fan mail, day ${row} in a row` : 'Fan mail'),
+      text('small', waits ? `Collect ${worth(row).toLocaleString('en')}` : `Tomorrow ${worth(row + 1).toLocaleString('en')}`),
+    );
+    button.addEventListener('click', () => {
+      if (!today(save).waits) {
+        this.hooks.say('nope');
+        return;
+      }
+      openMail(save);
+      keep(save);
+      this.hooks.say('pfft');
+      this.refresh();
+    });
+    return wrap(button);
   }
 
   private collect(mission: Mission): void {
@@ -205,14 +236,17 @@ export class Rooms {
   }
 
   private fillHouse(): void {
-    find('#house').append(...HOUSE.map(({ id, name, price, level, art }) => {
+    find('#house').append(...HOUSE.map(({ id, name, price, level, art, does }) => {
       const button = make('button', { type: 'button' });
       const picture = document.createElement('i');
       picture.innerHTML = art('-shop');
       button.append(picture, text('b', name), text('small', ''));
       button.addEventListener('click', () => {
         const { save } = this;
-        if (save.owned.includes(id)) this.hooks.say('pfft');
+        if (save.owned.includes(id)) {
+          if (does) this.hooks.act('dance');
+          else this.hooks.say('pfft');
+        }
         else if (this.level < level) this.refuse(button);
         else if (this.buy(id, price, button)) this.changed('hmph');
       });
@@ -222,7 +256,7 @@ export class Rooms {
 
   private fillFlock(): void {
     const list = find<HTMLElement>('#birds');
-    list.append(...FLOCK.map((c, i) => {
+    list.append(...FLOCK.map((c) => {
       const button = make('button', { type: 'button', 'data-id': c.id });
       button.innerHTML = '<svg aria-hidden="true"><use href="#i-face"/></svg>';
       const face = find<SVGElement>('svg', button);
@@ -230,8 +264,12 @@ export class Rooms {
       face.style.setProperty('--lid', css(c.coat.lid));
       face.style.setProperty('--horn', css(c.coat.horn));
       face.style.setProperty('--iris', css(c.coat.iris));
-      button.append(text('b', c.name), text('small', `PLAYER 0${i + 1}`));
+      button.append(text('b', c.name), text('small', ''));
       button.addEventListener('click', () => {
+        if (button.classList.contains('is-locked')) {
+          this.refuse(button);
+          return;
+        }
         this.save.bird = c.id;
         this.changed('pfft');
       });

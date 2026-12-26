@@ -4,7 +4,7 @@ import { clamp, mix } from '../bird/sdf.ts';
 import { createToy, STANCE } from '../bird/toys.ts';
 import { Feathers } from './feathers.ts';
 import {
-  COMFORT, DISHES, HIT, isDish, LOVE, PER_LEVEL, SLOW, times, TOYS, VANITY,
+  CARAT, CHARGE, COMFORT, DISHES, GOLDEN, HIT, isDish, LOVE, PER_LEVEL, SLOW, times, TOYS, VANITY,
   type Dish, type Kind, type Tally, type Toy,
 } from './rules.ts';
 
@@ -15,8 +15,8 @@ export interface Hooks {
   arena(): Arena;
   /** Shrinks positions so that something at depth z still lands on its place in the window. */
   depth(z: number): number;
-  sent(kind: Kind): void;
-  judged(kind: Toy, x: number, y: number, points: number, row: number): void;
+  sent(kind: Kind, gold: boolean): void;
+  judged(kind: Toy, x: number, y: number, points: number, row: number, gold: boolean): void;
   hit(side: number): void;
   loved(x: number, y: number): void;
   ate(dish: Dish, x: number, y: number): void;
@@ -30,6 +30,8 @@ export interface Hooks {
 
 interface Item {
   kind: Kind;
+  /** worth more and in more of a hurry */
+  gold: boolean;
   mesh: Mesh & { material: ShaderMaterial };
   x: number;
   y: number;
@@ -67,6 +69,7 @@ export class Game {
   private items: Item[] = [];
   private target: Item | null = null;
   private row = 0;
+  private charge = 0;
   private time = 0;
   private sent = 0;
   private nextToy = 0;
@@ -92,6 +95,7 @@ export class Game {
     this.tally = blank();
     this.running = true;
     this.row = 0;
+    this.charge = 0;
     this.time = 0;
     this.sent = 0;
     this.nextToy = 0.9;
@@ -130,6 +134,22 @@ export class Game {
   /** How much is left of the slow time, 1 to 0. */
   get vain(): number {
     return this.vanity / VANITY;
+  }
+
+  /** How full the glare is, 0 to 1. */
+  get power(): number {
+    return this.charge / CHARGE;
+  }
+
+  /** One look, and everything unwelcome in sight gives up at once. False while it is not ready. */
+  glare(): boolean {
+    if (!this.running || this.charge < CHARGE) return false;
+    const { left, right, top, bottom } = this.hooks.arena();
+    const seen = this.items.filter(({ kind, x, y }) => !welcome(kind) && kind !== 'mirror' && x > left && x < right && y < top && y > bottom);
+    if (seen.length === 0) return false;
+    for (const item of seen) this.judge(item);
+    this.charge = 0;
+    return true;
   }
 
   get staring(): boolean {
@@ -233,9 +253,12 @@ export class Game {
     }
     const mesh = isDish(kind) ? createDish(kind) : createToy(kind);
     const level = this.tally.level;
-    const seconds = (Math.max(3, 6.8 * Math.pow(0.93, level - 1)) + Math.max(0, 3 - this.sent)) * (welcome(kind) ? 1.15 : 1);
+    // not among the first, which are there to learn from
+    const gold = !welcome(kind) && kind !== 'mirror' && this.sent > 5 && Math.random() < GOLDEN;
+    mesh.material.uniforms.uGold.value = Number(gold);
+    const seconds = (Math.max(3, 6.8 * Math.pow(0.93, level - 1)) + Math.max(0, 3 - this.sent)) * (welcome(kind) ? 1.15 : gold ? 0.8 : 1);
     const item: Item = {
-      kind, mesh, x, y, way, doom: 0, age: 0,
+      kind, gold, mesh, x, y, way, doom: 0, age: 0,
       tough: welcome(kind) || kind === 'mirror' ? 0.75 : Math.min(0.95, 0.46 + level * 0.035 + Math.random() * 0.14),
       speed: kind === 'mirror' ? (right - left + out * 2) / 7.5 : Math.hypot(x, y) / seconds,
       phase: Math.random() * 6.3,
@@ -244,7 +267,7 @@ export class Game {
     this.items.push(item);
     this.front.add(mesh);
     this.show(item);
-    this.hooks.sent(kind);
+    this.hooks.sent(kind, gold);
   }
 
   /** Carries a mirror on its way and takes it away at the other side. */
@@ -296,7 +319,7 @@ export class Game {
   private judge(item: Item): void {
     const { tally } = this;
     const k = this.hooks.depth(Z);
-    this.feathers.burst(item.x * k, item.y * k, Z, welcome(item.kind) ? 12 : 16, COLOURS[item.kind]);
+    this.feathers.burst(item.x * k, item.y * k, Z, welcome(item.kind) ? 12 : item.gold ? 30 : 16, item.gold ? [0xe3a93a, 0xf6dc93, 0xfff3cf] : COLOURS[item.kind]);
     this.remove(item);
     if (item.kind === 'mirror') {
       this.vanity = VANITY;
@@ -311,10 +334,11 @@ export class Game {
     }
     this.row++;
     tally.drama = Math.min(100, tally.drama + 15);
-    const points = (25 + tally.level * 5) * times(tally.drama);
+    const points = (25 + tally.level * 5) * times(tally.drama) * (item.gold ? CARAT : 1);
+    this.charge = Math.min(CHARGE, this.charge + 1);
     tally.score += points;
     tally.judged++;
-    this.hooks.judged(item.kind, item.x, item.y, points, this.row);
+    this.hooks.judged(item.kind, item.x, item.y, points, this.row, item.gold);
     if (tally.judged % PER_LEVEL === 0) {
       tally.level++;
       this.hooks.levelled(tally.level);

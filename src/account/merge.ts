@@ -1,4 +1,5 @@
 import { EXTRAS, KNITS } from '../snobbird/closet.ts';
+import { worth } from '../snobbird/mail.ts';
 import { HOUSE } from '../snobbird/mansion.ts';
 import { pay } from '../snobbird/missions.ts';
 import type { Save } from '../snobbird/save.ts';
@@ -41,8 +42,14 @@ export function merge(base: Kept, here: Kept, there: Kept): Kept {
   const twice = here.missions
     .filter((id) => there.missions.includes(id) && !base.missions.includes(id))
     .reduce((sum, id) => sum + pay(id), 0);
+  // the same goes for the fan mail of one day
+  const again = here.mail.day === there.mail.day && here.mail.day !== base.mail.day
+    ? worth(Math.min(here.mail.row, there.mail.row)) : 0;
+  const mail = here.mail.day === there.mail.day
+    ? (here.mail.row > there.mail.row ? here.mail : there.mail)
+    : here.mail.day > there.mail.day ? here.mail : there.mail;
   return copy({
-    fans: Math.max(0, there.fans + here.fans - base.fans + back - twice),
+    fans: Math.max(0, there.fans + here.fans - base.fans + back - twice - again),
     best: Math.max(here.best, there.best),
     judged: count(base.judged, here.judged, there.judged),
     eaten: count(base.eaten, here.eaten, there.eaten),
@@ -50,6 +57,7 @@ export function merge(base: Kept, here: Kept, there: Kept): Kept {
     medals: join(there.medals, here.medals),
     missions: join(there.missions, here.missions),
     seen: join(there.seen, here.seen),
+    mail,
     bird: choose('bird'),
     knit: choose('knit'),
     extras: choose('extras'),

@@ -1,20 +1,23 @@
 import { restPose, type ArmPose, type Pose } from './bird/pose.ts';
 import { clamp, mix, smoothstep } from './bird/sdf.ts';
 import { VANITY } from './game/rules.ts';
+import { DANCE, TEMPO } from './dance.ts';
 import { GESTURES, swell, type Gesture, type Stance } from './gestures.ts';
 import { BURST, heave, LAUGH, SOBER, SPENT } from './laugh.ts';
 import { Limb } from './limb.ts';
 
 export type Mood = 'hmph' | 'ugh' | 'nope' | 'pfft';
-export type Act = 'roll' | 'gasp' | 'side' | 'faint' | 'stop' | 'clap' | 'laugh' | 'strut' | 'vain' | 'freeze';
+export type Act = 'roll' | 'gasp' | 'side' | 'faint' | 'stop' | 'clap' | 'laugh' | 'sneeze' | 'dance' | 'strut' | 'vain' | 'freeze';
 
 const ACT_LENGTH: Record<Act, number> = {
-  roll: 2.3, gasp: 2.2, side: 2.8, faint: 4.2, stop: 3, clap: 4.1, laugh: LAUGH, strut: 9.6, vain: VANITY, freeze: 1.7,
+  roll: 2.3, gasp: 2.2, side: 2.8, faint: 4.2, stop: 3, clap: 4.1, laugh: LAUGH, sneeze: 3.4, dance: DANCE + 0.6, strut: 9.6, vain: VANITY, freeze: 1.7,
 };
 /** What the arms do in an act: the gesture, when it begins and ends, and which arm leads. */
+/** seconds until the sneeze is out */
+export const CHOO = 1.55;
 const ACT_ARMS: Record<Act, [Gesture, number, number, number]> = {
   roll: ['whatever', 0.1, 1.6, 0], gasp: ['cheeks', 0, 1.9, 0], side: ['judge', 0, 2.5, 1], faint: ['brow', 0.1, 3.3, 0],
-  stop: ['stop', 0, 2.7, 0], clap: ['clap', 0, 3.8, 0], laugh: ['laugh', 0, SOBER, 0], freeze: ['temples', 0, 1.4, 0], strut: ['strut', 0, 9.2, 0], vain: ['preen', 0, VANITY - 0.4, 1],
+  stop: ['stop', 0, 2.7, 0], clap: ['clap', 0, 3.8, 0], laugh: ['laugh', 0, SOBER, 0], sneeze: ['clutch', CHOO + 0.15, 3, 0], dance: ['dance', 0, DANCE, 0], freeze: ['temples', 0, 1.4, 0], strut: ['strut', 0, 9.2, 0], vain: ['preen', 0, VANITY - 0.4, 1],
 };
 /** The same for a mood, with the seconds it lasts. */
 const MOOD_ARMS: Record<Mood, [Gesture, number]> = {
@@ -464,6 +467,34 @@ export class Performer {
       s.lids = 0.3 * holding - 0.12 * proud;
       s.squint = 0.55 * loose + 0.3 * proud;
       s.shut = 0.94 * swell(t, BURST, BURST + 0.1, SPENT + 0.5, SOBER);
+    } else if (this.act === 'sneeze') {
+      const k = swell(t, 0, 0.3, 2.8, 3.4);
+      // two breaths in, each deeper than the last
+      const breath = 0.55 * swell(t, 0.15, 0.5, 0.62, 0.78) + swell(t, 0.8, 1.35, CHOO - 0.06, CHOO);
+      const out = swell(t, CHOO - 0.03, CHOO + 0.03, CHOO + 0.2, CHOO + 0.5);
+      this.laughing = Math.max(breath * 0.45, out * 0.9 * (1 - smoothstep(CHOO + 0.1, CHOO + 0.3, t)));
+      s.yaw = mix(yaw, 0, k);
+      s.pitch = mix(pitch, 0.04, k) + (breath * 0.3 - out * 0.62) * force;
+      s.bow = (out * 0.3 - breath * 0.1) * force;
+      s.eyes = k;
+      s.gazeX = 0;
+      s.gazeY = breath * 0.2;
+      s.shut = Math.max(breath * 0.62, swell(t, CHOO - 0.08, CHOO, CHOO + 0.45, CHOO + 0.75));
+      s.squint = 0.4 * Math.max(breath, out);
+      s.lids = 0.2 * swell(t, CHOO + 0.7, CHOO + 0.9, 2.6, 3.2);
+    } else if (this.act === 'dance') {
+      const k = swell(t, 0, 0.35, DANCE - 0.2, DANCE + 0.5);
+      const beat = t * TEMPO * Math.PI;
+      s.yaw = mix(yaw, Math.sin(beat / 4) * 0.3, k);
+      s.pitch = mix(pitch, 0.12, k) + Math.abs(Math.sin(beat)) * 0.09 * k * force;
+      s.roll = Math.sin(beat) * 0.2 * k * force;
+      s.lean = -Math.sin(beat) * 0.17 * k * force;
+      s.eyes = k;
+      s.gazeX = Math.sin(beat / 4) * 0.2;
+      s.gazeY = 0.02;
+      s.lids = -0.16 * k;
+      s.squint = 0.25 * k;
+      this.amused = 0.55 * k;
     } else if (this.act === 'vain') {
       // goes on looking where it was looking, only rather pleased with itself
       const k = swell(t, 0, 0.5, VANITY - 0.8, VANITY);

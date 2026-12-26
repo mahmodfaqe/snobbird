@@ -9,6 +9,8 @@ export interface Piece {
   level: number;
   /** Its picture. Colours that are shared inside get names that end in k, so that two copies do not get in each other's way. */
   art(k: string): string;
+  /** what it can do, once it is there: the word on its button */
+  does?: string;
 }
 
 const shade = (id: string, stops: [number, string][], way = 'x2="0" y2="1"'): string =>
@@ -30,9 +32,9 @@ export const HOUSE: Piece[] = [
   },
   {
     id: 'home-window', name: 'Window', price: 1500, level: 1,
-    art: (k) => `<svg viewBox="0 0 300 420"><defs>${shade(`sky${k}`, [[0, '#6f7fa6'], [0.5, '#e8a987'], [1, '#fbe3a4']])}${shade(`cloth${k}`, [[0, '#8f2c48'], [0.5, '#5d1430'], [1, '#7d2240']], 'x2="1" y2="0"')}${shade(`rail${k}`, GOLD)}</defs>`
-      + `<path d="M62 392V150a88 88 0 0 1 176 0v242z" fill="#fbf3d9"/><path d="M76 378V152a74 74 0 0 1 148 0v226z" fill="url(#sky${k})"/><circle cx="184" cy="214" r="21" fill="#fff3cf"/>`
-      + '<path d="M76 316q36-40 74-12t74-22v96H76z" fill="#8d7f63"/><path d="M76 344q50-26 88-6t60-10v50H76z" fill="#5f6442"/>'
+    art: (k) => `<svg viewBox="0 0 300 420"><defs><linearGradient id="sky${k}" x2="0" y2="1"><stop style="stop-color:var(--sky-a,#6f7fa6)"/><stop offset=".5" style="stop-color:var(--sky-b,#e8a987)"/><stop offset="1" style="stop-color:var(--sky-c,#fbe3a4)"/></linearGradient>${shade(`cloth${k}`, [[0, '#8f2c48'], [0.5, '#5d1430'], [1, '#7d2240']], 'x2="1" y2="0"')}${shade(`rail${k}`, GOLD)}</defs>`
+      + `<path d="M62 392V150a88 88 0 0 1 176 0v242z" fill="#fbf3d9"/><path d="M76 378V152a74 74 0 0 1 148 0v226z" fill="url(#sky${k})"/><g style="fill:#fff;opacity:var(--stars,0)"><circle cx="100" cy="150" r="2.6"/><circle cx="128" cy="112" r="2"/><circle cx="168" cy="128" r="2.8"/><circle cx="200" cy="152" r="2"/><circle cx="112" cy="206" r="2.2"/><circle cx="168" cy="186" r="1.8"/></g><circle cx="184" cy="214" r="21" style="fill:var(--orb,#fff3cf);transform:translateY(var(--rise,0px))"/>`
+      + '<path d="M76 316q36-40 74-12t74-22v96H76z" style="fill:var(--hill,#8d7f63)"/><path d="M76 344q50-26 88-6t60-10v50H76z" style="fill:var(--field,#5f6442)"/>'
       + `<path d="M150 78v300M76 172h148M76 274h148" stroke="#fbf3d9" stroke-width="8"/><rect x="48" y="386" width="204" height="16" rx="5" fill="#fff9e6"/>`
       + `<path d="M22 46h92q4 130-38 214 0 90-12 146H16q12-180 6-360zM278 46h-92q-4 130 38 214 0 90 12 146h48q-12-180-6-360z" fill="url(#cloth${k})"/>`
       + '<path d="M46 50q4 150-10 350M74 50q0 130-22 200M254 50q-4 150 10 350M226 50q0 130 22 200" fill="none" stroke="#3d0a1e" stroke-opacity=".45" stroke-width="5"/>'
@@ -81,7 +83,34 @@ export const HOUSE: Piece[] = [
       }).join('')
       + `<g fill="#fff" fill-opacity=".8" stroke="#b9a27a" stroke-opacity=".5">${[[62, 226], [100, 236], [132, 240], [160, 252], [188, 240], [220, 236], [258, 226]].map(([x, y]) => `<path d="M${x} ${y}q9 17 0 26-9-9 0-26z"/>`).join('')}</g></svg>`,
   },
+  {
+    id: 'home-clock', name: 'Clock', price: 7000, level: 7,
+    art: (k) => `<svg viewBox="0 0 120 120"><defs>${shade(`rim${k}`, GOLD, 'x2="1" y2="1"')}</defs><circle cx="60" cy="60" r="58" fill="url(#rim${k})"/><circle cx="60" cy="60" r="46" fill="#fbf3d9"/>`
+      + `<g stroke="#4a0f24" stroke-width="4" stroke-linecap="round">${[0, 90, 180, 270].map((a) => `<path d="M60 20v7" transform="rotate(${a} 60 60)"/>`).join('')}<path class="hour" d="M60 62V38" stroke-width="6" transform="rotate(305 60 60)"/><path class="minute" d="M60 62V26" transform="rotate(60 60 60)"/></g><circle cx="60" cy="60" r="5" fill="#4a0f24"/></svg>`,
+  },
+  {
+    id: 'home-rug', name: 'Rug', price: 10000, level: 7,
+    art: () => '<svg viewBox="0 0 700 130"><path d="M90 4h520l84 122H6z" fill="#5d1430"/><path d="M100 14h500l68 102H32z" fill="none" stroke="#e9c36d" stroke-width="5"/><path d="M128 28h444l44 74H84z" fill="#8f2c48"/><path d="M350 34l92 31-92 31-92-31zM198 44l52 21-60 21-46-21zM502 44l54 21-46 21-60-21z" fill="#e9c36d"/><path d="M350 48l48 17-48 17-48-17z" fill="#2f4a26"/></svg>',
+  },
+  {
+    id: 'home-cat', name: 'Cat', price: 16000, level: 8,
+    art: () => '<svg viewBox="0 0 200 130"><path class="tail" d="M168 104q34-2 26-44-4-16-16-10" fill="none" stroke="#efe6d6" stroke-width="15" stroke-linecap="round"/><path d="M46 124q-14-62 48-70 86-6 88 50 0 20-22 20z" fill="#f7f0e2"/><path d="M130 62q34 8 38 44-20-4-38-44z" fill="#e2d4bd"/>'
+      + '<path d="M18 50 16 10l26 16q14-5 28 0L96 10l-2 40q6 42-38 44-44-2-38-44z" fill="#f7f0e2"/><path d="M22 20l2 18 12-8zM90 20l-2 18-12-8z" fill="#d99a9a"/><path d="M28 46h22q0 13-11 13T28 46zM62 46h22q0 13-11 13T62 46z" fill="#8fae4a"/><path d="M39 46v11M73 46v11" stroke="#1c120c" stroke-width="5"/><path d="M26 45h26M60 45h26" stroke="#bfae93" stroke-width="5" stroke-linecap="round"/>'
+      + '<path d="M51 64h10l-5 6z" fill="#c9696f"/><path d="M46 78q10-8 20 0" fill="none" stroke="#6b4a3c" stroke-width="3" stroke-linecap="round"/><path d="M50 122q0-16 14-16t14 16zM86 122q0-14 14-14t14 14z" fill="#fff"/><path d="M34 88q22 14 46-2" fill="none" stroke="#8f2c48" stroke-width="7"/><circle cx="57" cy="97" r="6" fill="#e9c36d"/></svg>',
+  },
+  {
+    id: 'home-gramophone', name: 'Gramophone', price: 28000, level: 9, does: 'Play',
+    art: (k) => `<svg viewBox="0 0 220 300"><defs>${shade(`horn${k}`, GOLD, 'x2="1" y2="1"')}${shade(`box${k}`, [[0, '#8a4b2a'], [1, '#4c2412']])}</defs>`
+      + `<path d="M58 226l-10 70M162 226l10 70" stroke="#4c2412" stroke-width="10" stroke-linecap="round"/><rect x="40" y="172" width="140" height="58" rx="8" fill="url(#box${k})"/><path d="M52 216h116" stroke="#e9c36d" stroke-width="4"/><ellipse cx="110" cy="170" rx="62" ry="13" fill="#1d1418"/><ellipse cx="110" cy="169" rx="20" ry="4.5" fill="#8f2c48"/>`
+      + `<path d="M166 166q28-24 2-54-24-22-52-26" fill="none" stroke="#c8963f" stroke-width="11" stroke-linecap="round"/><path d="M126 98Q92 118 44 142 2 100 34 20 92 32 136 78z" fill="url(#horn${k})"/><ellipse cx="38" cy="82" rx="28" ry="65" transform="rotate(10 38 82)" fill="#6d1a37"/><ellipse cx="42" cy="82" rx="15" ry="42" transform="rotate(10 42 82)" fill="#33091a"/><ellipse cx="38" cy="82" rx="28" ry="65" transform="rotate(10 38 82)" fill="none" stroke="#f6dc93" stroke-width="5"/></svg>`,
+  },
 ];
+
+/** The hands of the clock, in degrees. */
+function hands(): [number, number] {
+  const now = new Date();
+  return [(now.getHours() % 12) * 30 + now.getMinutes() / 2, now.getMinutes() * 6];
+}
 
 /** The room behind the bird. Only what has been bought is there. */
 export class Mansion {
@@ -89,8 +118,23 @@ export class Mansion {
   private readonly room = find<HTMLElement>('#home');
   private shown = '';
 
+  constructor() {
+    window.setInterval(() => this.wind(), 20000);
+  }
+
+  /** Sets the clock on the wall, and the sky behind the window, to the time of the visitor. */
+  private wind(): void {
+    const [hour, minute] = hands();
+    const now = new Date().getHours();
+    this.room.classList.toggle('is-day', now >= 8 && now < 17);
+    this.room.classList.toggle('is-night', now >= 20 || now < 5);
+    this.room.querySelector<SVGElement>('.hour')?.setAttribute('transform', `rotate(${hour} 60 60)`);
+    this.room.querySelector<SVGElement>('.minute')?.setAttribute('transform', `rotate(${minute} 60 60)`);
+  }
+
   enter(on: boolean): void {
     this.stage.classList.toggle('is-home', on);
+    this.wind();
   }
 
   /** The painting shows whoever lives here. */
@@ -115,5 +159,6 @@ export class Mansion {
     this.room.querySelectorAll<HTMLElement>('.piece').forEach((piece) => {
       if (!here.some(({ id }) => piece.classList.contains(id))) piece.remove();
     });
+    this.wind();
   }
 }

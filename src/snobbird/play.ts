@@ -27,6 +27,10 @@ export interface PlayHooks {
   began(): void;
   /** result is null when the visitor walked out */
   ended(result: Tally | null): void;
+  /** a golden one was judged */
+  struck(): void;
+  /** everything in sight was judged with one look */
+  glared(): void;
   /** the visitor pressed the cross or Escape */
   left(): void;
 }
@@ -47,6 +51,7 @@ export class Play {
   /** the visitor's own level, and the missions that are done, as last told */
   private rank = 1;
   private done = 0;
+  private charged = false;
   private readonly held = new Set<string>();
   private paused = false;
   private shown = -1;
@@ -56,6 +61,7 @@ export class Play {
   private readonly score = find<HTMLElement>('#score');
   private readonly factor = find<HTMLElement>('#times');
   private readonly hint = find<HTMLElement>('#hint');
+  private readonly power = find<HTMLButtonElement>('#power');
   private readonly level = find<HTMLElement>('#level');
   private readonly view: View;
   private readonly performer: Performer;
@@ -84,11 +90,17 @@ export class Play {
         keep(save);
       });
     }
+    this.power.addEventListener('click', () => this.glare());
     find('#leave').addEventListener('click', () => this.quit());
     addEventListener('keydown', (e) => {
       if (!this.on) return;
       this.carryOn();
       if (e.key === 'Escape') this.quit();
+      // on a button the space bar presses that button
+      if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault();
+        if (!e.repeat) this.glare();
+      }
       if (!(e.code in KEYS) || e.metaKey || e.ctrlKey) return;
       e.preventDefault();
       this.held.add(e.code);
@@ -118,14 +130,19 @@ export class Play {
     const game = new Rules(bird.front, {
       arena: () => this.arena(),
       depth: (z) => bird.depth(z),
-      sent: (kind) => {
+      sent: (kind, gold) => {
+        if (gold) this.tell('Gold! Five times the fans');
         if (kind === 'heart' && !this.knowsHearts) this.tell('Let the hearts in');
         if (isDish(kind) && !this.knowsFood) this.tell(`${kind.charAt(0).toUpperCase()}${kind.slice(1)}! Let it in`);
         if (kind === 'mirror' && !this.knowsMirror) this.tell('A mirror! Look into it');
       },
-      judged: (kind, x, y, points, row) => {
+      judged: (kind, x, y, points, row, gold) => {
         this.save.judged[kind] = (this.save.judged[kind] ?? 0) + 1;
         this.sounds.pop(row);
+        if (gold) {
+          this.sounds.jackpot();
+          this.hooks.struck();
+        }
         this.float(`+${points}`, x, y);
         this.performer.sign('flick', 0.5, x < 0 ? 0 : 1);
         if (row % 5 === 0) this.temper.say(row % 10 === 0 ? 'pfft' : 'ugh', 1100);
@@ -223,6 +240,15 @@ export class Play {
     this.hud.focus({ preventScroll: true });
   }
 
+  /** Uses the charged look, if there is anything to use it on. */
+  private glare(): void {
+    if (!this.on || this.paused || !this.game?.glare()) return;
+    this.sounds.glare();
+    this.temper.say('nope', 1300);
+    this.performer.sign('stop', 0.9);
+    this.hooks.glared();
+  }
+
   /** Where the visitor points, in page pixels. */
   point(x: number, y: number, touch: boolean): void {
     this.touched = touch;
@@ -285,6 +311,16 @@ export class Play {
     temper.drama.put(tally.drama);
     temper.gauge.put(tally.patience);
     cursor.fill(tally.judgement / 100);
+    this.power.style.setProperty('--v', game.power.toFixed(3));
+    const charged = game.power >= 1;
+    if (charged !== this.charged) {
+      this.charged = charged;
+      this.power.setAttribute('aria-disabled', String(!charged));
+      if (charged) {
+        this.sounds.charged();
+        this.tell(this.touched ? 'The glare is ready: tap the eye' : 'The glare is ready: press the space bar');
+      }
+    }
     if (tally.score !== this.shown) {
       this.shown = tally.score;
       this.score.textContent = tally.score.toLocaleString('en');

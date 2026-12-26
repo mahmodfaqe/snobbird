@@ -1,5 +1,6 @@
 import { facing, folded, type ArmPose, type Triple } from './bird/pose.ts';
 import { mix, smoothstep } from './bird/sdf.ts';
+import { TEMPO } from './dance.ts';
 import { BURST, heave, SPENT } from './laugh.ts';
 
 /** What both arms and the trunk do at one moment. */
@@ -112,6 +113,17 @@ export const GESTURES = {
         ? arm([0.24, -2.38 + shake * 0.07, 1.1], [-0.85, 0.42, -0.2], [0, 0.2, 0.95], { fan: 0.6 })
         : arm([0.86 + Math.sin(t * 9) * 0.04, -0.72, 0.92], [-0.3, 0.95, 0.02], [0.6, 0, 0.8], { bend: [0.05, 0.6, 0.66, 0.7, 0.4], fan: 0.1, onHead: 1 });
     return { arms: one(which, lead, belly), haste: 2.4, shrug: t < BURST ? 0.1 + Math.sin(t * 42) * 0.02 : shake * 0.16 };
+  },
+  /** One wing up and the other on the hip, and the other way round every two beats. */
+  dance: (t: number) => {
+    const beat = t * TEMPO;
+    const up = Math.floor(beat / 2) % 2;
+    const wave = Math.sin(beat * Math.PI * 2) * 0.09;
+    const high = arm([1.14, -1.2 + wave, 0.7], [0.26 + wave * 2, 1, 0.12], [0, 0.1, -1], { bend: OPEN, fan: 0.9 });
+    return {
+      arms: Math.floor(beat / 8) % 2 ? [high, high] : one(up, high, HIP),
+      haste: 2.4, tip: Math.sin(beat * Math.PI) * 0.09, turn: Math.sin((beat * Math.PI) / 2) * 0.14, shrug: Math.abs(wave) * 0.6,
+    };
   },
   /** Chin on the hand, a finger along the cheek. */
   judge: (_t: number, which: number) => ({

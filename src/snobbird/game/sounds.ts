@@ -1,15 +1,16 @@
+import { BASS, CHORDS, TEMPO, TUNE } from '../dance.ts';
 import { GASP, HAS } from '../laugh.ts';
 
 /** long enough for the last notes, in milliseconds */
 const QUIET_AFTER = 2500;
 
-/** Small sounds made on the spot. Nothing plays before the visitor starts the game, orders a dish or asks for a laugh. */
+/** Small sounds made on the spot. Nothing plays before the visitor starts the game, orders a dish or asks for a laugh, a sneeze or a dance. */
 export class Sounds {
   on: boolean;
   private resting = 0;
   private context: AudioContext | null = null;
   private out: GainNode | null = null;
-  /** the laugh that is running, which can be cut short */
+  /** the laugh or the music that is running, which can be cut short */
   private voice: GainNode | null = null;
 
   constructor(on: boolean) {
@@ -52,6 +53,23 @@ export class Sounds {
     this.tone('triangle', base * 1.5, base * 0.75, 0.16, 0.5);
     this.tone('sine', base * 3, base * 1.5, 0.09, 0.22);
     this.puff(0.09, 1800, 0.25);
+  }
+
+  /** A golden one. */
+  jackpot(): void {
+    [1319, 1661, 1976, 2637].forEach((f, i) => this.tone('triangle', f, f, 0.3, 0.3, i * 0.055));
+  }
+
+  /** The glare is ready. */
+  charged(): void {
+    this.tone('triangle', 440, 880, 0.24, 0.4);
+    this.tone('triangle', 1109, 1109, 0.26, 0.3, 0.2);
+  }
+
+  /** The glare itself. */
+  glare(): void {
+    this.tone('sawtooth', 1200, 130, 0.5, 0.22);
+    this.puff(0.55, 3400, 0.9, 0, 500);
   }
 
   bonk(): void {
@@ -102,12 +120,8 @@ export class Sounds {
 
   /** The whole laugh at once, in time with the bill. */
   laugh(): void {
-    this.hush();
-    if (!this.on || !this.context || !this.out) return;
-    const { context } = this;
-    const voice = this.voice = context.createGain();
-    voice.gain.value = 1.8;
-    voice.connect(this.out);
+    const voice = this.solo(1.8);
+    if (!voice) return;
     // what escapes while it still holds it in
     this.puff(0.1, 900, 0.5, 0.2, 900, voice);
     this.puff(0.14, 1100, 0.7, 0.42, 1100, voice);
@@ -118,7 +132,46 @@ export class Sounds {
     this.puff(0.2, 900, 0.55, GASP, 2400, voice);
   }
 
-  /** Cuts a laugh short. */
+  /** Air goes in twice and comes out once, after so many seconds. */
+  sneeze(out: number): void {
+    const voice = this.solo(0.75);
+    if (!voice) return;
+    this.puff(0.3, 700, 0.6, 0.2, 1500, voice);
+    this.puff(0.55, 700, 0.9, 0.85, 2300, voice);
+    this.call(560, 0.12, 0.5, 1.2, voice);
+    this.puff(0.32, 3200, 1.6, out - 0.04, 3200, voice);
+    this.call(430, 0.3, 1, out, voice);
+  }
+
+  /** The whole tune at once, for the gramophone. */
+  tune(): void {
+    const voice = this.solo(0.75);
+    if (!voice) return;
+    const pitch = (tone: number): number => 220 * 2 ** (tone / 12);
+    // every second half beat comes a little late, which makes it swing
+    const when = (at: number): number => (at + (at % 1 ? 0.12 : 0)) / TEMPO;
+    for (const { at, length, tone } of TUNE) {
+      this.tone('triangle', pitch(tone), pitch(tone) * 0.997, (length / TEMPO) * 1.5, 0.42, when(at), voice);
+      this.tone('sine', pitch(tone + 12), pitch(tone + 12), length / TEMPO, 0.12, when(at), voice);
+    }
+    for (const { at, length, tone } of BASS) this.tone('triangle', pitch(tone), pitch(tone), length / TEMPO, 0.6, when(at), voice);
+    for (const [at, tones] of CHORDS) {
+      for (const tone of tones) this.tone('triangle', pitch(tone), pitch(tone), 0.16, 0.22, when(at), voice);
+      this.puff(0.05, 5200, 0.3, when(at), 5200, voice);
+    }
+  }
+
+  /** A line of its own for something long, in place of the last one. */
+  private solo(loud: number): GainNode | null {
+    this.hush();
+    if (!this.on || !this.context || !this.out) return null;
+    const voice = this.voice = this.context.createGain();
+    voice.gain.value = loud;
+    voice.connect(this.out);
+    return voice;
+  }
+
+  /** Cuts it short. */
   hush(): void {
     if (this.voice && this.context) this.voice.gain.setTargetAtTime(0, this.context.currentTime, 0.02);
     this.voice = null;
@@ -160,8 +213,8 @@ export class Sounds {
     [392, 330, 262, 196].forEach((f, i) => this.tone('triangle', f * 1.5, f * 1.46, 0.34, 0.46, i * 0.17));
   }
 
-  private tone(type: OscillatorType, from: number, to: number, length: number, loud: number, wait = 0): void {
-    if (!this.on || !this.context || !this.out) return;
+  private tone(type: OscillatorType, from: number, to: number, length: number, loud: number, wait = 0, into: AudioNode | null = this.out): void {
+    if (!this.on || !this.context || !into) return;
     const at = this.context.currentTime + wait;
     const osc = this.context.createOscillator();
     const gain = this.context.createGain();
@@ -171,7 +224,7 @@ export class Sounds {
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.exponentialRampToValueAtTime(loud, at + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-    osc.connect(gain).connect(this.out);
+    osc.connect(gain).connect(into);
     osc.start(at);
     osc.stop(at + length + 0.03);
   }

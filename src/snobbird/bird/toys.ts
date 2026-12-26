@@ -6,7 +6,9 @@ import {
 import { random } from '../../shared/random.ts';
 import type { Dish, Kind, Toy } from '../game/rules.ts';
 import { linear } from './plumes.ts';
-import { STUDIO } from './shaders.ts';
+import { STUDIO, vec3 } from './shaders.ts';
+
+const GOLD = 0xe3a93a;
 
 export type Triple = [number, number, number];
 type Paint = number | ((x: number, y: number, z: number) => number);
@@ -75,6 +77,7 @@ export const toyMaterial = (inside?: number): ShaderMaterial => new ShaderMateri
   defines: inside === undefined ? {} : { BITTEN: 1 },
   uniforms: {
     uDoom: { value: 0 },
+    uGold: { value: 0 },
     uTime: { value: 0 },
     uBite: { value: [0, 1, 2].map(() => new Vector4(0, 0, 0, 0)) },
     uInside: { value: new Vector3(...linear(inside ?? 0)) },
@@ -103,6 +106,7 @@ export const toyMaterial = (inside?: number): ShaderMaterial => new ShaderMateri
   `,
   fragmentShader: /* glsl */ `
     uniform float uDoom;
+    uniform float uGold;
     uniform vec4 uBite[3];
     uniform vec3 uInside;
     varying vec3 vNormal;
@@ -113,7 +117,9 @@ export const toyMaterial = (inside?: number): ShaderMaterial => new ShaderMateri
     ${STUDIO}
     void main() {
       vec3 n = normalize(vNormal);
-      vec3 tint = vTint;
+      // whatever it was made of, now it is solid gold
+      vec3 tint = mix(vTint, ${vec3(GOLD)} * (0.75 + 0.7 * dot(vTint, vec3(0.32, 0.5, 0.18))), uGold);
+      float shine = max(vGloss, uGold);
       float rim = 1.0;
       #ifdef BITTEN
         for (int i = 0; i < 3; i++) {
@@ -133,10 +139,10 @@ export const toyMaterial = (inside?: number): ShaderMaterial => new ShaderMateri
       vec3 c = tint * daylight(n, 0.24, 1.0) * 1.12;
       vec3 r = reflect(-v, n);
       float fresnel = 0.045 + 0.6 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
-      c += reflection(r, mix(0.75, 0.05, vGloss)) * fresnel * vGloss;
-      float metal = smoothstep(0.9, 1.0, vGloss);
+      c += reflection(r, mix(0.75, 0.05, shine)) * fresnel * shine;
+      float metal = smoothstep(0.9, 1.0, shine);
       c = mix(c, reflection(r, 0.12) * tint * 1.5 + c * 0.25, metal);
-      c += KEY_COLOR * panel(r, KEY, KEY_U, KEY_V, vec2(0.34, 0.3), mix(0.6, 0.1, vGloss)) * 0.24 * vGloss;
+      c += KEY_COLOR * panel(r, KEY, KEY_U, KEY_V, vec2(0.34, 0.3), mix(0.6, 0.1, shine)) * 0.24 * shine;
       float grey = dot(c, vec3(0.32, 0.5, 0.18));
       c = mix(c, vec3(0.72, 0.64, 0.7) * grey * 0.6, uDoom * 0.9) * mix(0.72, 1.0, rim);
       gl_FragColor = vec4(display(c), 1.0);
@@ -146,7 +152,6 @@ export const toyMaterial = (inside?: number): ShaderMaterial => new ShaderMateri
 
 const CORAL = 0xe9603c;
 const CREAM = 0xf7f0dc;
-const GOLD = 0xe3a93a;
 const INK = 0x1d1210;
 
 const slant = (y: number): number => 0.2 - (0.168 * (y + 0.22)) / 0.5;
