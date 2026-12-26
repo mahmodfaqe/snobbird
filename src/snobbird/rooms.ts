@@ -217,6 +217,7 @@ export class Rooms {
         return;
       }
       openMail(save);
+      award(save, NO_DEEDS);
       keep(save);
       this.hooks.say('pfft');
       this.refresh();
@@ -230,6 +231,7 @@ export class Rooms {
     if (save.missions.includes(mission.id)) return;
     save.missions.push(mission.id);
     save.fans += mission.fans;
+    award(save, NO_DEEDS);
     keep(save);
     this.hooks.say('pfft');
     this.refresh();

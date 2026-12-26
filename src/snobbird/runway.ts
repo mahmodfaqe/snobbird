@@ -36,7 +36,7 @@ export class Runway {
     return this.timers.length > 0;
   }
 
-  start(bird: Bird, performer: Performer, character: Character, done: () => void): void {
+  start(bird: Bird, performer: Performer, character: Character, done: () => void): number {
     this.stop();
     this.stage.classList.add('is-show');
     document.documentElement.classList.add('is-dim');
@@ -61,6 +61,7 @@ export class Runway {
       this.stop();
       done();
     }, length));
+    return length / 1000;
   }
 
   /** Brings the bird nearer with every step. */

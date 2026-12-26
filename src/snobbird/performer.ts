@@ -1,7 +1,7 @@
 import { restPose, type ArmPose, type Pose } from './bird/pose.ts';
 import { clamp, mix, smoothstep } from './bird/sdf.ts';
 import { VANITY } from './game/rules.ts';
-import { DANCE, TEMPO } from './dance.ts';
+import { DANCE, PACE, TEMPO } from './dance.ts';
 import { GESTURES, swell, type Gesture, type Stance } from './gestures.ts';
 import { BURST, heave, LAUGH, SOBER, SPENT } from './laugh.ts';
 import { Limb } from './limb.ts';
@@ -47,8 +47,6 @@ class Spring {
 }
 
 const MAX_STEP = 1 / 120;
-/** steps in a second on the runway */
-const PACE = 1.65;
 /** seconds a mouthful needs down the neck */
 const GULP = 0.85;
 
@@ -90,6 +88,9 @@ export class Performer {
   private laughing = 0;
   private bursting = 0;
   private amused = 0;
+  /** 0 awake, 1 fast asleep */
+  private drowse = 0;
+  private asleep = false;
   private biteAt = -99;
   private chewing = 0;
   private readonly turn = new Spring(0.9, 0.8);
@@ -183,6 +184,19 @@ export class Performer {
     this.act = null;
   }
 
+  /** Nods off, or wakes up with a start. */
+  sleep(on: boolean): void {
+    if (this.asleep === on) return;
+    this.asleep = on;
+    if (on) {
+      this.gesture = null;
+      return;
+    }
+    this.sign('startle', 0.8);
+    this.widen = 0.4;
+    this.pitch.speed += this.calm ? 0.4 : 2.4;
+  }
+
   setStare(on: boolean): void {
     this.stareTo = on ? 1 : 0;
   }
@@ -222,6 +236,8 @@ export class Performer {
 
   private advance(dt: number): void {
     this.time += dt;
+    // it takes its time to fall asleep and none to wake up
+    this.drowse = clamp(this.drowse + (this.asleep ? dt / 2.6 : -dt * 7), 0, 1);
     const { time, pose } = this;
     const glare = smoothstep(0, 0.35, this.glareUntil - time);
 
@@ -319,7 +335,7 @@ export class Performer {
   /** Trunk and arms: an act comes first, then a gesture, and otherwise the arms are folded. */
   private gesticulate(dt: number, yaw: number, idle: number): void {
     const { time, pose } = this;
-    if (this.waiting && !this.act && !this.gesture && !this.calm && time > this.idleAt) {
+    if (this.waiting && !this.asleep && !this.act && !this.gesture && !this.calm && time > this.idleAt) {
       const [name, seconds] = IDLE[this.idle++ % IDLE.length];
       this.sign(name, seconds, Math.random() < 0.5 ? 0 : 1);
     }
@@ -374,7 +390,22 @@ export class Performer {
       yaw, pitch, roll: 0, lean: 0, bow: 0, eyes: 0, gazeX: 0, gazeY: 0, lids: 0, shut: 0, squint: 0, pupil: 0,
     };
     this.laughing = this.bursting = this.amused = 0;
-    if (!this.act) return s;
+    if (!this.act) {
+      const k = smoothstep(0, 1, this.drowse);
+      if (k === 0) return s;
+      // the head sinks to one side, and the bill opens a little with every breath out
+      const breath = Math.sin(this.time * 1.5);
+      s.yaw = mix(yaw, 0.12, k);
+      s.pitch = mix(pitch, -0.24 + breath * 0.035, k);
+      s.roll = 0.24 * k;
+      s.lean = 0.1 * k;
+      s.bow = 0.12 * k;
+      s.eyes = k;
+      s.gazeY = -0.2;
+      s.shut = smoothstep(0.25, 0.9, this.drowse);
+      this.laughing = Math.max(0, -breath) * 0.13 * k;
+      return s;
+    }
     const t = this.time - this.actFrom;
     const force = this.calm ? 0.4 : 1;
     if (t > ACT_LENGTH[this.act]) {

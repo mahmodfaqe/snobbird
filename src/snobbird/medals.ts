@@ -1,5 +1,8 @@
 import { EXTRAS, KNITS } from './closet.ts';
 import { DISHES, times, TOYS, type Tally } from './game/rules.ts';
+import { standing } from './level.ts';
+import { HOUSE } from './mansion.ts';
+import { ACTS } from './missions.ts';
 import { names } from '../veldrah/names.ts';
 import { keep, type Save } from './save.ts';
 
@@ -73,6 +76,56 @@ export const MEDALS: Medal[] = [
     id: 'ember', name: 'Fire keeper', how: 'Give the fire of Veldrah a name.',
     sign: 'M12 3c.6 3.6 6 5.6 6 11a6 6 0 0 1-12 0c0-2.4 1.2-3.8 2.4-5 .3 1.6 1 2.4 1.9 2.7C10 8.6 10.6 5.4 12 3zM12 20c-1.6 0-2.6-1.1-2.6-2.6 0-1.6 1.5-2.3 2.6-3.9 1.1 1.6 2.6 2.3 2.6 3.9 0 1.5-1 2.6-2.6 2.6z',
     won: () => names().length > 0,
+  },
+  {
+    id: 'rising', name: 'Rising star', how: 'Reach level 5.',
+    sign: 'M4 20h4v-5H4zM10 20h4V10h-4zM16 20h4V4h-4z',
+    won: (save) => standing(save).level >= 5,
+  },
+  {
+    id: 'legend', name: 'Legendary', how: 'Reach level 15.',
+    sign: 'M3.5 8l4.5 4 4-7 4 7 4.5-4-2 10.5h-13zM6 21.5h12',
+    won: (save) => standing(save).level >= 15,
+  },
+  {
+    id: 'gold', name: 'Gold digger', how: 'Judge something made of gold.',
+    sign: 'M7 4h10l4 6-9 10.5L3 10zM3 10h18M9 10l3 10M15 10l-3 10M9 10l3-6 3 6',
+    won: (save) => save.seen.includes('gold'),
+  },
+  {
+    id: 'glare', name: 'If looks could kill', how: 'Use the glare in a game.',
+    sign: 'M13 2.5 5 13.5h6l-1 8 8.5-11.5h-6z',
+    won: (save) => save.seen.includes('glare'),
+  },
+  {
+    id: 'giant', name: 'Giant slayer', how: 'Stare down a giant.',
+    sign: 'M12 3a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM4 21c0-5 3.5-7 8-7s8 2 8 7zM10.5 7.5h.01M13.5 7.5h.01',
+    won: (save) => save.seen.includes('giant'),
+  },
+  {
+    id: 'tickle', name: 'Ticklish', how: 'Rub the bird back and forth until it laughs.',
+    sign: 'M20 4C11 4 6 9 5 17l-1.5 3.5M20 4c0 8-5 12.5-13 12.5M9 13l5-1M11 10l5-.5',
+    won: (save) => save.seen.includes('tickle'),
+  },
+  {
+    id: 'acts', name: 'Standing ovation', how: 'See every act of the drama club.',
+    sign: 'M4 4c1 5 1 9-1 15h5c2-5 3-9 3-15zM20 4c-1 5-1 9 1 15h-5c-2-5-3-9-3-15zM2.5 4h19',
+    won: (save) => ACTS.every((act) => save.seen.includes(act)),
+  },
+  {
+    id: 'home', name: 'Home at last', how: 'Furnish the whole mansion.',
+    sign: 'M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6',
+    won: (save) => HOUSE.every(({ id }) => save.owned.includes(id)),
+  },
+  {
+    id: 'week', name: 'Devoted', how: 'Open the fan mail on seven days in a row.',
+    sign: 'M3 6h18v12.5H3zM3.5 6.5l8.5 7 8.5-7',
+    won: (save) => save.mail.row >= 7,
+  },
+  {
+    id: 'missions', name: 'On a mission', how: 'Finish 15 missions.',
+    sign: 'M5 21.5V3.5M5 4.5c5-2.5 9 2.5 14 0v9c-5 2.5-9-2.5-14 0',
+    won: (save) => save.missions.length >= 15,
   },
 ];
 

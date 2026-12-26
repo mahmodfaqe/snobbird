@@ -1,7 +1,7 @@
 import { all, find } from '../shared/dom.ts';
 import type { Cursor } from '../shared/cursor.ts';
 import type { Game } from './game/Game.ts';
-import { isDish, LOVE, times, TOYS, type Tally } from './game/rules.ts';
+import { isDish, LOVE, RUSH, times, TOYS, type Tally } from './game/rules.ts';
 import type { Sounds } from './game/sounds.ts';
 import { standing } from './level.ts';
 import { award, NO_DEEDS, type Deeds } from './medals.ts';
@@ -27,8 +27,8 @@ export interface PlayHooks {
   began(): void;
   /** result is null when the visitor walked out */
   ended(result: Tally | null): void;
-  /** a golden one was judged */
-  struck(): void;
+  /** a golden one or a giant was judged */
+  struck(what: 'gold' | 'giant'): void;
   /** everything in sight was judged with one look */
   glared(): void;
   /** the visitor pressed the cross or Escape */
@@ -52,6 +52,9 @@ export class Play {
   private rank = 1;
   private done = 0;
   private charged = false;
+  /** the game that is running, or the last one, is a rush */
+  rush = false;
+  private seconds = 0;
   private readonly held = new Set<string>();
   private paused = false;
   private shown = -1;
@@ -61,6 +64,7 @@ export class Play {
   private readonly score = find<HTMLElement>('#score');
   private readonly factor = find<HTMLElement>('#times');
   private readonly hint = find<HTMLElement>('#hint');
+  private readonly clock = find<HTMLElement>('#clock');
   private readonly power = find<HTMLButtonElement>('#power');
   private readonly level = find<HTMLElement>('#level');
   private readonly view: View;
@@ -130,18 +134,22 @@ export class Play {
     const game = new Rules(bird.front, {
       arena: () => this.arena(),
       depth: (z) => bird.depth(z),
-      sent: (kind, gold) => {
-        if (gold) this.tell('Gold! Five times the fans');
+      sent: (kind, rare) => {
+        if (rare === 'gold') this.tell('Gold! Five times the fans');
+        if (rare === 'giant') {
+          this.sounds.giant();
+          this.tell(`A giant ${kind}! Do not look away`);
+        }
         if (kind === 'heart' && !this.knowsHearts) this.tell('Let the hearts in');
         if (isDish(kind) && !this.knowsFood) this.tell(`${kind.charAt(0).toUpperCase()}${kind.slice(1)}! Let it in`);
         if (kind === 'mirror' && !this.knowsMirror) this.tell('A mirror! Look into it');
       },
-      judged: (kind, x, y, points, row, gold) => {
+      judged: (kind, x, y, points, row, rare) => {
         this.save.judged[kind] = (this.save.judged[kind] ?? 0) + 1;
         this.sounds.pop(row);
-        if (gold) {
+        if (rare) {
           this.sounds.jackpot();
-          this.hooks.struck();
+          this.hooks.struck(rare);
         }
         this.float(`+${points}`, x, y);
         this.performer.sign('flick', 0.5, x < 0 ? 0 : 1);
@@ -211,10 +219,12 @@ export class Play {
     });
   }
 
-  start(): void {
+  start(rush: boolean): void {
     const { game } = this;
     if (!game || this.on) return;
     this.on = true;
+    this.rush = rush;
+    this.seconds = RUSH.seconds;
     this.paused = false;
     this.held.clear();
     window.setTimeout(() => this.sounds.wake(), SOUND_AFTER);
@@ -224,6 +234,9 @@ export class Play {
     // points that were still rising when the last game ended
     all('.gain', this.hud).forEach((note) => note.remove());
     this.hud.hidden = false;
+    this.clock.hidden = !rush;
+    this.clock.textContent = String(RUSH.seconds);
+    this.clock.classList.remove('is-late');
     this.stage.classList.add('is-playing');
     document.documentElement.classList.add('is-gaming');
     this.level.textContent = 'LVL 1';
@@ -231,11 +244,11 @@ export class Play {
     this.view.setPlaying(true);
     const { x, y } = this.aim ?? { x: innerWidth / 2, y: innerHeight * 0.25 };
     this.point(x, y, this.touched);
-    game.start();
+    game.start(rush);
     this.deeds = { ...NO_DEEDS, tally: game.tally };
     this.rank = standing(this.save).level;
     this.done = ready(this.save).length;
-    this.tell('Stare at them until they pop');
+    this.tell(rush ? 'Sixty seconds. Hits cost time, hearts and food give some back' : 'Stare at them until they pop');
     this.hooks.began();
     this.hud.focus({ preventScroll: true });
   }
@@ -244,6 +257,7 @@ export class Play {
   private glare(): void {
     if (!this.on || this.paused || !this.game?.glare()) return;
     this.sounds.glare();
+    this.hint.classList.remove('is-told');
     this.temper.say('nope', 1300);
     this.performer.sign('stop', 0.9);
     this.hooks.glared();
@@ -311,6 +325,7 @@ export class Play {
     temper.drama.put(tally.drama);
     temper.gauge.put(tally.patience);
     cursor.fill(tally.judgement / 100);
+    if (this.rush) this.count(Math.ceil((tally.patience * RUSH.seconds) / 100));
     this.power.style.setProperty('--v', game.power.toFixed(3));
     const charged = game.power >= 1;
     if (charged !== this.charged) {
@@ -327,6 +342,15 @@ export class Play {
     }
     const factor = `x${times(tally.drama)}`;
     if (this.factor.textContent !== factor) this.factor.textContent = factor;
+  }
+
+  /** The seconds that are left, in the place of the level. */
+  private count(seconds: number): void {
+    if (seconds === this.seconds) return;
+    if (seconds < this.seconds && seconds <= 10 && seconds > 0) this.sounds.tick();
+    this.seconds = seconds;
+    this.clock.textContent = String(seconds);
+    this.clock.classList.toggle('is-late', seconds <= 10);
   }
 
   /** Ends the game without a result. */
@@ -346,7 +370,8 @@ export class Play {
     if (!tally) this.game?.stop();
     if (result) {
       this.save.fans += result.score;
-      this.save.best = Math.max(this.save.best, result.score);
+      if (this.rush) this.save.rush = Math.max(this.save.rush, result.score);
+      else this.save.best = Math.max(this.save.best, result.score);
       keep(this.save);
     }
     this.hud.hidden = true;

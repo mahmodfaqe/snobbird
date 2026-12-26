@@ -9,11 +9,13 @@ The design follows a showreel by the design studio ARKKHE: the layout, the motio
 
 ## The game
 
-Things keep coming at the bird. Hold the pointer, a finger or the arrow keys on one until it pops, but let the hearts and the food through. A look into the mirror slows time down. Three hits end the game. The fans it earns buy sweaters, necklaces and other extras in the shop, and there are ten medals to win.
+Things keep coming at the bird. Hold the pointer, a finger or the arrow keys on one until it pops, but let the hearts and the food through. A look into the mirror slows time down, whatever is made of gold brings five times the fans, and twelve judgements charge the glare, which clears everything in sight (space bar, or the eye in the corner). Three hits end the game. The fans it earns buy sweaters, necklaces and other extras in the shop, and there are twenty medals to win. A rush lasts sixty seconds, which hits shorten and hearts and food make longer. Every third level sends a giant, which takes a long stare.
 
-Everything that is judged or eaten, every medal and every mission counts towards the visitor's level. Three missions are open at a time and pay in fans. Fans also furnish the mansion, the room behind the bird; the better pieces are for sale from a certain level on, and the gramophone plays a tune to dance to. Fan mail waits once a day and grows with every day in a row.
+Everything that is judged or eaten, every medal and every mission counts towards the visitor's level. Three missions are open at a time and pay in fans. Fans also furnish the mansion, the room behind the bird; the better pieces are for sale from a certain level on, two birds of the flock wait for a level as well, and the gramophone plays a tune to dance to. Fan mail waits once a day and grows with every day in a row.
 
 A mention is a link with a friend's name and, after a first game, a number of fans to beat. The names stand behind the `#`, so they never reach a server, and it is the visitor who sends the link.
+
+The search knows more than the rooms: a word such as dance, sneeze or sleep is an order for the bird. Left alone for 45 seconds it falls asleep, and rubbing it back and forth makes it laugh.
 
 ## As an app
 
@@ -62,6 +64,8 @@ npm run dev
 | `src/snobbird/level.ts`, `missions.ts` | What counts towards the level, and what the missions ask for and pay |
 | `src/snobbird/mansion.ts` | The furniture of the mansion, drawn as SVG, with prices and levels |
 | `src/snobbird/mention.ts` | Writes and reads the links that mention a friend |
+| `src/snobbird/jury.ts` | The marks the flock gives after the runway |
+| `src/snobbird/season.ts` | Snow, petals and leaves in the lobby, by the month |
 | `src/snobbird/medals.ts`, `portrait.ts` | What the medals ask for, and the poster to save or share |
 | `src/snobbird/route.ts` | Rooms and games as steps in the browser's history, so that Back works |
 | `src/account/` | Sign-in, storage, and the joining of two devices |

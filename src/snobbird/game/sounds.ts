@@ -1,4 +1,4 @@
-import { BASS, CHORDS, TEMPO, TUNE } from '../dance.ts';
+import { BASS, CHORDS, PACE, TEMPO, TUNE, WALK } from '../dance.ts';
 import { GASP, HAS } from '../laugh.ts';
 
 /** long enough for the last notes, in milliseconds */
@@ -58,6 +58,19 @@ export class Sounds {
   /** A golden one. */
   jackpot(): void {
     [1319, 1661, 1976, 2637].forEach((f, i) => this.tone('triangle', f, f, 0.3, 0.3, i * 0.055));
+  }
+
+  /** Something very big is on its way. */
+  giant(): void {
+    [196, 185, 147].forEach((f, i) => {
+      this.tone('sawtooth', f, f * 0.98, 0.34, 0.2, i * 0.24);
+      this.tone('triangle', f * 2, f * 1.96, 0.34, 0.34, i * 0.24);
+    });
+  }
+
+  /** One of the last seconds. */
+  tick(): void {
+    this.tone('triangle', 1480, 1100, 0.07, 0.34);
   }
 
   /** The glare is ready. */
@@ -158,6 +171,33 @@ export class Sounds {
     for (const [at, tones] of CHORDS) {
       for (const tone of tones) this.tone('triangle', pitch(tone), pitch(tone), 0.16, 0.22, when(at), voice);
       this.puff(0.05, 5200, 0.3, when(at), 5200, voice);
+    }
+  }
+
+  /** Drums, a bass and a clap for the runway, in step with the feet. */
+  strut(length: number): void {
+    const voice = this.solo(0.8);
+    if (!voice) return;
+    const steps = Math.floor((length - 0.8) * PACE);
+    for (let i = 0; i < steps; i++) {
+      const at = i / PACE;
+      const pitch = 110 * 2 ** (WALK[i % WALK.length] / 12);
+      this.tone('sine', 150, 48, 0.2, 0.7, at, voice);
+      this.tone('sawtooth', pitch, pitch, 0.24, 0.2, at, voice);
+      this.tone('triangle', pitch * 2, pitch * 2, 0.24, 0.4, at, voice);
+      this.tone('triangle', pitch * 2, pitch * 2, 0.12, 0.26, at + 0.75 / PACE, voice);
+      if (i % 2) this.puff(0.13, 1900, 0.8, at, 1900, voice);
+      this.puff(0.04, 7000, 0.35, at + 0.5 / PACE, 7000, voice);
+    }
+  }
+
+  /** The hall claps. */
+  applause(length: number): void {
+    const voice = this.solo(1.5);
+    if (!voice) return;
+    for (let at = 0; at < length; at += 0.03 + Math.random() * 0.03) {
+      const pitch = 900 + Math.random() * 1500;
+      this.puff(0.05, pitch, 0.8 * (1 - at / length), at, pitch, voice);
     }
   }
 

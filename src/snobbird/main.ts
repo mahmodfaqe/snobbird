@@ -8,17 +8,19 @@ import type { Dinner } from './dinner.ts';
 import type { Dish, Tally } from './game/rules.ts';
 import { Sounds } from './game/sounds.ts';
 import { DANCE } from './dance.ts';
+import { APPLAUSE, judge, Jury } from './jury.ts';
 import { BURST, SOBER } from './laugh.ts';
 import { award, NO_DEEDS } from './medals.ts';
 import { receive, setUpMention } from './mention.ts';
 import { setUpNav } from './nav.ts';
-import { CHOO, Performer, type Mood } from './performer.ts';
+import { CHOO, Performer, type Act, type Mood } from './performer.ts';
 import { Play } from './play.ts';
 import { Portrait } from './portrait.ts';
 import { Rooms, type RoomName } from './rooms.ts';
 import { Route } from './route.ts';
 import { Runway } from './runway.ts';
 import { follow as followStorage, keep, load } from './save.ts';
+import { Weather } from './season.ts';
 import { Temper } from './temper.ts';
 import { View } from './view.ts';
 
@@ -53,6 +55,8 @@ const cursor = new Cursor(find('#cursor'), 'a, button, input');
 const view = new View(touch);
 const runway = new Runway(calm, view);
 const portrait = new Portrait();
+const jury = new Jury();
+const weather = calm ? null : new Weather();
 const sounds = new Sounds(save.sound);
 const { head } = view;
 
@@ -136,14 +140,40 @@ function sober(): void {
 function witness(what: string): void {
   if (save.seen.includes(what)) return;
   save.seen.push(what);
+  // during a game the medals are handed out there, with a word about each
+  if (!play.on) award(save, NO_DEEDS);
   keep(save);
   rooms.refresh();
+}
+
+/** The jury on what the visitor's own bird has on. */
+function score(): void {
+  const marks = judge(save);
+  const total = marks.reduce((sum, { points }) => sum + points, 0);
+  jury.show(marks);
+  save.fans += total * APPLAUSE;
+  keep(save);
+  rooms.refresh();
+  find('#look').textContent = `${total} of 30. ${total * APPLAUSE} new fans.`;
+  sounds.applause(1 + total / 14);
+  turn = [window.setTimeout(sober, 3200)];
+  if (total >= 24) witness('jury');
+  performer.react(total >= 18 ? 'pfft' : 'ugh', 1);
+  temper.say(total >= 18 ? 'pfft' : 'ugh');
 }
 
 function walk(): void {
   sober();
   if (view.bird) {
-    runway.start(view.bird, performer, rooms.character, dress);
+    jury.clear();
+    // an address that leads straight here comes without the click that sound needs
+    if (navigator.userActivation?.hasBeenActive !== false) sounds.wake();
+    const length = runway.start(view.bird, performer, rooms.character, () => {
+      dress();
+      if (rooms.current === 'runway') score();
+    });
+    sounds.strut(length);
+    turn = [window.setTimeout(sober, length * 1000 - 100)];
     witness('runway');
   } else temper.say('nope');
 }
@@ -178,19 +208,22 @@ function serve(dish: Dish): void {
   });
 }
 
+/** Plays a scene with its words and its sound. */
+function act(name: Act): void {
+  sober();
+  performer.release();
+  const loud = { laugh: crackUp, sneeze, dance }[name as string];
+  loud?.();
+  performer.perform(name);
+  witness(name);
+  if (loud) return;
+  if (name === 'gasp' || name === 'faint') temper.hush();
+  else temper.say(name === 'roll' ? 'ugh' : name === 'stop' ? 'nope' : name === 'clap' ? 'meh' : 'hmph', 2000);
+}
+
 const rooms = new Rooms(save, {
   dress,
-  act: (name) => {
-    sober();
-    performer.release();
-    const loud = { laugh: crackUp, sneeze, dance }[name as string];
-    loud?.();
-    performer.perform(name);
-    witness(name);
-    if (loud) return;
-    if (name === 'gasp' || name === 'faint') temper.hush();
-    else temper.say(name === 'roll' ? 'ugh' : name === 'stop' ? 'nope' : name === 'clap' ? 'meh' : 'hmph', 2000);
-  },
+  act,
   say: (mood) => {
     performer.react(mood, 1);
     temper.say(mood);
@@ -205,6 +238,7 @@ const rooms = new Rooms(save, {
       sounds.rest();
     }
     if (runway.walking && name !== 'runway') {
+      sober();
       runway.stop();
       performer.endAct();
       dress();
@@ -235,12 +269,13 @@ const play = new Play(view, performer, temper, cursor, sounds, save, {
     performer.perform('faint');
     find('#won').textContent = `+${result.score.toLocaleString('en')}`;
     find('#judged').textContent = String(result.judged);
-    find('#record').textContent = save.best.toLocaleString('en');
-    settleDare(result.score);
+    find('#record').textContent = (play.rush ? save.rush : save.best).toLocaleString('en');
+    find('#over-tag').textContent = play.rush ? 'A rush of 60 seconds' : 'A snobbird game';
+    if (!play.rush) settleDare(result.score);
     rooms.open('over');
     land('#again', '#over-title');
   },
-  struck: () => witness('gold'),
+  struck: witness,
   glared: () => {
     runway.fire();
     witness('glare');
@@ -248,7 +283,60 @@ const play = new Play(view, performer, temper, cursor, sounds, save, {
   left: () => route.leaveGame(),
 });
 
-const nav = setUpNav(visit);
+const nav = setUpNav(visit, obey);
+
+/** Words in the search that are no room but something the bird can do. */
+const ORDERS: [RegExp, Act][] = [
+  [/laugh|ha ?ha|joke|funny/, 'laugh'], [/danc|music|party/, 'dance'], [/sneez|choo|bless/, 'sneeze'],
+  [/faint|die|dead/, 'faint'], [/gasp|omg|shock|what/, 'gasp'], [/clap|bravo|applau/, 'clap'],
+  [/roll|bored|boring/, 'roll'], [/side|eye/, 'side'], [/hand|stop|talk/, 'stop'],
+];
+
+function obey(word: string): void {
+  if (runway.walking || occupied()) return;
+  if (/sleep|nap|night/.test(word)) {
+    nod();
+    witness('word');
+    return;
+  }
+  const order = ORDERS.find(([pattern]) => pattern.test(word));
+  if (!order) {
+    react('nope', 3);
+    return;
+  }
+  act(order[1]);
+  witness('word');
+}
+
+/** when the visitor last did anything */
+let stirred = performance.now();
+let sleeping = false;
+/** how long nothing has to happen, in milliseconds */
+const BORING = 45000;
+
+function nod(): void {
+  if (sleeping) return;
+  sleeping = true;
+  stopScript();
+  performer.release();
+  performer.sleep(true);
+  // stays until it wakes up
+  temper.say('zzz', 2 ** 31 - 1);
+  // an order in the search is given by hand, and that hand is still moving
+  stirred = performance.now() + 1500;
+  witness('sleep');
+}
+
+function stir(): void {
+  if (sleeping && performance.now() < stirred) return;
+  stirred = performance.now();
+  if (!sleeping) return;
+  sleeping = false;
+  performer.sleep(false);
+  temper.say('hmph');
+}
+for (const sign of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(sign, stir, { capture: true, passive: true });
+
 
 /** Goes to a room because the visitor wants to. */
 function visit(room: string): void {
@@ -317,6 +405,33 @@ function touchBird(x: number, y: number, pressed: boolean): void {
   else react(at === 'wing' ? 'nope' : 'ugh', 28, side);
 }
 
+/** Turns of a finger or pointer that rubs the bird, and where the last one was. */
+const rub = { x: 0, way: 0, turns: 0, since: 0 };
+const TICKLISH = 6;
+/** shortest stroke that counts, in head units, and how long all of them may take, in milliseconds */
+const STROKE = 0.12;
+const RUBBING = 1800;
+
+/** Back and forth, back and forth: nobody can keep a straight face. */
+function tickle(x: number, y: number): void {
+  const now = performance.now();
+  if (!part(x, y) || performer.acting || occupied() || now - rub.since > RUBBING) {
+    Object.assign(rub, { x, way: 0, turns: 0, since: now });
+    return;
+  }
+  const way = Math.sign(x - rub.x);
+  if (way === rub.way) {
+    rub.x = x;
+    return;
+  }
+  if (Math.abs(x - rub.x) < STROKE * head.unit) return;
+  Object.assign(rub, { x, way, turns: rub.turns + 1 });
+  if (rub.turns < TICKLISH) return;
+  rub.turns = 0;
+  act('laugh');
+  witness('tickle');
+}
+
 const CONTROLS = 'a, button, input, .card, .room';
 
 function follow(e: PointerEvent, pressed: boolean): void {
@@ -327,6 +442,7 @@ function follow(e: PointerEvent, pressed: boolean): void {
   play.point(e.clientX, e.clientY, e.pointerType === 'touch');
   if (play.on) return;
   look(e.clientX, e.clientY);
+  if (e.pointerType !== 'touch') tickle(e.clientX, e.clientY);
   if (e.target instanceof Element && e.target.closest(CONTROLS)) inside = null;
   else {
     if (pressed) inside = null;
@@ -345,6 +461,7 @@ addEventListener('touchmove', (e) => {
   const t = e.touches[0];
   pointer = { x: t.clientX, y: t.clientY };
   look(t.clientX, t.clientY);
+  tickle(t.clientX, t.clientY);
 }, { passive: true });
 addEventListener('touchend', () => {
   window.setTimeout(() => {
@@ -394,12 +511,14 @@ function open(): void {
 
 const start = find<HTMLButtonElement>('#start');
 let game: 'coming' | 'ready' | 'never' = 'coming';
+/** the kind of game that was asked for last */
+let rush = false;
 const begin = (): void => {
   if (game === 'coming') start.setAttribute('aria-busy', 'true');
   else if (game === 'never') react('nope', 28);
   else {
     route.startGame();
-    play.start();
+    play.start(rush);
   }
 };
 /** Answers a visitor who pressed START before the game was there. */
@@ -409,8 +528,18 @@ function settle(outcome: 'ready' | 'never'): void {
   start.removeAttribute('aria-busy');
   begin();
 }
-start.addEventListener('click', begin);
+start.addEventListener('click', () => {
+  rush = false;
+  begin();
+});
 find('#again').addEventListener('click', begin);
+for (const button of all<HTMLButtonElement>('[data-rush]')) {
+  button.addEventListener('click', () => {
+    rush = true;
+    begin();
+  });
+}
+find('#dare').addEventListener('click', () => visit('mention'));
 find('#home').addEventListener('click', () => {
   show('lobby');
   route.leaveGame();
@@ -472,8 +601,12 @@ function frame(now: number): void {
   play.update(dt);
   dinner?.update(dt);
   performer.waiting = !occupied();
+  if (occupied() || runway.walking || performer.acting || document.hidden || document.querySelector('dialog[open]')) {
+    stirred = Math.max(stirred, now);
+  } else if (now - stirred > BORING && view.bird) nod();
   pointArrow(dt);
   runway.update(dt);
+  weather?.update(dt, !play.on && rooms.current === 'lobby');
   view.frame(ms, performer);
   requestAnimationFrame(frame);
 }

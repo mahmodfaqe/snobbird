@@ -15,6 +15,10 @@ export interface Note {
 const line = (step: number, length: number, tones: (number | null)[]): Note[] =>
   tones.flatMap((tone, i) => (tone === null ? [] : [{ at: i * step, length, tone }]));
 
+/** Steps in a second on the runway, and the bass that walks along, one tone to a step. */
+export const PACE = 1.65;
+export const WALK = [0, 0, 3, 5, 0, 0, 7, 5, 0, 0, 3, 5, 10, 7, 5, 3];
+
 /** A small swinging tune in A minor, half a beat to a sign. */
 export const TUNE = line(0.5, 0.42, [
   12, null, 15, 12, 19, null, 15, null, 17, null, 20, 17, 24, null, null, 20,

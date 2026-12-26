@@ -6,8 +6,8 @@ export interface Nav {
   replay(): void;
 }
 
-/** Menu pills with a highlight that glides to the current one, and a search over them. */
-export function setUpNav(onPick: (room: string) => void): Nav {
+/** Menu pills with a highlight that glides to the current one, and a search over them. What is no room goes to onWord. */
+export function setUpNav(onPick: (room: string) => void, onWord: (word: string) => void): Nav {
   const nav = find<HTMLElement>('#nav');
   const glide = find<HTMLElement>('#glide');
   const buttons = all<HTMLButtonElement>('button', nav);
@@ -69,7 +69,7 @@ export function setUpNav(onPick: (room: string) => void): Nav {
     if (found) {
       pick(found);
       onPick(found.dataset.go ?? '');
-    }
+    } else if (input.value.trim()) onWord(input.value.trim().toLowerCase());
     setOpen(false);
   });
   form.addEventListener('focusout', (e) => {

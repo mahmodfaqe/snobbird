@@ -8,9 +8,9 @@ const RECOVERY = 9000;
 const COUNT_TIME = 550;
 
 /** All that ever comes out of its bill. */
-export type Word = Mood | 'nom' | 'meh' | 'ha ha ha' | 'choo';
+export type Word = Mood | 'nom' | 'meh' | 'ha ha ha' | 'choo' | 'zzz';
 
-const LEAN: Record<Word, string> = { hmph: '-5deg', ugh: '9deg', pfft: '-7deg', nope: '6deg', nom: '-4deg', meh: '7deg', 'ha ha ha': '-6deg', choo: '8deg' };
+const LEAN: Record<Word, string> = { hmph: '-5deg', ugh: '9deg', pfft: '-7deg', nope: '6deg', nom: '-4deg', meh: '7deg', 'ha ha ha': '-6deg', choo: '8deg', zzz: '-4deg' };
 
 /** One line of the stats card. */
 export class Gauge {

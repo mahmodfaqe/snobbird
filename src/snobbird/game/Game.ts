@@ -4,8 +4,8 @@ import { clamp, mix } from '../bird/sdf.ts';
 import { createToy, STANCE } from '../bird/toys.ts';
 import { Feathers } from './feathers.ts';
 import {
-  CARAT, CHARGE, COMFORT, DISHES, GOLDEN, HIT, isDish, LOVE, PER_LEVEL, SLOW, times, TOYS, VANITY,
-  type Dish, type Kind, type Tally, type Toy,
+  CARAT, CHARGE, COMFORT, DENT, DISHES, GIANT, GOLDEN, HIT, isDish, LOVE, PER_LEVEL, RUSH, SLOW, times, TOYS, VANITY,
+  type Dish, type Kind, type Rare, type Tally, type Toy,
 } from './rules.ts';
 
 /** Edges of the window in head units, measured from the point between the eyes, +y up. */
@@ -15,8 +15,8 @@ export interface Hooks {
   arena(): Arena;
   /** Shrinks positions so that something at depth z still lands on its place in the window. */
   depth(z: number): number;
-  sent(kind: Kind, gold: boolean): void;
-  judged(kind: Toy, x: number, y: number, points: number, row: number, gold: boolean): void;
+  sent(kind: Kind, rare: Rare): void;
+  judged(kind: Toy, x: number, y: number, points: number, row: number, rare: Rare): void;
   hit(side: number): void;
   loved(x: number, y: number): void;
   ate(dish: Dish, x: number, y: number): void;
@@ -30,8 +30,8 @@ export interface Hooks {
 
 interface Item {
   kind: Kind;
-  /** worth more and in more of a hurry */
-  gold: boolean;
+  /** gold is in more of a hurry, a giant takes its time */
+  rare: Rare;
   mesh: Mesh & { material: ShaderMaterial };
   x: number;
   y: number;
@@ -70,6 +70,9 @@ export class Game {
   private target: Item | null = null;
   private row = 0;
   private charge = 0;
+  private rush = false;
+  /** a giant is due */
+  private giant = false;
   private time = 0;
   private sent = 0;
   private nextToy = 0;
@@ -90,18 +93,21 @@ export class Game {
     front.add(this.feathers.mesh, keeper);
   }
 
-  start(): void {
+  start(rush = false): void {
+    this.rush = rush;
     this.clear();
     this.tally = blank();
     this.running = true;
     this.row = 0;
     this.charge = 0;
+    this.giant = false;
     this.time = 0;
-    this.sent = 0;
+    // whoever wants a rush knows how it works
+    this.sent = rush ? 6 : 0;
     this.nextToy = 0.9;
-    this.nextHeart = 16;
-    this.nextDish = 9;
-    this.nextMirror = 22;
+    this.nextHeart = rush ? 8 : 16;
+    this.nextDish = rush ? 5 : 9;
+    this.nextMirror = rush ? 14 : 22;
     this.vanity = 0;
     this.rate = 1;
   }
@@ -136,6 +142,11 @@ export class Game {
     return this.vanity / VANITY;
   }
 
+  /** The level that sets the speed. */
+  private get pace(): number {
+    return this.tally.level + (this.rush ? RUSH.ahead : 0);
+  }
+
   /** How full the glare is, 0 to 1. */
   get power(): number {
     return this.charge / CHARGE;
@@ -147,8 +158,11 @@ export class Game {
     const { left, right, top, bottom } = this.hooks.arena();
     const seen = this.items.filter(({ kind, x, y }) => !welcome(kind) && kind !== 'mirror' && x > left && x < right && y < top && y > bottom);
     if (seen.length === 0) return false;
-    for (const item of seen) this.judge(item);
     this.charge = 0;
+    for (const item of seen) {
+      if (item.rare === 'giant' && item.doom < 1 - DENT) item.doom += DENT;
+      else this.judge(item);
+    }
     return true;
   }
 
@@ -167,11 +181,15 @@ export class Game {
     // the first few come one by one, so that there is time to see how it works
     const learning = Math.max(0, 3 - this.sent) / 3;
 
-    if (this.time > this.nextToy && this.items.length < Math.min(6, 2 + tally.level * 0.5)) {
+    if (this.time > this.nextToy && this.items.length < Math.min(6, 2 + this.pace * 0.5)) {
       this.send(this.pick());
       this.sent++;
-      const gap = Math.max(0.62, 1.95 * Math.pow(0.92, tally.level - 1)) + learning * 2.4;
+      const gap = Math.max(0.62, 1.95 * Math.pow(0.92, this.pace - 1)) + learning * 2.4;
       this.nextToy = this.time + gap * mix(0.75, 1.25, Math.random());
+    }
+    if (this.giant) {
+      this.giant = false;
+      this.send(this.pick(), 'giant');
     }
     if (this.time > this.nextHeart) {
       this.send('heart');
@@ -212,6 +230,10 @@ export class Game {
     }
     tally.judgement = this.target ? this.target.doom * 100 : 0;
     tally.drama = Math.max(0, tally.drama - flow * 3.4);
+    if (this.rush) {
+      tally.patience = Math.max(0, tally.patience - (flow * 100) / RUSH.seconds);
+      ended ||= tally.patience <= 0;
+    }
     if (ended) {
       this.running = false;
       for (const item of [...this.items]) this.remove(item);
@@ -226,12 +248,12 @@ export class Game {
     return kind;
   }
 
-  private send(kind: Kind): void {
+  private send(kind: Kind, rare: Rare = null): void {
     const { left, right, top, bottom } = this.hooks.arena();
     const tall = top - bottom > (right - left) * 1.1;
     // away from the two buttons in the upper right corner, which a tap would press instead
     const dice = Math.random();
-    const out = 0.34 * this.size;
+    const out = 0.34 * this.size * (rare === 'giant' ? GIANT.size : 1);
     let x: number;
     let y: number;
     // on a phone few come from the sides: a finger that starts at the edge means Back there
@@ -252,14 +274,14 @@ export class Game {
       y = tall ? mix(1.5, top * 0.6, Math.random()) : Math.min(1.5, top * 0.62);
     }
     const mesh = isDish(kind) ? createDish(kind) : createToy(kind);
-    const level = this.tally.level;
+    const level = this.pace;
     // not among the first, which are there to learn from
-    const gold = !welcome(kind) && kind !== 'mirror' && this.sent > 5 && Math.random() < GOLDEN;
-    mesh.material.uniforms.uGold.value = Number(gold);
-    const seconds = (Math.max(3, 6.8 * Math.pow(0.93, level - 1)) + Math.max(0, 3 - this.sent)) * (welcome(kind) ? 1.15 : gold ? 0.8 : 1);
+    if (!rare && !welcome(kind) && kind !== 'mirror' && this.sent > 5 && Math.random() < (this.rush ? RUSH.gold : GOLDEN)) rare = 'gold';
+    mesh.material.uniforms.uGold.value = Number(rare === 'gold');
+    const seconds = (Math.max(3, 6.8 * Math.pow(0.93, level - 1)) + Math.max(0, 3 - this.sent)) * (welcome(kind) ? 1.15 : rare === 'gold' ? 0.8 : rare === 'giant' ? 2 : 1);
     const item: Item = {
-      kind, gold, mesh, x, y, way, doom: 0, age: 0,
-      tough: welcome(kind) || kind === 'mirror' ? 0.75 : Math.min(0.95, 0.46 + level * 0.035 + Math.random() * 0.14),
+      kind, rare, mesh, x, y, way, doom: 0, age: 0,
+      tough: rare === 'giant' ? GIANT.tough : welcome(kind) || kind === 'mirror' ? 0.75 : Math.min(0.95, 0.46 + level * 0.035 + Math.random() * 0.14),
       speed: kind === 'mirror' ? (right - left + out * 2) / 7.5 : Math.hypot(x, y) / seconds,
       phase: Math.random() * 6.3,
       tilt: Math.random() - 0.5,
@@ -267,7 +289,7 @@ export class Game {
     this.items.push(item);
     this.front.add(mesh);
     this.show(item);
-    this.hooks.sent(kind, gold);
+    this.hooks.sent(kind, rare);
   }
 
   /** Carries a mirror on its way and takes it away at the other side. */
@@ -287,7 +309,8 @@ export class Game {
       // nobody can stare at what has not come into the window yet
       if (Math.min(item.x - left, right - item.x, top - item.y, item.y - bottom) < 0.08) continue;
       // whatever is already being judged keeps a little advantage
-      const d = Math.hypot(item.x - this.aim.x, item.y - this.aim.y) - (item === this.target ? 0.14 : 0);
+      const d = Math.hypot(item.x - this.aim.x, item.y - this.aim.y) - (item === this.target ? 0.14 : 0)
+        - (item.rare === 'giant' ? 0.24 * this.size : 0);
       if (d < least) {
         least = d;
         best = item;
@@ -311,7 +334,7 @@ export class Game {
     const beat = item.kind === 'heart' ? 1 + Math.sin(age * 7) * 0.05 : isDish(item.kind) ? clamp(0.3 + closeness(item) * 0.12, 0.3, 0.92) : 1;
     // whatever is judged shrinks and loses its colour, a mirror only gets bigger
     const vain = item.kind === 'mirror';
-    mesh.scale.setScalar(this.size * k * beat * (1 + item.doom * (vain ? 0.25 : -0.3)));
+    mesh.scale.setScalar(this.size * k * beat * (item.rare === 'giant' ? GIANT.size : 1) * (1 + item.doom * (vain ? 0.25 : -0.3)));
     mesh.material.uniforms.uDoom.value = vain ? 0 : clamp(item.doom * 1.15, 0, 1);
     mesh.material.uniforms.uTime.value = age;
   }
@@ -319,7 +342,7 @@ export class Game {
   private judge(item: Item): void {
     const { tally } = this;
     const k = this.hooks.depth(Z);
-    this.feathers.burst(item.x * k, item.y * k, Z, welcome(item.kind) ? 12 : item.gold ? 30 : 16, item.gold ? [0xe3a93a, 0xf6dc93, 0xfff3cf] : COLOURS[item.kind]);
+    this.feathers.burst(item.x * k, item.y * k, Z, welcome(item.kind) ? 12 : item.rare ? 30 : 16, item.rare === 'gold' ? [0xe3a93a, 0xf6dc93, 0xfff3cf] : COLOURS[item.kind]);
     this.remove(item);
     if (item.kind === 'mirror') {
       this.vanity = VANITY;
@@ -334,13 +357,14 @@ export class Game {
     }
     this.row++;
     tally.drama = Math.min(100, tally.drama + 15);
-    const points = (25 + tally.level * 5) * times(tally.drama) * (item.gold ? CARAT : 1);
+    const points = (25 + tally.level * 5) * times(tally.drama) * (item.rare === 'gold' ? CARAT : item.rare === 'giant' ? GIANT.worth : 1);
     this.charge = Math.min(CHARGE, this.charge + 1);
     tally.score += points;
     tally.judged++;
-    this.hooks.judged(item.kind, item.x, item.y, points, this.row, item.gold);
+    this.hooks.judged(item.kind, item.x, item.y, points, this.row, item.rare);
     if (tally.judged % PER_LEVEL === 0) {
       tally.level++;
+      this.giant = tally.level % GIANT.every === 0;
       this.hooks.levelled(tally.level);
     }
   }
@@ -351,7 +375,7 @@ export class Game {
     const k = this.hooks.depth(Z);
     this.remove(item);
     if (welcome(item.kind)) {
-      tally.patience = Math.min(100, tally.patience + COMFORT);
+      tally.patience = Math.min(100, tally.patience + (this.rush ? RUSH.comfort : COMFORT));
       tally.score += LOVE;
       this.feathers.burst(item.x * k, item.y * k, Z, 10, COLOURS[item.kind]);
       if (item.kind === 'heart') this.hooks.loved(item.x, item.y);
@@ -360,7 +384,7 @@ export class Game {
     }
     this.row = 0;
     tally.drama = 0;
-    tally.patience = Math.max(0, tally.patience - HIT);
+    tally.patience = Math.max(0, tally.patience - (this.rush ? RUSH.hit : HIT));
     this.feathers.burst(item.x * k, item.y * k, Z, 22, [0xd9a99b, 0xc48d7f, 0xf0cfc4]);
     this.hooks.hit(item.x < 0 ? -1 : 1);
     return tally.patience <= 0;
@@ -385,5 +409,5 @@ const blank = (): Tally => ({ score: 0, judged: 0, level: 1, patience: 100, dram
 const welcome = (kind: Kind): kind is Dish | 'heart' => kind === 'heart' || isDish(kind);
 
 /** How far something is from touching the face, or food from the bill. Zero or less when it does. */
-const closeness = ({ kind, x, y }: { kind: Kind; x: number; y: number }): number =>
-  (isDish(kind) ? Math.hypot(x, y + MOUTH) / 0.2 : Math.hypot(x / 1.05, (y + 0.1) / 0.86)) - 1;
+const closeness = ({ kind, rare, x, y }: Pick<Item, 'kind' | 'rare' | 'x' | 'y'>): number =>
+  (isDish(kind) ? Math.hypot(x, y + MOUTH) / 0.2 : Math.hypot(x / 1.05, (y + 0.1) / 0.86)) - (rare === 'giant' ? 1.3 : 1);
