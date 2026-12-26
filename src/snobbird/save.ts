@@ -52,6 +52,13 @@ export function repair(kept: Partial<Save>): Save {
       Object.assign(save, { [key]: value });
     }
   }
+  // the same inside the lists and the counts
+  for (const list of ['owned', 'extras', 'medals', 'missions', 'seen'] as const) {
+    Object.assign(save, { [list]: (save[list] as unknown[]).filter((id) => typeof id === 'string') });
+  }
+  for (const counts of ['judged', 'eaten'] as const) {
+    Object.assign(save, { [counts]: Object.fromEntries(Object.entries(save[counts]).filter(([, n]) => Number.isFinite(n) && n > 0)) });
+  }
   if (typeof save.mail.day !== 'string' || !(save.mail.row >= 0)) save.mail = fresh().mail;
   if (kept.sound === false) save.sound = false;
   if (kept.fans === 0) save.fans = 0;

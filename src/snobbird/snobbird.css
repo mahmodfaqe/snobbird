@@ -2968,10 +2968,21 @@ dialog:not([open]) {
 
 @media (max-width: 359px) {
   .actions { gap: 9px; }
-  .start { height: 54px; padding: 0 0 0; padding-inline: 18px 15px; gap: 9px; font-size: 16.5px; }
+  .start { height: 54px; padding: 0 0 0; padding-inline: 16px 12px; gap: 7px; font-size: 15.5px; }
   .start svg { width: 23px; }
-  .watch { height: 54px; padding: 0 0 0; padding-inline: 5px 14px; gap: 7px; font-size: 12px; }
+  .watch { height: 54px; padding: 0 0 0; padding-inline: 5px 10px; gap: 7px; font-size: 12px; }
   .watch-play { width: 44px; height: 44px; }
+  /* the offer to install stands in the menu as well, and four buttons are too many here */
+  .tools .get:not([hidden]) { display: none; }
+  .menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .menu i { width: min(76px, 100%); }
+}
+
+/* the outer screen of a folded phone */
+@media (max-width: 299px) {
+  .brand-name { display: none; }
+  .headline { font-size: 11vw; }
+  .actions { flex-wrap: wrap; }
 }
 
 /* phones on their side: bird left, text right */

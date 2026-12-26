@@ -108,6 +108,7 @@ export class Bird {
 
   /** Compiles every shader without holding up the page. */
   async ready(): Promise<void> {
+    this.traits.prepare();
     await this.renderer.compileAsync(this.scene, this.camera);
   }
 

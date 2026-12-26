@@ -7,7 +7,7 @@ export type Words = Record<string, string>;
 /** Each under its own name. */
 export const LANGS: Record<Lang, string> = { ckb: 'کوردی', ar: 'العربية', tr: 'Türkçe', fa: 'فارسی', en: 'English' };
 const KEY = 'snobbird-lang';
-const isLang = (name: unknown): name is Lang => typeof name === 'string' && name in LANGS;
+const isLang = (name: unknown): name is Lang => typeof name === 'string' && Object.keys(LANGS).includes(name);
 
 /** What the visitor has chosen, or the first language of the browser that the page knows. */
 function choose(): Lang {
