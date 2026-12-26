@@ -9,6 +9,7 @@ import type { Dish, Tally } from './game/rules.ts';
 import { Sounds } from './game/sounds.ts';
 import { BURST, SOBER } from './laugh.ts';
 import { award, NO_DEEDS } from './medals.ts';
+import { receive, setUpMention } from './mention.ts';
 import { setUpNav } from './nav.ts';
 import { Performer, type Mood } from './performer.ts';
 import { Play } from './play.ts';
@@ -23,6 +24,7 @@ import { View } from './view.ts';
 document.documentElement.classList.add('is-awake');
 // before anybody takes the address for the name of a room
 const reply = READY ? googleReply() : null;
+const dare = receive();
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -105,10 +107,20 @@ function sober(): void {
   sounds.rest();
 }
 
+/** Remembers that something has happened, for the missions. */
+function witness(what: string): void {
+  if (save.seen.includes(what)) return;
+  save.seen.push(what);
+  keep(save);
+  rooms.refresh();
+}
+
 function walk(): void {
   sober();
-  if (view.bird) runway.start(view.bird, performer, rooms.character, dress);
-  else temper.say('nope');
+  if (view.bird) {
+    runway.start(view.bird, performer, rooms.character, dress);
+    witness('runway');
+  } else temper.say('nope');
 }
 
 function react(mood: Mood, cost: number, side = 1): void {
@@ -148,6 +160,7 @@ const rooms = new Rooms(save, {
     performer.release();
     if (name === 'laugh') crackUp();
     performer.perform(name);
+    witness(name);
     if (name === 'laugh') return;
     if (name === 'gasp' || name === 'faint') temper.hush();
     else temper.say(name === 'roll' ? 'ugh' : name === 'stop' ? 'nope' : name === 'clap' ? 'meh' : 'hmph', 2000);
@@ -172,6 +185,8 @@ const rooms = new Rooms(save, {
     }
     if (name === 'runway' && view.bird) walk();
   },
+  go: (room) => visit(room),
+  rose: (level) => temper.announce(`You are level ${level}.`),
 });
 
 const play = new Play(view, performer, temper, cursor, sounds, save, {
@@ -195,13 +210,17 @@ const play = new Play(view, performer, temper, cursor, sounds, save, {
     find('#won').textContent = `+${result.score.toLocaleString('en')}`;
     find('#judged').textContent = String(result.judged);
     find('#record').textContent = save.best.toLocaleString('en');
+    settleDare(result.score);
     rooms.open('over');
     land('#again', '#over-title');
   },
   left: () => route.leaveGame(),
 });
 
-const nav = setUpNav((room) => {
+const nav = setUpNav(visit);
+
+/** Goes to a room because the visitor wants to. */
+function visit(room: string): void {
   stopScript();
   const from = rooms.current;
   if (from === room) return;
@@ -211,7 +230,14 @@ const nav = setUpNav((room) => {
   if (room !== 'runway') react('pfft', 3, -1);
   temper.announce(rooms.title);
   if (view.compact.matches) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
-});
+}
+
+/** Says at the end of a game who has won, if somebody has sent the visitor here with a number to beat. */
+function settleDare(score: number): void {
+  if (!dare?.beat) return;
+  const rival = dare.from ? `@${dare.from}` : 'your friend';
+  find('#over-tag').textContent = score > dare.beat ? `You beat ${rival}` : `${(dare.beat - score + 1).toLocaleString('en')} short of beating ${rival}`;
+}
 
 /** Opens a room by name; a name that does not exist leads to the lobby. */
 function show(room: string): void {
@@ -366,6 +392,7 @@ for (const button of all<HTMLButtonElement>('[data-portrait]')) {
     }
     runway.fire();
     const tally = rooms.current === 'over' ? lastGame : null;
+    witness('portrait');
     void portrait.take({ bird: view.bird, character: rooms.character, fans: save.fans, tally });
   });
 }
@@ -440,6 +467,25 @@ view.wake(performer).then(() => {
   console.warn(view.bird ? 'Game unavailable' : '3D bird unavailable', error);
   if (game === 'coming') settle('never');
   openKitchen(null);
+});
+if (dare) {
+  const rival = dare.from ? `@${dare.from}` : 'A friend';
+  find('#lobby-tag').textContent = dare.beat ? `${rival} dares you: ${dare.beat.toLocaleString('en')} fans` : `${rival} mentioned you`;
+  window.setTimeout(() => {
+    if (occupied() || rooms.current !== 'lobby') return;
+    performer.react('hmph', 1);
+    temper.call(dare.to, 4200);
+  }, 3300);
+}
+setUpMention({
+  best: () => save.best,
+  bird: () => rooms.character.name,
+  mentioned: (name) => {
+    performer.react('hmph', 1);
+    temper.call(name);
+    witness('mention');
+  },
+  missing: () => react('nope', 3),
 });
 setUpInstall();
 keepOffline('./');

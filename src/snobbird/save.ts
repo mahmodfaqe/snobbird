@@ -12,13 +12,17 @@ export interface Save {
   knit: string;
   extras: Extra[];
   medals: string[];
+  /** missions that have been paid */
+  missions: string[];
+  /** acts and other things that have happened at least once */
+  seen: string[];
   sound: boolean;
 }
 
 const KEY = 'snobbird';
 
 export const fresh = (): Save => ({
-  fans: 12400, best: 0, judged: {}, eaten: {}, owned: ['cherry'], bird: 'snobsworth', knit: 'cherry', extras: [], medals: [], sound: true,
+  fans: 12400, best: 0, judged: {}, eaten: {}, owned: ['cherry'], bird: 'snobsworth', knit: 'cherry', extras: [], medals: [], missions: [], seen: [], sound: true,
 });
 
 export function load(): Save {

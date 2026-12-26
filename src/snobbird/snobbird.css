@@ -1387,6 +1387,278 @@ dialog:not([open]) {
   text-underline-offset: 0.22em;
 }
 
+/* missions and the level */
+
+.rise {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  width: max(230px, calc(var(--u) * 510));
+  margin: calc(var(--u) * 40) 0 0 calc(var(--u) * 9);
+}
+
+.rise b {
+  font: 400 max(19px, calc(var(--u) * 38)) / 1.1 var(--display);
+}
+
+.rise span {
+  font-size: max(12px, calc(var(--u) * 20));
+  font-weight: 800;
+}
+
+.rise i,
+.missions i {
+  grid-column: 1 / -1;
+  height: max(6px, calc(var(--u) * 11));
+  margin-top: max(6px, calc(var(--u) * 11));
+  border-radius: 999px;
+  background: linear-gradient(var(--fill, var(--wine)) 0 0) 0 / calc(var(--v, 0) * 100%) 100% no-repeat rgb(255 243 205 / 0.26);
+  transition: background-size 0.5s var(--settle);
+}
+
+.missions {
+  display: grid;
+  gap: calc(var(--u) * 13);
+  width: max(238px, calc(var(--u) * 530));
+  margin: calc(var(--u) * 30) 0 0 calc(var(--u) * -1);
+}
+
+.missions button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 calc(var(--u) * 16);
+  align-items: center;
+  width: 100%;
+  padding: max(9px, calc(var(--u) * 19)) max(13px, calc(var(--u) * 26)) max(11px, calc(var(--u) * 22));
+  border-radius: calc(var(--u) * 34);
+  background: rgb(255 243 205 / 0.15);
+  text-align: left;
+  transition: background-color 0.25s, scale 0.3s var(--spring);
+}
+
+.missions button:hover {
+  background: rgb(255 243 205 / 0.28);
+}
+
+.missions button:active {
+  scale: 0.98;
+}
+
+.missions b {
+  font-size: max(13px, calc(var(--u) * 24));
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.missions small {
+  font-size: max(12px, calc(var(--u) * 20));
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.missions i {
+  --fill: var(--cream);
+  height: max(4px, calc(var(--u) * 7));
+}
+
+.missions .is-done,
+.missions .is-done:hover {
+  background: var(--wine);
+}
+
+.missions .is-done i {
+  --fill: var(--coral);
+}
+
+.nav [data-ready]:not([data-ready=""])::after {
+  content: attr(data-ready);
+  position: absolute;
+  top: -3px;
+  right: 0;
+  min-width: 17px;
+  border-radius: 999px;
+  background: var(--coral);
+  color: #3b0c1c;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 17px;
+  text-align: center;
+}
+
+.level.is-up {
+  animation: risen 0.9s var(--spring);
+}
+
+@keyframes risen { 30% { scale: 1.7; } }
+
+/* the mansion: x is measured from the middle of the bird, everything in pixels of the drawing */
+
+.home {
+  --k: var(--u);
+  --ground: 880;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.6s, visibility 0s 0.6s;
+  background:
+    linear-gradient(rgb(255 247 218 / 0.5) 0 0) 0 calc(var(--k) * 610) / 100% calc(var(--k) * 9) no-repeat,
+    repeating-linear-gradient(90deg, rgb(94 60 20 / 0.24) 0 calc(var(--k) * 4), transparent 0 calc(var(--k) * 150)) 0 calc(var(--k) * 619) / 100% calc(var(--k) * 261) no-repeat,
+    linear-gradient(rgb(94 60 20 / 0.16) 0 0) 0 calc(var(--k) * 619) / 100% calc(var(--k) * 261) no-repeat;
+}
+
+.is-home .home {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.6s;
+}
+
+.home.has-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--k) * 610);
+  opacity: 0.5;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 160'%3E%3Cpath fill='%238f2c48' fill-opacity='.5' d='M0 0h60v160H0z'/%3E%3Cg fill='%23f6dc93' fill-opacity='.62'%3E%3Cpath d='M30 18q20 26 0 52-20-26 0-52zM30 58q24-4 26 18-20 4-26-18zM30 58q-24-4-26 18 20 4 26-18zM90 98q20 26 0 52-20-26 0-52zM90 138q24-4 26 18-20 4-26-18zM90 138q-24-4-26 18 20 4 26-18z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / calc(var(--k) * 90);
+}
+
+.home-floor {
+  position: absolute;
+  inset: calc(var(--k) * var(--ground)) 0 0;
+  border-top: calc(var(--k) * 12) solid #e8d6a4;
+  background:
+    repeating-linear-gradient(90deg, rgb(58 28 8 / 0.42) 0 calc(var(--k) * 3), transparent 0 calc(var(--k) * 128)),
+    linear-gradient(#8a5a2c, #6a401c);
+}
+
+.has-marble .home-floor {
+  perspective: calc(var(--k) * 420);
+  perspective-origin: var(--bird-mid, 50%) -60%;
+  overflow: hidden;
+  background: #d8c8a4;
+}
+
+.has-marble .home-floor::before {
+  content: "";
+  position: absolute;
+  left: -100%;
+  right: -100%;
+  top: 0;
+  height: 500%;
+  transform: rotateX(62deg);
+  transform-origin: 50% 0;
+  background: conic-gradient(#6b3040 25%, #f4ead2 0 50%, #6b3040 0 75%, #f4ead2 0) 0 0 / calc(var(--k) * 190) calc(var(--k) * 190);
+}
+
+.piece {
+  position: absolute;
+  left: calc(var(--bird-mid, 51.82%) + var(--k) * var(--x));
+  top: calc(var(--k) * var(--y));
+  width: calc(var(--k) * var(--w));
+  filter: drop-shadow(0 calc(var(--k) * 8) calc(var(--k) * 12) rgb(52 26 6 / 0.32));
+}
+
+.is-home .piece {
+  animation: placed 0.6s var(--spring) both;
+}
+
+@keyframes placed { from { opacity: 0; translate: 0 calc(var(--k) * -40); } }
+
+.piece svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.home-window { --x: -850; --y: 118; --w: 330; }
+.home-painting { --x: -480; --y: 190; --w: 190; }
+.home-sofa { --x: -830; --y: 652; --w: 500; }
+.home-plant { --x: -985; --y: 590; --w: 172; }
+.home-lamp { --x: -365; --y: 480; --w: 138; }
+.home-chandelier { --x: 175; --y: -20; --w: 270; }
+.home-plant, .home-lamp { z-index: 1; }
+
+.is-home :is(.side-eye, .bird::before) {
+  visibility: hidden;
+}
+
+@media (min-width: 900px) and (min-height: 520px) and (min-aspect-ratio: 1/1) {
+  .is-home .card { visibility: hidden; }
+}
+
+/* dark enough to be read on any wallpaper */
+.house button {
+  background: rgb(74 15 36 / 0.6);
+}
+
+.house button:hover {
+  background: rgb(74 15 36 / 0.78);
+}
+
+.house i {
+  display: grid;
+  place-items: center;
+  background: none;
+}
+
+.house svg {
+  width: 88%;
+  height: 88%;
+}
+
+.house .is-locked i {
+  opacity: 0.4;
+  filter: grayscale(0.7);
+}
+
+/* a mention */
+
+.mention {
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--u) * 20);
+  width: max(230px, calc(var(--u) * 500));
+  margin: calc(var(--u) * 40) 0 0 calc(var(--u) * 9);
+}
+
+.mention label {
+  display: grid;
+  gap: calc(var(--u) * 9);
+  width: 100%;
+  font-size: max(13px, calc(var(--u) * 21));
+  font-weight: 800;
+}
+
+.mention input {
+  width: 100%;
+  height: max(44px, calc(var(--u) * 78));
+  padding: 0 max(16px, calc(var(--u) * 30));
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--wine);
+  font-size: max(16px, calc(var(--u) * 27));
+  font-weight: 800;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.mention input::placeholder {
+  color: rgb(74 15 36 / 0.62);
+}
+
+.mention p {
+  min-height: 1.3em;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: max(13px, calc(var(--u) * 22));
+  font-weight: 700;
+  line-height: 1.3;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* the show */
 
 .backdrop {
@@ -1815,6 +2087,30 @@ dialog:not([open]) {
 @keyframes draw { from { opacity: 0; stroke-dashoffset: 1; } 20% { opacity: 1; } to { stroke-dashoffset: 0; } }
 @keyframes fill { from { width: 0; } }
 
+/* ten items are too many for a small window: the menu scrolls */
+@media (max-width: 1359px) {
+  .top {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+
+  .nav {
+    justify-self: center;
+    max-width: 100%;
+    margin: 0 0 -22px;
+    padding: 0 16px 22px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  }
+
+  .nav::-webkit-scrollbar { display: none; }
+  .nav button { flex: none; }
+  .nav-glide { height: max(32px, calc(var(--u) * 50)); }
+  .nav [data-ready]:not([data-ready=""])::after { top: 0; }
+}
+
 /* narrow or low screens: the bird on top, everything else below it */
 
 @media (max-width: 899px), (max-height: 519px), (max-aspect-ratio: 1/1) {
@@ -1875,8 +2171,12 @@ dialog:not([open]) {
     grid-column: 1 / -1;
     gap: 6px;
     /* the lower padding is there for the shadow of the current item */
+    justify-self: stretch;
+    max-width: none;
     margin: 0 -20px -14px;
     padding: 0 20px 22px;
+    -webkit-mask-image: none;
+    mask-image: none;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -2092,6 +2392,38 @@ dialog:not([open]) {
   .verdict button { width: 42px; height: 42px; }
   .verdict svg { width: 22px; }
   .verdict p { font-size: 17px; }
+
+  .rise { width: auto; max-width: 520px; margin: 16px 0 0 2px; }
+  .rise b { font-size: 24px; }
+  .rise span { font-size: 15px; }
+  .rise i { height: 9px; margin-top: 7px; }
+  .missions { gap: 9px; width: auto; max-width: 520px; margin: 14px 0 0; }
+  .missions button { gap: 0 14px; padding: 13px 18px 15px; border-radius: 22px; }
+  .missions b { font-size: 16.5px; }
+  .missions small { font-size: 14px; }
+  .missions i { height: 5px; margin-top: 9px; }
+  .mention { gap: 14px; width: auto; max-width: 520px; margin: 14px 0 0 2px; }
+  .mention label { gap: 6px; font-size: 15px; }
+  .mention input { height: 52px; font-size: 18px; }
+  .mention p { font-size: 15px; }
+  .house { margin-top: 16px; }
+
+  /* the room takes the place of the picture, one part of its height is the measure */
+  .home {
+    --k: calc((var(--bird-foot, 435px) - var(--bird-head, 0px)) / 1000);
+    top: calc(var(--bird-head, 0px) - 16px);
+    bottom: auto;
+    height: calc(var(--bird-foot, 435px) - var(--bird-head, 0px) + 16px);
+    -webkit-mask-image: linear-gradient(transparent, #000 5%, #000 88%, transparent);
+    mask-image: linear-gradient(transparent, #000 5%, #000 88%, transparent);
+  }
+
+  .home-window { --x: -450; --y: 110; --w: 225; }
+  .home-painting { --x: 245; --y: 265; --w: 165; }
+  .home-sofa { --x: -370; --y: 500; --w: 740; }
+  .home-plant { --x: -470; --y: 500; --w: 200; }
+  .home-lamp { --x: 285; --y: 480; --w: 135; }
+  .home-chandelier { --x: 190; --y: 20; --w: 245; }
 
   .result { gap: 26px; margin: 12px 0 0 2px; }
   .result dt { font-size: 10.5px; }

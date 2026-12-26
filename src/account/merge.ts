@@ -1,4 +1,6 @@
 import { EXTRAS, KNITS } from '../snobbird/closet.ts';
+import { HOUSE } from '../snobbird/mansion.ts';
+import { pay } from '../snobbird/missions.ts';
 import type { Save } from '../snobbird/save.ts';
 
 /** What an account keeps. Whether there is sound is up to each device. */
@@ -32,16 +34,22 @@ export function merge(base: Kept, here: Kept, there: Kept): Kept {
   const choose = <K extends 'bird' | 'knit' | 'extras'>(key: K): Kept[K] =>
     (words(here[key]) === words(base[key]) ? there[key] : here[key]);
   // bought on two devices, paid once
-  const back = [...KNITS, ...EXTRAS]
+  const back = [...KNITS, ...EXTRAS, ...HOUSE]
     .filter(({ id }) => here.owned.includes(id) && there.owned.includes(id) && !base.owned.includes(id))
     .reduce((sum, { price }) => sum + price, 0);
+  // and a mission done on both pays once
+  const twice = here.missions
+    .filter((id) => there.missions.includes(id) && !base.missions.includes(id))
+    .reduce((sum, id) => sum + pay(id), 0);
   return copy({
-    fans: Math.max(0, there.fans + here.fans - base.fans + back),
+    fans: Math.max(0, there.fans + here.fans - base.fans + back - twice),
     best: Math.max(here.best, there.best),
     judged: count(base.judged, here.judged, there.judged),
     eaten: count(base.eaten, here.eaten, there.eaten),
     owned: join(there.owned, here.owned),
     medals: join(there.medals, here.medals),
+    missions: join(there.missions, here.missions),
+    seen: join(there.seen, here.seen),
     bird: choose('bird'),
     knit: choose('knit'),
     extras: choose('extras'),

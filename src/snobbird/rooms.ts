@@ -1,12 +1,15 @@
 import { all, find } from '../shared/dom.ts';
 import { EXTRAS, FLOCK, isNecklace, KNITS, type Character } from './closet.ts';
 import { DISHES, TOYS, type Dish } from './game/rules.ts';
+import { standing } from './level.ts';
+import { HOUSE, Mansion } from './mansion.ts';
 import { award, MEDALS, NO_DEEDS } from './medals.ts';
 import { VERDICTS } from './menu.ts';
+import { isDone, open, ready, type Mission } from './missions.ts';
 import type { Act, Mood } from './performer.ts';
 import { keep, short, type Save } from './save.ts';
 
-export type RoomName = 'lobby' | 'flock' | 'drama' | 'runway' | 'shame' | 'shop' | 'dinner' | 'over';
+export type RoomName = 'lobby' | 'flock' | 'drama' | 'runway' | 'shame' | 'shop' | 'dinner' | 'missions' | 'mansion' | 'mention' | 'over';
 
 export interface RoomHooks {
   /** Puts the saved bird, sweater and extras on the model. */
@@ -16,6 +19,10 @@ export interface RoomHooks {
   walk(): void;
   serve(dish: Dish): void;
   opened(name: RoomName): void;
+  /** Leads to another room, as a click in the menu would. */
+  go(room: string): void;
+  /** The visitor has reached a new level. */
+  rose(level: number): void;
 }
 
 const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
@@ -23,6 +30,9 @@ const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
 /** The right-hand column. Every item of the menu opens another room there. */
 export class Rooms {
   current: RoomName = 'lobby';
+  private readonly mansion = new Mansion();
+  private readonly stage = find<HTMLElement>('#stage');
+  private level: number;
   private readonly save: Save;
   private readonly hooks: RoomHooks;
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -31,11 +41,13 @@ export class Rooms {
   constructor(save: Save, hooks: RoomHooks) {
     this.save = save;
     this.hooks = hooks;
+    this.level = standing(save).level;
     this.fillFlock();
     this.fillShame();
     this.fillMedals();
     this.fillShop();
     this.fillMenu();
+    this.fillHouse();
     all<HTMLButtonElement>('[data-act]').forEach((button) => {
       button.addEventListener('click', () => hooks.act(button.dataset.act as Act));
     });
@@ -57,6 +69,7 @@ export class Rooms {
     to.classList.remove('is-here');
     void to.offsetWidth;
     to.classList.add('is-here');
+    this.mansion.enter(name === 'mansion');
     this.refresh();
     this.hooks.opened(name);
   }
@@ -112,6 +125,19 @@ export class Rooms {
       b.setAttribute('aria-label', `${MEDALS[i].name}, ${won ? 'won' : 'not yet'}`);
     });
     find('#medal').textContent = `${save.medals.length} of ${MEDALS.length} medals`;
+    this.rank();
+    this.fillMissions();
+    this.mansion.furnish(save.owned, character);
+    all<HTMLButtonElement>('#house button').forEach((b, i) => {
+      const { id, name, price, level } = HOUSE[i];
+      const owned = save.owned.includes(id);
+      const state = owned ? 'Yours' : this.level < level ? `Level ${level}` : short(price);
+      mark(b, owned);
+      b.classList.toggle('is-locked', !owned && this.level < level);
+      find('small', b).textContent = state;
+      b.setAttribute('aria-label', `${name}, ${owned ? 'yours' : `${price.toLocaleString('en')} fans, from level ${level}`}`);
+    });
+    find('#purse').textContent = short(save.fans);
     all<HTMLButtonElement>('#knits button, #extras button').forEach((b) => {
       const id = b.dataset.id ?? '';
       const worn = save.knit === id || (save.extras as string[]).includes(id);
@@ -122,6 +148,76 @@ export class Rooms {
       find('small', b).textContent = worn ? 'On' : owned ? 'Yours' : short(cost);
       b.setAttribute('aria-label', `${b.dataset.name}, ${owned ? 'yours' : `${cost.toLocaleString('en')} fans`}`);
     });
+  }
+
+  /** The level, wherever it is shown. During a game the card counts the levels of the game. */
+  private rank(): void {
+    const { level, has, needs } = standing(this.save);
+    const card = find<HTMLElement>('#level');
+    if (!this.stage.classList.contains('is-playing')) card.textContent = `LVL ${level}`;
+    find('#rank').textContent = `Level ${level}`;
+    find('#rank-points').textContent = `${has} / ${needs}`;
+    find<HTMLElement>('#rank-bar').style.setProperty('--v', (has / needs).toFixed(3));
+    const rose = level > this.level;
+    this.level = level;
+    if (!rose) return;
+    card.classList.remove('is-up');
+    void card.offsetWidth;
+    card.classList.add('is-up');
+    this.hooks.rose(level);
+  }
+
+  private fillMissions(): void {
+    const { save } = this;
+    const list = find<HTMLElement>('#missions');
+    const held = [...list.querySelectorAll('button')].indexOf(document.activeElement as HTMLButtonElement);
+    list.replaceChildren(...open(save).map((mission) => {
+      const done = isDone(mission, save);
+      const has = Math.min(mission.goal, mission.has(save));
+      const button = make('button', { type: 'button' });
+      button.classList.toggle('is-done', done);
+      button.append(
+        text('b', mission.what),
+        text('small', done ? `Collect ${mission.fans.toLocaleString('en')}` : `${has.toLocaleString('en')} / ${mission.goal.toLocaleString('en')}`),
+      );
+      const bar = document.createElement('i');
+      bar.style.setProperty('--v', (has / mission.goal).toFixed(3));
+      button.append(bar);
+      button.addEventListener('click', () => (done ? this.collect(mission) : this.hooks.go(mission.room)));
+      return wrap(button);
+    }));
+    if (held >= 0) all<HTMLButtonElement>('button', list)[held]?.focus({ preventScroll: true });
+    const many = ready(save).length;
+    const link = find<HTMLElement>('[data-go="missions"]');
+    link.dataset.ready = many ? String(many) : '';
+    link.setAttribute('aria-label', many ? `Missions, ${many} to collect` : 'Missions');
+  }
+
+  private collect(mission: Mission): void {
+    const { save } = this;
+    // another window may have been faster
+    if (save.missions.includes(mission.id)) return;
+    save.missions.push(mission.id);
+    save.fans += mission.fans;
+    keep(save);
+    this.hooks.say('pfft');
+    this.refresh();
+  }
+
+  private fillHouse(): void {
+    find('#house').append(...HOUSE.map(({ id, name, price, level, art }) => {
+      const button = make('button', { type: 'button' });
+      const picture = document.createElement('i');
+      picture.innerHTML = art('-shop');
+      button.append(picture, text('b', name), text('small', ''));
+      button.addEventListener('click', () => {
+        const { save } = this;
+        if (save.owned.includes(id)) this.hooks.say('pfft');
+        else if (this.level < level) this.refuse(button);
+        else if (this.buy(id, price, button)) this.changed('hmph');
+      });
+      return wrap(button);
+    }));
   }
 
   private fillFlock(): void {
@@ -210,15 +306,19 @@ export class Rooms {
     const { save } = this;
     if (save.owned.includes(id)) return true;
     if (save.fans < cost) {
-      button.classList.remove('is-refused');
-      void button.offsetWidth;
-      button.classList.add('is-refused');
-      this.hooks.say('nope');
+      this.refuse(button);
       return false;
     }
     save.fans -= cost;
     save.owned.push(id);
     return true;
+  }
+
+  private refuse(button: HTMLElement): void {
+    button.classList.remove('is-refused');
+    void button.offsetWidth;
+    button.classList.add('is-refused');
+    this.hooks.say('nope');
   }
 
   private changed(mood: Mood): void {

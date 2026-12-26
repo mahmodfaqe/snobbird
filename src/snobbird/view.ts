@@ -82,6 +82,7 @@ export class View {
     }
     const from = this.stage.getBoundingClientRect().top;
     this.stage.style.setProperty('--bird-head', `${Math.round(top - from)}px`);
+    this.stage.style.setProperty('--bird-mid', `${Math.round(goal.x)}px`);
     this.stage.style.setProperty('--bird-foot', `${Math.round(top + height - from)}px`);
     this.box.style.setProperty('--bird-unit', `${goal.unit.toFixed(2)}px`);
     this.box.style.setProperty('--bird-eye', `${(goal.y - top).toFixed(1)}px`);

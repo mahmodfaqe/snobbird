@@ -58,6 +58,8 @@
   <main class="stage" id="stage">
     <div class="backdrop" aria-hidden="true"></div>
 
+    <div class="home" id="home" aria-hidden="true"><div class="home-floor"></div></div>
+
     <div class="bird" id="bird">
       <img class="bird-still" src="/src/snobbird/bird-still.webp" alt="" width="1240" height="1080" decoding="async" fetchpriority="high">
       <canvas id="canvas" role="img" aria-label="A sulking ostrich in a red turtleneck. Its eyes and head follow your pointer."></canvas>
@@ -79,6 +81,9 @@
         <button type="button" data-go="shame">Hall of shame</button>
         <button type="button" data-go="shop">Shop</button>
         <button type="button" data-go="dinner" data-words="food pasta shawarma pizza burger dolma gelato ice cream">Dinner</button>
+        <button type="button" data-go="missions" data-words="quests tasks level">Missions</button>
+        <button type="button" data-go="mansion" data-words="house home furniture">Mansion</button>
+        <button type="button" data-go="mention" data-words="friend invite share dare">Mention</button>
       </nav>
       <div class="tools">
         <form class="search" id="search" role="search">
@@ -110,7 +115,7 @@
     <section class="room pitch" data-room="lobby" aria-labelledby="title">
       <p class="tag">
         <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-seal"/></svg>
-        <span>A snobbird game</span>
+        <span id="lobby-tag">A snobbird game</span>
       </p>
       <h1 class="headline" id="title" tabindex="-1" aria-label="Why so snobby?">
         <span class="line line-a" data-letters aria-hidden="true" translate="no">WHY SO</span>
@@ -207,10 +212,43 @@
       </div>
     </section>
 
-    <section class="room" data-room="over" aria-labelledby="over-title" hidden>
+    <section class="room" data-room="missions" aria-labelledby="missions-title" hidden>
       <p class="tag">
         <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-seal"/></svg>
         <span>A snobbird game</span>
+      </p>
+      <h2 class="headline" id="missions-title" aria-label="Your missions"><span class="line line-a" data-letters aria-hidden="true" translate="no">YOUR</span><span class="line line-b" data-letters aria-hidden="true" translate="no">MISSIONS</span></h2>
+      <p class="rise"><b id="rank">Level 1</b><span id="rank-points">0 / 100</span><i id="rank-bar"></i></p>
+      <ul class="missions" id="missions"></ul>
+    </section>
+
+    <section class="room" data-room="mansion" aria-labelledby="mansion-title" hidden>
+      <p class="tag">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-seal"/></svg>
+        <span><span id="purse">0</span> fans to spend</span>
+      </p>
+      <h2 class="headline" id="mansion-title" aria-label="The mansion"><span class="line line-a" data-letters aria-hidden="true" translate="no">THE</span><span class="line line-b" data-letters aria-hidden="true" translate="no">MANSION</span></h2>
+      <ul class="extras house" id="house"></ul>
+    </section>
+
+    <section class="room" data-room="mention" aria-labelledby="mention-title" hidden>
+      <p class="tag">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-seal"/></svg>
+        <span>A snobbird game</span>
+      </p>
+      <h2 class="headline" id="mention-title" aria-label="Mention a friend"><span class="line line-a" data-letters aria-hidden="true" translate="no">MENTION</span><span class="line line-b" data-letters aria-hidden="true" translate="no">A FRIEND</span></h2>
+      <form class="mention" id="mention" autocomplete="off">
+        <label><span>Who deserves this look?</span><input id="friend" name="friend" maxlength="40" placeholder="@friend" autocapitalize="none" spellcheck="false" enterkeyhint="send" dir="auto"></label>
+        <label><span>Your own name, if you dare</span><input id="self" name="self" maxlength="40" placeholder="@you" autocapitalize="none" spellcheck="false" enterkeyhint="send" dir="auto"></label>
+        <button type="submit" class="start"><span class="start-label"><span>MENTION</span></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        <p id="mention-note" role="status"></p>
+      </form>
+    </section>
+
+    <section class="room" data-room="over" aria-labelledby="over-title" hidden>
+      <p class="tag">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-seal"/></svg>
+        <span id="over-tag">A snobbird game</span>
       </p>
       <h2 class="headline" id="over-title" tabindex="-1" aria-label="So over it."><span class="line line-a" data-letters aria-hidden="true" translate="no">SO</span><span class="line line-b" data-letters aria-hidden="true" translate="no">OVER IT.</span></h2>
       <dl class="result">
@@ -244,7 +282,7 @@
     </section>
 
     <section class="card stats" aria-label="Snob stats">
-      <div class="stats-head"><p class="small">SNOB STATS</p><p class="level" id="level">LVL 99</p></div>
+      <div class="stats-head"><p class="small">SNOB STATS</p><p class="level" id="level">LVL 1</p></div>
       <div class="stat" id="gauge-judgement" style="--v:.98;--c:#f4845a"><span>Judgement</span><b>98%</b><i><i></i></i></div>
       <div class="stat" id="gauge-drama" style="--v:.87;--c:#fdfaf0"><span>Drama</span><b>87%</b><i><i></i></i></div>
       <div class="stat" id="gauge-patience" style="--v:.3;--c:#4a0f24"><span>Patience</span><b>30%</b><i><i></i></i></div>

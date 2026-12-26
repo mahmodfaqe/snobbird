@@ -71,12 +71,20 @@ export class Temper {
   private calmTimer = 0;
 
   say(word: Word, hold = HOLD): void {
-    const words = `${word}.`;
+    this.speak(`${word}.`, LEAN[word], hold);
+  }
+
+  /** Calls somebody by their name. */
+  call(name: string, hold = HOLD): void {
+    this.speak(`@${name}.`, LEAN.hmph, hold);
+  }
+
+  private speak(words: string, lean: string, hold: number): void {
     this.bubble.classList.remove('is-said');
     void this.bubble.offsetWidth;
     this.bubble.textContent = words;
     this.says.textContent = words;
-    this.bubble.style.setProperty('--lean', LEAN[word]);
+    this.bubble.style.setProperty('--lean', lean);
     this.bubble.classList.add('is-said');
     clearTimeout(this.hideTimer);
     this.hideTimer = window.setTimeout(() => this.hush(), hold);

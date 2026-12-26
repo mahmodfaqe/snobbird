@@ -3,7 +3,9 @@ import type { Cursor } from '../shared/cursor.ts';
 import type { Game } from './game/Game.ts';
 import { isDish, LOVE, times, TOYS, type Tally } from './game/rules.ts';
 import type { Sounds } from './game/sounds.ts';
+import { standing } from './level.ts';
 import { award, NO_DEEDS, type Deeds } from './medals.ts';
+import { ready } from './missions.ts';
 import type { Performer } from './performer.ts';
 import { keep, type Save } from './save.ts';
 import type { Temper } from './temper.ts';
@@ -42,6 +44,9 @@ export class Play {
   private knowsMirror = false;
   private deeds: Deeds = NO_DEEDS;
   private vain = false;
+  /** the visitor's own level, and the missions that are done, as last told */
+  private rank = 1;
+  private done = 0;
   private readonly held = new Set<string>();
   private paused = false;
   private shown = -1;
@@ -211,6 +216,8 @@ export class Play {
     this.point(x, y, this.touched);
     game.start();
     this.deeds = { ...NO_DEEDS, tally: game.tally };
+    this.rank = standing(this.save).level;
+    this.done = ready(this.save).length;
     this.tell('Stare at them until they pop');
     this.hooks.began();
     this.hud.focus({ preventScroll: true });
@@ -311,7 +318,7 @@ export class Play {
     if (this.touched) this.cursor.hide();
     this.stage.classList.remove('is-playing', 'is-shaken');
     document.documentElement.classList.remove('is-gaming');
-    this.level.textContent = 'LVL 99';
+    this.level.textContent = `LVL ${standing(this.save).level}`;
     this.performer.setStare(false);
     this.performer.open(0);
     this.performer.endAct();
@@ -333,9 +340,16 @@ export class Play {
 
   private earn(): void {
     const medal = award(this.save, this.deeds);
-    if (!medal) return;
+    const { level } = standing(this.save);
+    const done = ready(this.save).length;
+    const news = medal ? `Medal: ${medal.name}`
+      : level > this.rank ? `You are level ${level}`
+        : done > this.done ? 'Mission done' : '';
+    this.rank = level;
+    this.done = done;
+    if (!news) return;
     this.sounds.level();
-    this.tell(`Medal: ${medal.name}`);
+    this.tell(news);
   }
 
   private tell(words: string, stay = false): void {
