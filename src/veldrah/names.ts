@@ -1,4 +1,4 @@
-import { comma, t } from '../i18n/index.ts';
+import { comma, t } from '../i18n/language.ts';
 
 const KEY = 'veldrah';
 const MOST = 60;

@@ -1,4 +1,4 @@
-import type { Words } from './index.ts';
+import type { Words } from './language.ts';
 
 /** Turkish. The two lines of a heading are kept apart by a |. */
 export default {
@@ -264,7 +264,7 @@ export default {
   'Use the glare in a game': 'Bir oyunda delici bakışı kullan',
   'Buy a necklace': 'Bir kolye al',
   'Judge something made of gold': 'Altından bir şeyi yargıla',
-  'Type “dance” into the search': 'Aramaya “dans” yaz',
+  'Type "dance" into the search': 'Aramaya “dans” yaz',
   'Ask a question in the search': 'Aramada bir soru sor',
   'Take its portrait': 'Portresini çek',
   'Bore it to sleep': 'Onu sıkıntıdan uyut',

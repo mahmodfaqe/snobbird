@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.ts';
+import { t } from '../i18n/language.ts';
 import { find, wait } from '../shared/dom.ts';
 import type { Grove } from './scene/Grove.ts';
 import { list, names, take } from './names.ts';

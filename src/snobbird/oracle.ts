@@ -1,4 +1,4 @@
-import { lang, type Lang } from '../i18n/index.ts';
+import { lang, type Lang } from '../i18n/language.ts';
 import type { Mood } from './performer.ts';
 
 type Answer = [string, Mood];

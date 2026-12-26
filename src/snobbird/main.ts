@@ -1,7 +1,7 @@
 import { READY } from '../account/config.ts';
 import { googleReply } from '../account/google.ts';
 import { keepOffline, setUpInstall } from '../app/install.ts';
-import { comma, joined, lines, lower, num, setUpLanguages, t, translate } from '../i18n/index.ts';
+import { comma, joined, lines, lower, num, setUpLanguages, t, translate } from '../i18n/language.ts';
 import { Cursor } from '../shared/cursor.ts';
 import { all, find } from '../shared/dom.ts';
 import { EXTRAS, isNecklace, KNITS } from './closet.ts';

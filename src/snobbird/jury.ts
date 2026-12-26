@@ -1,4 +1,4 @@
-import { num, t } from '../i18n/index.ts';
+import { num, t } from '../i18n/language.ts';
 import { all, find } from '../shared/dom.ts';
 import { EXTRAS, face, FLOCK, KNITS, tint, type Character } from './closet.ts';
 import type { Save } from './save.ts';

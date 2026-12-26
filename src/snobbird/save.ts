@@ -1,4 +1,4 @@
-import { figures, t } from '../i18n/index.ts';
+import { figures, t } from '../i18n/language.ts';
 import type { Extra } from './bird/wardrobe.ts';
 import type { Dish, Toy } from './game/rules.ts';
 import type { Mail } from './mail.ts';

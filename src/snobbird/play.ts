@@ -1,4 +1,4 @@
-import { lang, num, t } from '../i18n/index.ts';
+import { lang, num, t } from '../i18n/language.ts';
 import { all, find } from '../shared/dom.ts';
 import type { Cursor } from '../shared/cursor.ts';
 import type { Game } from './game/Game.ts';

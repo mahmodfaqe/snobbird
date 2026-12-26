@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.ts';
+import { t } from '../i18n/language.ts';
 import { all, find } from '../shared/dom.ts';
 import type { Gesture } from './gestures.ts';
 import type { Act } from './performer.ts';

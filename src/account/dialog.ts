@@ -1,5 +1,5 @@
 import { dismiss, present } from '../shared/dialog.ts';
-import { t, translate } from '../i18n/index.ts';
+import { t, translate } from '../i18n/language.ts';
 import { all, find } from '../shared/dom.ts';
 import type { Save } from '../snobbird/save.ts';
 import { Account, type State } from './Account.ts';

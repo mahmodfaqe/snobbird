@@ -1,4 +1,4 @@
-import { figures, t } from '../i18n/index.ts';
+import { figures, t } from '../i18n/language.ts';
 import { find } from '../shared/dom.ts';
 import type { Mood } from './performer.ts';
 

@@ -55,7 +55,7 @@ const MISSIONS: Mission[] = [
   { id: 'necklace', what: 'Buy a necklace', goal: 1, fans: 1000, room: 'shop', has: (save) => Number(save.owned.some(isNecklace)) },
   crowd(100, 1500),
   once('gold', 'Judge something made of gold', 1200, 'lobby'),
-  once('word', 'Type “dance” into the search', 600, 'lobby'),
+  once('word', 'Type "dance" into the search', 600, 'lobby'),
   once('question', 'Ask a question in the search', 600, 'lobby'),
   once('portrait', 'Take its portrait', 400, 'lobby'),
   furnish(4, 2000),

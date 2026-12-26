@@ -1,4 +1,4 @@
-import { lower } from '../i18n/index.ts';
+import { lower } from '../i18n/language.ts';
 import { all, find } from '../shared/dom.ts';
 
 export interface Nav {

@@ -1,4 +1,4 @@
-import { comma, figures, lang, lower, num, t } from '../i18n/index.ts';
+import { comma, figures, lang, lower, num, t } from '../i18n/language.ts';
 import { all, find } from '../shared/dom.ts';
 import { EXTRAS, face, FLOCK, isNecklace, kind, KNITS, metres, tint, type Character } from './closet.ts';
 import { DISHES, TOYS, type Dish } from './game/rules.ts';

@@ -1,4 +1,4 @@
-import type { Words } from './index.ts';
+import type { Words } from './language.ts';
 
 /** Persian. The two lines of a heading are kept apart by a |. */
 export default {
@@ -264,7 +264,7 @@ export default {
   'Use the glare in a game': 'در یک بازی از نگاه تیز استفاده کن',
   'Buy a necklace': 'یک گردنبند بخر',
   'Judge something made of gold': 'چیزی از طلا را قضاوت کن',
-  'Type “dance” into the search': 'در جستجو بنویس «رقص»',
+  'Type "dance" into the search': 'در جستجو بنویس «رقص»',
   'Ask a question in the search': 'در جستجو پرسشی بپرس',
   'Take its portrait': 'از او عکس بگیر',
   'Bore it to sleep': 'آن‌قدر حوصله‌اش را سر ببر تا بخوابد',

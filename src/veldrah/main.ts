@@ -1,5 +1,5 @@
 import { keepOffline } from '../app/install.ts';
-import { figures, lower, t, translate, setUpLanguages } from '../i18n/index.ts';
+import { figures, lower, t, translate, setUpLanguages } from '../i18n/language.ts';
 import { all, find, wait } from '../shared/dom.ts';
 import { Sharpness } from '../shared/sharpness.ts';
 import { Ambience } from './ambience.ts';

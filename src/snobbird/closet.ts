@@ -1,4 +1,4 @@
-import { figures, t } from '../i18n/index.ts';
+import { figures, t } from '../i18n/language.ts';
 import { CHERRY, PINK, type Coat, type Wool } from './bird/plumes.ts';
 import type { Extra } from './bird/wardrobe.ts';
 

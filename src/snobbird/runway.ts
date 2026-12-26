@@ -1,4 +1,4 @@
-import { comma, lower, t } from '../i18n/index.ts';
+import { comma, lower, t } from '../i18n/language.ts';
 import { find } from '../shared/dom.ts';
 import type { Bird } from './bird/Bird.ts';
 import type { Extra } from './bird/wardrobe.ts';

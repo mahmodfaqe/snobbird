@@ -1,4 +1,4 @@
-import type { Words } from './index.ts';
+import type { Words } from './language.ts';
 
 /** Kurdish (Sorani), in the orthography of the Ministry of Education. The two lines of a heading are kept apart by a |. */
 export default {
@@ -264,7 +264,7 @@ export default {
   'Use the glare in a game': 'لە یارییەکدا نیگا تیژەکە بەکار بهێنە',
   'Buy a necklace': 'ملوانکەیەک بکڕە',
   'Judge something made of gold': 'حوکم بەسەر شتێکی ئاڵتوونیدا بدە',
-  'Type “dance” into the search': 'لە گەڕاندا بنووسە «سەما»',
+  'Type "dance" into the search': 'لە گەڕاندا بنووسە «سەما»',
   'Ask a question in the search': 'لە گەڕاندا پرسیارێک بکە',
   'Take its portrait': 'وێنەیەکی بگرە',
   'Bore it to sleep': 'بێزاری بکە تا دەخەوێت',

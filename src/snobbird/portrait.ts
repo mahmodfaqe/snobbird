@@ -1,5 +1,5 @@
 import { dismiss, present } from '../shared/dialog.ts';
-import { joined, lang, num, t } from '../i18n/index.ts';
+import { joined, lang, num, t } from '../i18n/language.ts';
 import { find } from '../shared/dom.ts';
 import type { Bird } from './bird/Bird.ts';
 import { restPose, type Pose } from './bird/pose.ts';

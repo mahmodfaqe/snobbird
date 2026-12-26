@@ -29,6 +29,12 @@
   unicode-range: U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
 }
 
+/* set by the scripts; until then each use falls back on a value of its own */
+:root {
+  --done: initial;
+  --i: initial;
+}
+
 /* --u is one pixel of the 1920 x 1080 drawing the page is measured from */
 :root {
   --u: min(calc(100vw / 1920), calc(100vh / 1080));
@@ -64,7 +70,7 @@ html {
 body {
   margin: 0;
   color: var(--ink);
-  font-family: var(--text);
+  font-family: var(--text), serif;
   font-weight: 500;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;

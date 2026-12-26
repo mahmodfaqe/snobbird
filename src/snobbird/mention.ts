@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.ts';
+import { t } from '../i18n/language.ts';
 import { find } from '../shared/dom.ts';
 
 const ADDRESS = 'https://mahmodfaqe.github.io/snobbird/';

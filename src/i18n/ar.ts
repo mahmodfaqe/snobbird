@@ -1,4 +1,4 @@
-import type { Words } from './index.ts';
+import type { Words } from './language.ts';
 
 /** Arabic. The two lines of a heading are kept apart by a |. */
 export default {
@@ -264,7 +264,7 @@ export default {
   'Use the glare in a game': 'استخدم النظرة الحادّة في لعبة',
   'Buy a necklace': 'اشترِ قلادة',
   'Judge something made of gold': 'احكم على شيء من ذهب',
-  'Type “dance” into the search': 'اكتب «رقص» في البحث',
+  'Type "dance" into the search': 'اكتب «رقص» في البحث',
   'Ask a question in the search': 'اطرح سؤالًا في البحث',
   'Take its portrait': 'التقط صورته',
   'Bore it to sleep': 'أملِله حتى ينام',
