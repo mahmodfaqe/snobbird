@@ -331,7 +331,7 @@ a {
   height: max(17px, calc(var(--u) * 27));
 }
 
-.more svg {
+.more #more svg {
   opacity: 0.86;
 }
 
@@ -628,8 +628,36 @@ a {
 }
 
 /* "thousand" is a whole word there */
-:is([dir="rtl"], [lang="tr"]) #who-fans {
-  font-size: 0.8em;
+[dir="rtl"] #who-fans {
+  font-size: max(12px, calc(var(--u) * 18.5));
+  line-height: 1.9;
+}
+
+/* small capitals become small letters there, which have to be larger to be read */
+[dir="rtl"] :is(.small, .level, .facts dt, .flock small) {
+  font-size: max(12px, calc(var(--u) * 17));
+}
+
+[dir="rtl"] .rank {
+  top: calc(var(--u) * -7);
+  font-size: max(11px, calc(var(--u) * 15));
+}
+
+/* an empty field does not know yet which way its words will run */
+[dir="rtl"] input:placeholder-shown {
+  direction: rtl;
+}
+
+/* there is less room between the bird and the cards on that side */
+@media (min-width: 900px) and (min-height: 520px) and (min-aspect-ratio: 1/1) {
+  [dir="rtl"] .side-eye {
+    inset-inline-start: calc(var(--u) * 579);
+    transform: translate(50%, -50%) scale(0.85);
+  }
+
+  [dir="rtl"] .bubble {
+    inset-inline-start: calc(var(--u) * 474);
+  }
 }
 
 /* rooms of the menu */

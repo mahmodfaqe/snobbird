@@ -27,11 +27,7 @@ function choose(): Lang {
   return 'en';
 }
 
-export const lang = choose();
-/** Written from right to left, in letters that are joined. */
-export const joined = lang === 'ckb' || lang === 'ar' || lang === 'fa';
-document.documentElement.lang = lang;
-document.documentElement.dir = joined ? 'rtl' : 'ltr';
+export let lang = choose();
 
 const BOOKS: Partial<Record<Lang, () => Promise<{ default: Words }>>> = {
   ckb: () => import('./ckb.ts'), ar: () => import('./ar.ts'), tr: () => import('./tr.ts'), fa: () => import('./fa.ts'),
@@ -40,8 +36,14 @@ let words: Words = {};
 try {
   words = (await BOOKS[lang]?.())?.default ?? {};
 } catch (error) {
+  // English from left to right is better than English in a page for another language
   console.warn('Translation unavailable', error);
+  lang = 'en';
 }
+/** Written from right to left, in letters that are joined. */
+export const joined = lang === 'ckb' || lang === 'ar' || lang === 'fa';
+document.documentElement.lang = lang;
+document.documentElement.dir = joined ? 'rtl' : 'ltr';
 
 const DIGITS: Partial<Record<Lang, string>> = { ckb: '٠١٢٣٤٥٦٧٨٩', ar: '٠١٢٣٤٥٦٧٨٩', fa: '۰۱۲۳۴۵۶۷۸۹' };
 

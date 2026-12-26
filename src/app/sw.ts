@@ -56,7 +56,8 @@ async function page(request: Request): Promise<Response> {
 
 async function file(request: Request): Promise<Response> {
   const store = await caches.open(NAME);
-  return (await store.match(request, { ignoreSearch: true })) ?? fetch(request);
+  // a module is asked for with other headers than those it was stored with, which some servers tell apart
+  return (await store.match(request, { ignoreSearch: true, ignoreVary: true })) ?? fetch(request);
 }
 
 addEventListener('install', (e) => (e as Lasting).waitUntil(fill()));

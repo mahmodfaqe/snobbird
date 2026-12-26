@@ -51,7 +51,7 @@ async function paint({ bird, character, fans, tally }: Sitter): Promise<HTMLCanv
 
   c.direction = joined ? 'rtl' : 'ltr';
   c.textBaseline = 'alphabetic';
-  spaced(c, t('A snobbird game').toLocaleUpperCase('en'), 108, 92, 27, 2.4, CREAM);
+  spaced(c, t('A snobbird game').toLocaleUpperCase(lang === 'tr' ? 'tr' : 'en'), 108, 92, 27, 2.4, CREAM);
   seal(c, from(72), 82, 21);
 
   const words = name.toLocaleUpperCase(lang === 'tr' ? 'tr' : 'en').split(' ');

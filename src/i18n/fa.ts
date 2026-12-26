@@ -39,7 +39,7 @@ export default {
   'Or a rush of 60 seconds': 'یا یک دور تند ۶۰ ثانیه‌ای',
   'A rush of 60 seconds': 'یک دور تند ۶۰ ثانیه‌ای',
   'Side eye': 'نگاه چپ',
-  'Eye roll': 'چشم‌غره',
+  'Eye roll': 'چشم چرخاندن',
   'Gasp': 'حیرت',
   'Faint': 'غش',
   'The hand': 'دستِ ایست',

@@ -340,7 +340,7 @@ const ORDERS: [RegExp, Act][] = [
   [/laugh|ha ?ha|joke|funny|پێکەن|پێبکەن|نوکتە|ضحک|نکتة|gül|kahkaha|şaka|خند|جوک/, 'laugh'], [/halpark|kurd|kürt|halay|govend|هەڵپەڕ|کورد|شایی|کرد|دبکة/, 'halparke'],
   [/danc|music|party|سەما|مۆسیقا|گۆرانی|رقص|موسیق|dans|müzik|parti/, 'dance'], [/sneez|choo|bless|پژم|عطس|hapş|çok yaşa/, 'sneeze'],
   [/faint|die|dead|بوورا|ببوورێ|إغماء|اغماء|bayıl|غش/, 'faint'], [/gasp|omg|shock|what|سەرسام|سەرسو|وای|شهق|صدمة|şaş|حیرت/, 'gasp'], [/clap|bravo|applau|چەپڵە|دەست ?خۆش|ئافەرین|تصفیق|برافو|alkış|تشویق|آفرین/, 'clap'],
-  [/roll|bored|boring|بێزار|چاوسوو|تقلیب|ملل|devir|sıkıl|چشم‌غره|حوصله/, 'roll'], [/side|eye|چاو|سەیر|نظرة|عین|bakış|göz|نگاه|چشم/, 'side'], [/hand|stop|talk|بوەستە|دەست|بەسە|قف|ید|dur|el işareti|ایست|دست/, 'stop'],
+  [/roll|bored|boring|بێزار|چاوسوو|تقلیب|ملل|devir|sıkıl|چشم ?.?غره|چرخاندن|حوصله/, 'roll'], [/side|eye|چاو|سەیر|نظرة|عین|bakış|göz|نگاه|چشم/, 'side'], [/hand|stop|talk|بوەستە|دەست|بەسە|قف|(^| )ید( |$)|\bdur|el işareti|ایست|دست/, 'stop'],
 ];
 
 /** The feast comes to whoever asks for it, on any day of the year. */
@@ -367,7 +367,7 @@ function obey(word: string): void {
     witness('question');
     return;
   }
-  if (/sleep|nap|night|خەو|بنوو|نوم|نم|uyu|خواب/.test(word)) {
+  if (/sleep|nap|night|خەو|بنوو|نوم|(^| )نم( |$)|uyu|خواب/.test(word)) {
     nod();
     witness('word');
     return;

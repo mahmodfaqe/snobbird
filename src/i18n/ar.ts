@@ -380,7 +380,7 @@ export default {
   'The Vigil': 'السهر',
   'When the last king came to cut it down, the axe took leaf in his hands, and he stood there until the bark closed.': 'حين جاء آخر الملوك ليقطعها، أورقت الفأس في يديه، ووقف هناك حتى أطبق عليه اللحاء.',
   'Since then somebody always sits awake at the shore. The watch has changed nine hundred times and was never late.': 'ومنذ ذلك الحين يجلس أحدهم ساهرًا على الشاطئ دائمًا. تبدّلت الحراسة تسعمئة مرة ولم تتأخر قط.',
-  'They say the flame leans toward whoever is lying. The watchers speak very little, and they always sit downwind.': 'يقولون إن اللهب يميل نحو من يكذب. الحرّاس قليلو الكلام، ويجلسون دائمًا في مهبّ الريح.',
+  'They say the flame leans toward whoever is lying. The watchers speak very little, and they always sit downwind.': 'يقولون إن اللهب يميل نحو من يكذب. الحرّاس قليلو الكلام، ويجلسون دائمًا حيث لا تحمل الريح رائحتهم.',
   'The Quiet Year': 'السنة الهادئة',
   'One spring the blossom fell all at once, and for a whole year the tree stood bare under an ordinary sky.': 'ذات ربيع سقطت الأزهار كلها دفعة واحدة، ووقفت الشجرة عامًا كاملًا عاريةً تحت سماء عادية.',
   'People learned what shade was. They slept until noon, forgot the old names, and began to think the story had ended.': 'تعلّم الناس ما هو الظل. ناموا حتى الظهر، ونسوا الأسماء القديمة، وبدأوا يظنون أن الحكاية انتهت.',

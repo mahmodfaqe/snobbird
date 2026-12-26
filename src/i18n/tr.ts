@@ -28,7 +28,7 @@ export default {
   'A sulking ostrich in a red turtleneck. Its eyes and head follow your pointer.': 'Kırmızı boğazlı kazaklı, somurtkan bir devekuşu. Gözleri ve başı imlecini izler.',
   '{name}, a sulking ostrich in a knitted turtleneck ({knit}){extras}, wings folded. Eyes and head follow your pointer.': '{name}, örgü boğazlı kazaklı ({knit}){extras}, kanatlarını kavuşturmuş somurtkan bir devekuşu. Gözleri ve başı imlecini izler.',
   ', with {list}': ', {list} ile',
-  'A snobbird game': 'Bir snobbird oyunu',
+  'A snobbird game': 'Bir SNOBBIRD oyunu',
   'Why so snobby?': 'BU NE|KİBİR?',
   'Join the journey of a long-necked diva': 'Uzun boyunlu bir divanın yolculuğuna katıl,',
   'who judges every obstacle in sight': 'gördüğü her engeli yargılıyor',
