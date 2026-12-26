@@ -371,6 +371,9 @@ a {
   background: rgb(74 15 36 / 0.09);
 }
 
+.sound-word[aria-pressed="true"]::after { content: " on"; }
+.sound-word[aria-pressed="false"]::after { content: " off"; }
+
 .designs a[aria-current] {
   color: #fff;
   background: var(--wine);
@@ -388,6 +391,10 @@ a {
   left: 67.45%;
   top: calc(50% - var(--u) * 285);
   width: calc(var(--u) * 610);
+  /* every room keeps to one column below its heading: the same width, edge and distance */
+  --column: max(250px, calc(var(--u) * 560));
+  --below: calc(var(--u) * 40);
+  --edge: calc(var(--u) * 9);
 }
 
 .tag {
@@ -558,14 +565,14 @@ a {
 .shame,
 .knits,
 .extras {
-  margin-left: calc(var(--u) * 9);
+  margin-left: var(--edge);
 }
 
 .flock {
   display: grid;
   gap: calc(var(--u) * 9);
-  width: max(210px, calc(var(--u) * 470));
-  margin-top: calc(var(--u) * 26);
+  width: var(--column);
+  margin-top: var(--below);
 }
 
 .flock button {
@@ -611,8 +618,8 @@ a {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: calc(var(--u) * 14);
-  width: max(220px, calc(var(--u) * 480));
-  margin-top: calc(var(--u) * 52);
+  width: var(--column);
+  margin-top: var(--below);
 }
 
 .acts button {
@@ -622,13 +629,36 @@ a {
   background: rgb(255 243 205 / 0.15);
   font-size: max(14px, calc(var(--u) * 27));
   font-weight: 900;
-  transition: background-color 0.25s, scale 0.3s var(--spring);
+  transition: background-color 0.25s, color 0.25s, scale 0.3s var(--spring);
 }
 
 .acts svg {
   width: 1.5em;
   height: 1.5em;
   margin: 0 auto;
+}
+
+.acts button.is-shown,
+.acts button.is-shown:hover {
+  background: var(--cream);
+  color: var(--wine);
+}
+
+.mimic {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: calc(var(--u) * 26);
+  align-items: baseline;
+  margin: calc(var(--u) * 24) 0 0 var(--edge);
+}
+
+.mimic .claim {
+  margin: 0;
+}
+
+.mimic p {
+  font-size: max(13px, calc(var(--u) * 21));
+  font-weight: 800;
 }
 
 :is(.flock, .acts, .knits, .extras) button:hover {
@@ -645,7 +675,7 @@ a {
 
 .look {
   min-height: 1.3em;
-  margin: calc(var(--u) * 50) 0 0 calc(var(--u) * 9);
+  margin: var(--below) 0 0 var(--edge);
   font-size: max(16px, calc(var(--u) * 33));
   font-weight: 800;
   line-height: 1.3;
@@ -664,12 +694,17 @@ a {
   background: url("thumbs.webp") calc(var(--x) * 33.3333%) calc(var(--y) * 20%) / 400% 600%;
 }
 
+.shame i {
+  width: min(100%, calc(var(--u) * 91));
+  margin: 0 auto;
+}
+
 .shame {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: calc(var(--u) * 11);
-  width: max(230px, calc(var(--u) * 510));
-  margin-top: calc(var(--u) * 40);
+  width: var(--column);
+  margin-top: var(--below);
 }
 
 .shame li {
@@ -691,7 +726,7 @@ a {
 }
 
 .best {
-  margin: calc(var(--u) * 26) 0 0 calc(var(--u) * 13);
+  margin: calc(var(--u) * 26) 0 0 var(--edge);
   font-size: max(11px, calc(var(--u) * 16));
   font-weight: 800;
   letter-spacing: 0.13em;
@@ -708,8 +743,8 @@ a {
   display: grid;
   grid-template-columns: repeat(10, minmax(24px, 1fr));
   gap: calc(var(--u) * 9);
-  width: calc(var(--u) * 560);
-  margin: calc(var(--u) * 24) 0 0 calc(var(--u) * 9);
+  width: var(--column);
+  margin: calc(var(--u) * 24) 0 0 var(--edge);
 }
 
 .medals button {
@@ -745,7 +780,7 @@ a {
 
 .medal {
   min-height: 1.4em;
-  margin: calc(var(--u) * 12) 0 0 calc(var(--u) * 13);
+  margin: calc(var(--u) * 12) 0 0 var(--edge);
   font-size: max(12px, calc(var(--u) * 19));
   font-weight: 700;
 }
@@ -753,7 +788,7 @@ a {
 .knits {
   display: flex;
   gap: calc(var(--u) * 6);
-  margin-top: calc(var(--u) * 34);
+  margin-top: var(--below);
 }
 
 .knits button {
@@ -788,7 +823,7 @@ a {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: calc(var(--u) * 11);
-  width: max(250px, calc(var(--u) * 560));
+  width: var(--column);
   margin-top: calc(var(--u) * 18);
 }
 
@@ -814,8 +849,7 @@ a {
 
 .menu {
   grid-template-columns: repeat(3, 1fr);
-  width: max(240px, calc(var(--u) * 510));
-  margin-top: calc(var(--u) * 34);
+  margin-top: var(--below);
 }
 
 .menu i {
@@ -1431,8 +1465,8 @@ dialog:not([open]) {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: baseline;
-  width: max(230px, calc(var(--u) * 510));
-  margin: calc(var(--u) * 40) 0 0 calc(var(--u) * 9);
+  width: var(--column);
+  margin: var(--below) 0 0 var(--edge);
 }
 
 .rise b {
@@ -1457,8 +1491,8 @@ dialog:not([open]) {
 .missions {
   display: grid;
   gap: calc(var(--u) * 13);
-  width: max(238px, calc(var(--u) * 530));
-  margin: calc(var(--u) * 30) 0 0 calc(var(--u) * -1);
+  width: var(--column);
+  margin: calc(var(--u) * 30) 0 0 var(--edge);
 }
 
 .missions button {
@@ -1664,7 +1698,7 @@ dialog:not([open]) {
 }
 
 .house {
-  margin-top: calc(var(--u) * 16);
+  margin-top: var(--below);
 }
 
 .house button {
@@ -1689,8 +1723,8 @@ dialog:not([open]) {
 .jury {
   display: grid;
   gap: calc(var(--u) * 10);
-  width: max(230px, calc(var(--u) * 500));
-  margin: calc(var(--u) * 24) 0 0 calc(var(--u) * 1);
+  width: var(--column);
+  margin: calc(var(--u) * 24) 0 0 var(--edge);
 }
 
 .jury li {
@@ -1733,7 +1767,7 @@ dialog:not([open]) {
 
 /* snow, petals or leaves */
 
-.weather {
+:is(.weather, .festival) {
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -1748,8 +1782,8 @@ dialog:not([open]) {
   display: grid;
   justify-items: start;
   gap: calc(var(--u) * 20);
-  width: max(230px, calc(var(--u) * 500));
-  margin: calc(var(--u) * 40) 0 0 calc(var(--u) * 9);
+  width: var(--column);
+  margin: var(--below) 0 0 var(--edge);
 }
 
 .mention label {
@@ -1830,7 +1864,7 @@ dialog:not([open]) {
   transition: filter 0.7s;
 }
 
-.is-show .backdrop {
+:is(.is-show, .is-eve) .backdrop {
   filter: brightness(0.34) saturate(0.85);
 }
 
@@ -1863,7 +1897,7 @@ dialog:not([open]) {
   opacity: 1;
 }
 
-.is-show .line-b {
+:is(.is-show, .is-eve) .line-b {
   color: var(--coral);
 }
 
@@ -2111,6 +2145,12 @@ dialog:not([open]) {
   transition: opacity 0.12s, scale 0.5s var(--spring), visibility 0s;
 }
 
+.bubble.is-long {
+  width: max-content;
+  max-width: calc(var(--u) * 400);
+  font-size: max(17px, calc(var(--u) * 34));
+}
+
 /* pointer */
 
 .cursor {
@@ -2191,6 +2231,10 @@ dialog:not([open]) {
 .play .nav button:nth-of-type(1) { animation-delay: 1s; }
 .play .nav button:nth-of-type(6) { animation-delay: 0.72s; }
 .play .nav button:nth-of-type(7) { animation-delay: 0.66s; }
+.play .nav button:nth-of-type(8) { animation-delay: 0.78s; }
+.play .nav button:nth-of-type(9) { animation-delay: 0.84s; }
+.play .nav button:nth-of-type(10) { animation-delay: 0.9s; }
+.play .tools .me { animation: pop 0.5s var(--spring) 1.02s both; }
 .play .nav-glide { animation: appear 0.35s linear 0.8s both; }
 
 .play .tools .search { animation: pop 0.5s var(--spring) 0.95s both; }
@@ -2253,8 +2297,19 @@ dialog:not([open]) {
 @keyframes draw { from { opacity: 0; stroke-dashoffset: 1; } 20% { opacity: 1; } to { stroke-dashoffset: 0; } }
 @keyframes fill { from { width: 0; } }
 
-/* ten items are too many for a small window: the menu scrolls */
-@media (max-width: 1359px) {
+/* a low window: the smallest sizes of the pictures and medals take up what the gaps had */
+@media (max-height: 660px) {
+  .room { --below: calc(var(--u) * 20); }
+  .best { margin-top: calc(var(--u) * 12); }
+  .medals { margin-top: calc(var(--u) * 12); }
+  .medal { margin-top: calc(var(--u) * 6); }
+  .acts { gap: calc(var(--u) * 10); }
+  .acts button { height: max(34px, calc(var(--u) * 72)); }
+  .mimic { margin-top: calc(var(--u) * 10); }
+}
+
+/* ten items are too many for a small window, also beside the open search: the menu scrolls */
+@media (max-width: 1499px) {
   .top {
     grid-template-columns: auto minmax(0, 1fr) auto;
     column-gap: 12px;
@@ -2296,7 +2351,7 @@ dialog:not([open]) {
   }
 
   /* the bars of the phone go dark with the hall */
-  html.is-dim {
+  html:is(.is-dim, .is-eve) {
     background: #39301b;
   }
 
@@ -2390,6 +2445,8 @@ dialog:not([open]) {
   }
 
   .claim { margin: 14px 0 0 2px; padding: 11px 0; font-size: 16px; }
+  .mimic { column-gap: 18px; margin: 8px 0 0 2px; }
+  .mimic p { font-size: 16px; }
   .pitch .rush { position: static; margin-top: 8px; }
   .next { gap: 24px; }
   .clock { top: max(13px, env(safe-area-inset-top)); left: 64px; width: 40px; height: 40px; font-size: 19px; line-height: 40px; }
@@ -2583,7 +2640,7 @@ dialog:not([open]) {
   .jury b { font-size: 16.5px; }
   .jury span { font-size: 14px; }
   .jury strong { font-size: 32px; }
-  .weather { position: fixed; height: calc(var(--vh) * 100); }
+  :is(.weather, .festival) { position: fixed; height: calc(var(--vh) * 100); }
   .house button { padding: 8px 3px 10px; }
   .house i { width: min(60px, 100%); }
   .house b { font-size: clamp(11px, 3.3vw, 15px); }
@@ -2749,6 +2806,11 @@ dialog:not([open]) {
     font-size: 24px;
   }
 
+  .bubble.is-long {
+    max-width: 190px;
+    font-size: 18px;
+  }
+
   .bubble::after {
     right: 14px;
     top: calc(100% - 2px);
@@ -2846,6 +2908,8 @@ dialog:not([open]) {
   .line { color: CanvasText; }
   .stat > i { background: Canvas; outline: 1px solid CanvasText; }
   .stat > i > i { background: CanvasText; }
+
+  .acts button.is-shown { outline: 3px solid Highlight; }
 
   .nav button,
   .room button,

@@ -79,8 +79,14 @@ export class Temper {
     this.speak(`@${name}.`, LEAN.hmph, hold);
   }
 
-  private speak(words: string, lean: string, hold: number): void {
+  /** A whole sentence, for once. */
+  reply(words: string): void {
+    this.speak(words, LEAN.hmph, 4200, true);
+  }
+
+  private speak(words: string, lean: string, hold: number, long = false): void {
     this.bubble.classList.remove('is-said');
+    this.bubble.classList.toggle('is-long', long);
     void this.bubble.offsetWidth;
     this.bubble.textContent = words;
     this.says.textContent = words;

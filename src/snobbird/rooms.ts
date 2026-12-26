@@ -177,7 +177,7 @@ export class Rooms {
 
   private fillMissions(): void {
     const { save } = this;
-    const list = find<HTMLElement>('#missions');
+    const list = find<HTMLElement>('#mission-list');
     const held = [...list.querySelectorAll('button')].indexOf(document.activeElement as HTMLButtonElement);
     list.replaceChildren(this.mail(), ...open(save).map((mission) => {
       const done = isDone(mission, save);

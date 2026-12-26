@@ -46,7 +46,7 @@ export interface MentionHooks {
 
 /** The form that writes a mention. It is the visitor who sends it, through an app of their own. */
 export function setUpMention({ best, bird, mentioned, missing }: MentionHooks): void {
-  const form = find<HTMLFormElement>('#mention');
+  const form = find<HTMLFormElement>('#mention-form');
   const friend = find<HTMLInputElement>('#friend');
   const self = find<HTMLInputElement>('#self');
   const note = find<HTMLElement>('#mention-note');

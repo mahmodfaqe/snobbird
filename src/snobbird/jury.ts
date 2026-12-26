@@ -25,13 +25,20 @@ const VERDICTS: [number, string[]][] = [
 /** fans for each point */
 export const APPLAUSE = 10;
 
+/** Any three of them, in the order of the flock. */
+function bench(without: string): Character[] {
+  const all = FLOCK.filter(({ id }) => id !== without);
+  while (all.length > 3) all.splice(Math.floor(Math.random() * all.length), 1);
+  return all;
+}
+
 /** Three of the flock look at what the visitor's bird has on. */
 export function judge(save: Save): Mark[] {
   const { knit, extras, bird } = save;
   const spent = [...KNITS, ...EXTRAS]
     .filter(({ id }) => id === knit || (extras as string[]).includes(id))
     .reduce((sum, { price }) => sum + price, 0);
-  return FLOCK.filter(({ id }) => id !== bird).slice(0, 3).map((judge) => {
+  return bench(bird).map((judge) => {
     const liked = (extras as string[]).includes(WEAKNESS[judge.id]) ? FAVOUR : 0;
     const points = Math.min(10, Math.max(1, Math.round(2.5 + Math.min(6, spent / PRICE) + liked + (Math.random() - 0.5) * 2)));
     const [, lines] = VERDICTS.find(([least]) => points >= least)!;

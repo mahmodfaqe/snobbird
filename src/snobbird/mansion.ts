@@ -115,7 +115,7 @@ function hands(): [number, number] {
 /** The room behind the bird. Only what has been bought is there. */
 export class Mansion {
   private readonly stage = find<HTMLElement>('#stage');
-  private readonly room = find<HTMLElement>('#home');
+  private readonly room = find<HTMLElement>('#home-scene');
   private shown = '';
 
   constructor() {

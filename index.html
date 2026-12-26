@@ -58,7 +58,9 @@
   <main class="stage" id="stage">
     <div class="backdrop" aria-hidden="true"></div>
 
-    <div class="home" id="home" aria-hidden="true"><div class="home-floor"></div></div>
+    <div class="home" id="home-scene" aria-hidden="true"><div class="home-floor"></div></div>
+
+    <canvas class="festival" id="festival" aria-hidden="true"></canvas>
 
     <div class="bird" id="bird">
       <img class="bird-still" src="/src/snobbird/bird-still.webp" alt="" width="1240" height="1080" decoding="async" fetchpriority="high">
@@ -75,20 +77,20 @@
       </a>
       <nav class="nav" id="nav" aria-label="Main">
         <span class="nav-glide" id="glide" aria-hidden="true"></span>
-        <button type="button" aria-current="page" data-go="lobby">Lobby</button>
-        <button type="button" data-go="flock">The flock</button>
-        <button type="button" data-go="drama">Drama club</button>
-        <button type="button" data-go="runway">Runway</button>
-        <button type="button" data-go="shame">Hall of shame</button>
-        <button type="button" data-go="shop">Shop</button>
-        <button type="button" data-go="dinner" data-words="food pasta shawarma pizza burger dolma gelato ice cream">Dinner</button>
-        <button type="button" data-go="missions" data-words="quests tasks level">Missions</button>
-        <button type="button" data-go="mansion" data-words="house home furniture">Mansion</button>
-        <button type="button" data-go="mention" data-words="friend invite share dare">Mention</button>
+        <button type="button" aria-current="page" data-go="lobby" data-words="home start game ماڵەوە یاری سەرەکی">Lobby</button>
+        <button type="button" data-go="missions" data-words="quests tasks level ئەرک لیڤڵ">Missions</button>
+        <button type="button" data-go="drama" data-words="acts copy mimic دراما لاسایی">Drama club</button>
+        <button type="button" data-go="runway" data-words="show fashion نمایش">Runway</button>
+        <button type="button" data-go="dinner" data-words="food pasta shawarma pizza burger dolma gelato ice cream خواردن نان پاستا شاورمە پیتزا بەرگر دۆڵمە">Dinner</button>
+        <button type="button" data-go="flock" data-words="birds باڵندە">The flock</button>
+        <button type="button" data-go="shop" data-words="buy sweater necklace دوکان کڕین بلووز ملوانکە">Shop</button>
+        <button type="button" data-go="mansion" data-words="house furniture کۆشک خانوو">Mansion</button>
+        <button type="button" data-go="shame" data-words="medals best مەدالیا">Hall of shame</button>
+        <button type="button" data-go="mention" data-words="friend invite share dare هاوڕێ بانگهێشت">Mention</button>
       </nav>
       <div class="tools">
         <form class="search" id="search" role="search">
-          <input id="query" type="search" name="q" placeholder="Search" aria-label="Search the menu" autocomplete="off" tabindex="-1">
+          <input id="query" dir="auto" type="search" name="q" placeholder="Search or ask" aria-label="Search the menu, or ask the bird" autocomplete="off" tabindex="-1">
           <button type="submit" id="find" aria-label="Search" aria-expanded="false" aria-controls="query">
             <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="12.5" cy="12.5" r="9.2" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="m19.4 19.4 5 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
           </button>
@@ -106,6 +108,7 @@
           <ul class="designs" id="designs" hidden>
             <li><a href="./" aria-current="page">snobbird</a></li>
             <li><a href="./veldrah/">Veldrah</a></li>
+            <li><button type="button" class="sound-word" data-sound aria-pressed="true">Sound</button></li>
             <li><button type="button" data-account="word" hidden>Sign in</button></li>
             <li><button type="button" data-install hidden>Install the app</button></li>
           </ul>
@@ -167,6 +170,10 @@
         <li><button type="button" data-act="dance">Dance</button></li>
         <li><button type="button" data-sound aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h4.5L15 5.5v17L8.5 17H4z" fill="currentColor"/><path class="waves" d="M19 10.5a5 5 0 0 1 0 7M22 7.5a9.5 9.5 0 0 1 0 13"/><path class="off" d="m19.5 11 5.5 6m0-6-5.5 6"/></svg></button></li>
       </ul>
+      <div class="mimic">
+        <button type="button" class="claim" id="mimic">Copy the bird</button>
+        <p id="mimic-line" role="status"></p>
+      </div>
     </section>
 
     <section class="room" data-room="runway" aria-labelledby="runway-title" hidden>
@@ -179,6 +186,7 @@
       <ul class="jury" id="jury" aria-label="The jury" hidden></ul>
       <div class="actions">
         <button type="button" class="start" id="walk"><span class="start-label"><span>WALK AGAIN</span></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        <button type="button" class="quiet snap-big" data-sound aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h4.5L15 5.5v17L8.5 17H4z" fill="currentColor"/><path class="waves" d="M19 10.5a5 5 0 0 1 0 7M22 7.5a9.5 9.5 0 0 1 0 13"/><path class="off" d="m19.5 11 5.5 6m0-6-5.5 6"/></svg></button>
       </div>
     </section>
 
@@ -224,7 +232,7 @@
       </p>
       <h2 class="headline" id="missions-title" aria-label="Your missions"><span class="line line-a" data-letters aria-hidden="true" translate="no">YOUR</span><span class="line line-b" data-letters aria-hidden="true" translate="no">MISSIONS</span></h2>
       <p class="rise"><b id="rank">Level 1</b><span id="rank-points">0 / 100</span><i id="rank-bar"></i></p>
-      <ul class="missions" id="missions"></ul>
+      <ul class="missions" id="mission-list"></ul>
     </section>
 
     <section class="room" data-room="mansion" aria-labelledby="mansion-title" hidden>
@@ -242,7 +250,7 @@
         <span>A snobbird game</span>
       </p>
       <h2 class="headline" id="mention-title" aria-label="Mention a friend"><span class="line line-a" data-letters aria-hidden="true" translate="no">MENTION</span><span class="line line-b" data-letters aria-hidden="true" translate="no">A FRIEND</span></h2>
-      <form class="mention" id="mention" autocomplete="off">
+      <form class="mention" id="mention-form" autocomplete="off">
         <label><span>Who deserves this look?</span><input id="friend" name="friend" maxlength="40" placeholder="@friend" autocapitalize="none" spellcheck="false" enterkeyhint="send" dir="auto"></label>
         <label><span>Your own name, if you dare</span><input id="self" name="self" maxlength="40" placeholder="@you" autocapitalize="none" spellcheck="false" enterkeyhint="send" dir="auto"></label>
         <button type="submit" class="start"><span class="start-label"><span>MENTION</span></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
@@ -322,7 +330,7 @@
       <svg class="side-eye-arrow" id="arrow"><use href="#i-arrow"/></svg>
     </div>
 
-    <p class="bubble" id="bubble" aria-hidden="true"></p>
+    <p class="bubble" id="bubble" dir="auto" aria-hidden="true"></p>
     <p class="unseen" id="says" role="status"></p>
   </main>
 

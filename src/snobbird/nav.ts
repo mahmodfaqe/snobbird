@@ -48,8 +48,10 @@ export function setUpNav(onPick: (room: string) => void, onWord: (word: string) 
     if (open) input.focus();
     else input.value = '';
   };
+  /** Small letters, and the Kurdish ones for those of an Arabic keyboard. */
+  const plain = (words: string): string => words.trim().toLowerCase().replace(/[يى]/g, 'ی').replace(/ك/g, 'ک');
   const match = (): HTMLButtonElement | undefined => {
-    const wanted = input.value.trim().toLowerCase();
+    const wanted = plain(input.value);
     return wanted ? buttons.find((b) => `${b.textContent} ${b.dataset.words ?? ''}`.toLowerCase().includes(wanted)) : undefined;
   };
   input.addEventListener('input', () => rest(match() ?? current, true));
@@ -69,7 +71,7 @@ export function setUpNav(onPick: (room: string) => void, onWord: (word: string) 
     if (found) {
       pick(found);
       onPick(found.dataset.go ?? '');
-    } else if (input.value.trim()) onWord(input.value.trim().toLowerCase());
+    } else if (input.value.trim()) onWord(plain(input.value));
     setOpen(false);
   });
   form.addEventListener('focusout', (e) => {

@@ -8,6 +8,8 @@ export interface Save {
   best: number;
   /** the most fans won in one rush */
   rush: number;
+  /** the longest row of signs repeated without a mistake */
+  copied: number;
   judged: Partial<Record<Toy, number>>;
   eaten: Partial<Record<Dish, number>>;
   owned: string[];
@@ -26,7 +28,7 @@ export interface Save {
 const KEY = 'snobbird';
 
 export const fresh = (): Save => ({
-  fans: 12400, best: 0, rush: 0, judged: {}, eaten: {}, owned: ['cherry'], bird: 'snobsworth', knit: 'cherry', extras: [], medals: [], missions: [], seen: [], mail: { day: '', row: 0 }, sound: true,
+  fans: 12400, best: 0, rush: 0, copied: 0, judged: {}, eaten: {}, owned: ['cherry'], bird: 'snobsworth', knit: 'cherry', extras: [], medals: [], missions: [], seen: [], mail: { day: '', row: 0 }, sound: true,
 });
 
 export function load(): Save {

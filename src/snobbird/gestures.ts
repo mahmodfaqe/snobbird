@@ -125,6 +125,17 @@ export const GESTURES = {
       haste: 2.4, tip: Math.sin(beat * Math.PI) * 0.09, turn: Math.sin((beat * Math.PI) / 2) * 0.14, shrug: Math.abs(wave) * 0.6,
     };
   },
+  /** The first in the row waves its wing in circles, and the shoulders go up and down with every beat. */
+  halparke: (t: number, which: number) => {
+    const beat = t * TEMPO;
+    const round = beat * Math.PI * 2;
+    const high = arm(
+      [1.12 + Math.cos(round) * 0.13, -1.12 + Math.sin(round) * 0.13, 0.7], [0.2 + Math.cos(round) * 0.34, 1, 0.15], [0, 0.1, -1],
+      { bend: [0.5, 0.45, 0.45, 0.5, 0.3], fan: 0.3 },
+    );
+    const low = arm([1.12, -2.72, 0.6], [0.62, -0.62, 0.45], [0.3, 0.5, 0.8], { elbow: [0.9, 0, -0.5], bend: [0.35, 0.35, 0.35, 0.35, 0.2] });
+    return { arms: one(which, high, low), haste: 3, tip: Math.sin(round / 4) * 0.07, shrug: 0.02 + Math.abs(Math.sin(round / 2)) * 0.2 };
+  },
   /** Chin on the hand, a finger along the cheek. */
   judge: (_t: number, which: number) => ({
     arms: one(which, arm([0.5, -1.17, 0.94], [0.16, 0.98, 0.04], [0.55, -0.05, 0.84], { bend: [0.02, 0.6, 0.66, 0.72, 0.3], fan: 0.15, onHead: 0.9, elbow: [0.5, -1, 0.4] }), ACROSS),

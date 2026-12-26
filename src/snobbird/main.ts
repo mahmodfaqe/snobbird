@@ -12,7 +12,9 @@ import { APPLAUSE, judge, Jury } from './jury.ts';
 import { BURST, SOBER } from './laugh.ts';
 import { award, NO_DEEDS } from './medals.ts';
 import { receive, setUpMention } from './mention.ts';
+import { Mimic } from './mimic.ts';
 import { setUpNav } from './nav.ts';
+import { answer, isQuestion } from './oracle.ts';
 import { CHOO, Performer, type Act, type Mood } from './performer.ts';
 import { Play } from './play.ts';
 import { Portrait } from './portrait.ts';
@@ -20,6 +22,7 @@ import { Rooms, type RoomName } from './rooms.ts';
 import { Route } from './route.ts';
 import { Runway } from './runway.ts';
 import { follow as followStorage, keep, load } from './save.ts';
+import { Festival, feast, LENGTH, type Feast } from './festival.ts';
 import { Weather } from './season.ts';
 import { Temper } from './temper.ts';
 import { View } from './view.ts';
@@ -57,6 +60,8 @@ const runway = new Runway(calm, view);
 const portrait = new Portrait();
 const jury = new Jury();
 const weather = calm ? null : new Weather();
+// on the day itself nobody has asked for it, so it stays silent until something has woken the sound
+const festival = new Festival(calm, () => sounds.boom());
 const sounds = new Sounds(save.sound);
 const { head } = view;
 
@@ -117,9 +122,9 @@ function sneeze(): void {
   ];
 }
 
-function dance(): void {
+function dance(play: () => void): void {
   sounds.wake();
-  sounds.tune();
+  play();
   temper.hush();
   turn = [window.setTimeout(() => {
     temper.say('meh', 2000);
@@ -184,8 +189,8 @@ function react(mood: Mood, cost: number, side = 1): void {
   temper.spend(cost);
 }
 
-/** The bird has no eyes for the pointer while it plays or eats. */
-const occupied = (): boolean => play.on || dinner?.busy === true;
+/** The bird has no eyes for the pointer while it plays, eats or shows its signs. */
+const occupied = (): boolean => play.on || mimic.on || dinner?.busy === true;
 
 function serve(dish: Dish): void {
   if (!dinner) {
@@ -208,11 +213,17 @@ function serve(dish: Dish): void {
   });
 }
 
+let danced = 0;
+
 /** Plays a scene with its words and its sound. */
 function act(name: Act): void {
   sober();
   performer.release();
-  const loud = { laugh: crackUp, sneeze, dance }[name as string];
+  // every second dance is a halparke
+  if (name === 'dance' && danced++ % 2) name = 'halparke';
+  const loud = {
+    laugh: crackUp, sneeze, dance: () => dance(() => sounds.tune()), halparke: () => dance(() => sounds.halparke()),
+  }[name as string];
   loud?.();
   performer.perform(name);
   witness(name);
@@ -223,7 +234,7 @@ function act(name: Act): void {
 
 const rooms = new Rooms(save, {
   dress,
-  act,
+  act: (name) => (mimic.on ? mimic.press(name) : act(name)),
   say: (mood) => {
     performer.react(mood, 1);
     temper.say(mood);
@@ -231,6 +242,7 @@ const rooms = new Rooms(save, {
   walk,
   serve,
   opened: (name) => {
+    if (name !== 'drama') mimic.stop();
     if (name !== 'dinner' && (ordered || dinner?.busy)) {
       ordered = null;
       dinner?.stop();
@@ -247,6 +259,33 @@ const rooms = new Rooms(save, {
   },
   go: (room) => visit(room),
   rose: (level) => temper.announce(`You are level ${level}.`),
+});
+
+const mimic = new Mimic({
+  began: () => {
+    stopScript();
+    sober();
+    performer.endAct();
+    temper.hush();
+    sounds.wake();
+  },
+  sign: (gesture, seconds, which, n) => {
+    performer.sign(gesture, seconds, which);
+    sounds.key(n);
+  },
+  tell: (words) => temper.announce(words),
+  right: (length, fans) => {
+    save.fans += fans;
+    save.copied = Math.max(save.copied, length);
+    keep(save);
+    rooms.refresh();
+    temper.say(length < 5 ? 'meh' : 'hmph', 1300);
+  },
+  wrong: () => {
+    sounds.bonk();
+    react('nope', 3);
+  },
+  ended: () => sounds.rest(),
 });
 
 const play = new Play(view, performer, temper, cursor, sounds, save, {
@@ -287,15 +326,50 @@ const nav = setUpNav(visit, obey);
 
 /** Words in the search that are no room but something the bird can do. */
 const ORDERS: [RegExp, Act][] = [
-  [/laugh|ha ?ha|joke|funny/, 'laugh'], [/danc|music|party/, 'dance'], [/sneez|choo|bless/, 'sneeze'],
-  [/faint|die|dead/, 'faint'], [/gasp|omg|shock|what/, 'gasp'], [/clap|bravo|applau/, 'clap'],
-  [/roll|bored|boring/, 'roll'], [/side|eye/, 'side'], [/hand|stop|talk/, 'stop'],
+  [/laugh|ha ?ha|joke|funny|پێکەن|پێبکەن|نوکتە/, 'laugh'], [/halpark|kurd|govend|هەڵپەڕ|کورد|شایی/, 'halparke'],
+  [/danc|music|party|سەما|مۆسیقا|گۆرانی/, 'dance'], [/sneez|choo|bless|پژم/, 'sneeze'],
+  [/faint|die|dead|بوورا|ببوورێ/, 'faint'], [/gasp|omg|shock|what|سەرسام|وای/, 'gasp'], [/clap|bravo|applau|چەپڵە|دەست ?خۆش|ئافەرین/, 'clap'],
+  [/roll|bored|boring|بێزار/, 'roll'], [/side|eye|چاو|سەیر/, 'side'], [/hand|stop|talk|بوەستە|دەست|بەسە/, 'stop'],
 ];
 
+/** The feast comes to whoever asks for it, on any day of the year. */
+function celebrate(which: Feast): void {
+  if (rooms.current !== 'lobby') visit('lobby');
+  sober();
+  sounds.wake();
+  festival.start(which);
+  turn = [window.setTimeout(sober, LENGTH * 1000)];
+  performer.sign('startle', 0.8);
+  temper.say('ugh');
+  witness('feast');
+}
+
 function obey(word: string): void {
+  mimic.stop();
   if (runway.walking || occupied()) return;
-  if (/sleep|nap|night/.test(word)) {
+  if (isQuestion(word)) {
+    const [words, mood] = answer(word);
+    sober();
+    performer.endAct();
+    performer.react(mood, 1);
+    temper.reply(words);
+    witness('question');
+    return;
+  }
+  if (/sleep|nap|night|خەو|بنوو/.test(word)) {
     nod();
+    witness('word');
+    return;
+  }
+  if (/tickl|rub|ختووک/.test(word)) {
+    act('laugh');
+    witness('tickle');
+    witness('word');
+    return;
+  }
+  const wish: Feast | null = /new ?year|firework|سەری ساڵ|ئاگربازی/.test(word) ? 'new year' : /new ?roz|nowruz|fire|نەورۆز|ئاگر/.test(word) ? 'newroz' : null;
+  if (wish) {
+    celebrate(wish);
     witness('word');
     return;
   }
@@ -318,6 +392,8 @@ function nod(): void {
   if (sleeping) return;
   sleeping = true;
   stopScript();
+  sober();
+  performer.endAct();
   performer.release();
   performer.sleep(true);
   // stays until it wakes up
@@ -336,7 +412,6 @@ function stir(): void {
   temper.say('hmph');
 }
 for (const sign of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(sign, stir, { capture: true, passive: true });
-
 
 /** Goes to a room because the visitor wants to. */
 function visit(room: string): void {
@@ -397,7 +472,7 @@ function touchBird(x: number, y: number, pressed: boolean): void {
   const at = part(x, y);
   const entered = at !== inside;
   inside = at;
-  if (!at || (!entered && !pressed) || performer.acting || dinner?.busy) return;
+  if (!at || (!entered && !pressed) || performer.acting || occupied()) return;
   if (now - lastPoke < (pressed ? 350 : 1500)) return;
   lastPoke = now;
   const side = x < head.x ? -1 : 1;
@@ -606,12 +681,14 @@ function frame(now: number): void {
   } else if (now - stirred > BORING && view.bird) nod();
   pointArrow(dt);
   runway.update(dt);
-  weather?.update(dt, !play.on && rooms.current === 'lobby');
+  const lobby = !play.on && rooms.current === 'lobby';
+  weather?.update(dt, lobby && !festival.on);
+  festival.update(dt, lobby, head);
   view.frame(ms, performer);
   requestAnimationFrame(frame);
 }
 
-if (import.meta.env.DEV) Object.assign(window, { snobbird: { play, view, performer, save, rooms, serve, keep: () => keep(save) } });
+if (import.meta.env.DEV) Object.assign(window, { snobbird: { play, view, performer, save, rooms, serve, mimic, keep: () => keep(save) } });
 
 requestAnimationFrame(frame);
 void Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]).then(() => {
@@ -641,6 +718,11 @@ if (dare) {
     temper.call(dare.to, 4200);
   }, 3300);
 }
+// a mention has the first word
+const today = feast();
+if (today && !dare) window.setTimeout(() => {
+  if (rooms.current === 'lobby' && !play.on) festival.start(today);
+}, 3600);
 setUpMention({
   best: () => save.best,
   bird: () => rooms.character.name,

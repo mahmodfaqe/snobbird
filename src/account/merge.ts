@@ -52,6 +52,7 @@ export function merge(base: Kept, here: Kept, there: Kept): Kept {
     fans: Math.max(0, there.fans + here.fans - base.fans + back - twice - again),
     best: Math.max(here.best, there.best),
     rush: Math.max(here.rush, there.rush),
+    copied: Math.max(here.copied, there.copied),
     judged: count(base.judged, here.judged, there.judged),
     eaten: count(base.eaten, here.eaten, there.eaten),
     owned: join(there.owned, here.owned),

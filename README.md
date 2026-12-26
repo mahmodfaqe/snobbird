@@ -11,11 +11,11 @@ The design follows a showreel by the design studio ARKKHE: the layout, the motio
 
 Things keep coming at the bird. Hold the pointer, a finger or the arrow keys on one until it pops, but let the hearts and the food through. A look into the mirror slows time down, whatever is made of gold brings five times the fans, and twelve judgements charge the glare, which clears everything in sight (space bar, or the eye in the corner). Three hits end the game. The fans it earns buy sweaters, necklaces and other extras in the shop, and there are twenty medals to win. A rush lasts sixty seconds, which hits shorten and hearts and food make longer. Every third level sends a giant, which takes a long stare.
 
-Everything that is judged or eaten, every medal and every mission counts towards the visitor's level. Three missions are open at a time and pay in fans. Fans also furnish the mansion, the room behind the bird; the better pieces are for sale from a certain level on, two birds of the flock wait for a level as well, and the gramophone plays a tune to dance to. Fan mail waits once a day and grows with every day in a row.
+Everything that is judged or eaten, every medal and every mission counts towards the visitor's level. Three missions are open at a time and pay in fans. Fans also furnish the mansion, the room behind the bird; the better pieces are for sale from a certain level on, two birds of the flock wait for a level as well, and the gramophone plays a tune to dance to. In the drama club the bird makes a row of signs, which the visitor repeats on the buttons; every row is one sign longer than the last. Fan mail waits once a day and grows with every day in a row.
 
 A mention is a link with a friend's name and, after a first game, a number of fans to beat. The names stand behind the `#`, so they never reach a server, and it is the visitor who sends the link.
 
-The search knows more than the rooms: a word such as dance, sneeze or sleep is an order for the bird. Left alone for 45 seconds it falls asleep, and rubbing it back and forth makes it laugh.
+The search knows more than the rooms: a word such as dance, sneeze or sleep is an order for the bird, in English or in Kurdish. Every second dance is a halparke. At the turn of the year there are fireworks behind the bird and at Newroz a great fire; the words fireworks and newroz bring them on any other day. A question, with its question mark, gets an answer in the same language, and always the same one. Left alone for 45 seconds it falls asleep, and rubbing it back and forth makes it laugh.
 
 ## As an app
 
@@ -57,6 +57,7 @@ npm run dev
 | `src/snobbird/laugh.ts` | When each "ha" of the laugh falls, for the bill, the wings and the sound |
 | `src/snobbird/game/` | Rules, feathers and sounds of the game; `play.ts` runs it on the page |
 | `src/snobbird/rooms.ts` | The rooms of the menu |
+| `src/snobbird/mimic.ts`, `oracle.ts` | The row of signs to copy, and the answers to questions |
 | `src/snobbird/dinner.ts` | Serves a dish and lets the bird eat it; the food itself is in `bird/recipes.ts` |
 | `src/snobbird/closet.ts` | Birds, sweaters, extras and their prices |
 | `src/snobbird/dance.ts` | The tune, note by note, and its tempo, which the steps go by |
@@ -65,6 +66,7 @@ npm run dev
 | `src/snobbird/mansion.ts` | The furniture of the mansion, drawn as SVG, with prices and levels |
 | `src/snobbird/mention.ts` | Writes and reads the links that mention a friend |
 | `src/snobbird/jury.ts` | The marks the flock gives after the runway |
+| `src/snobbird/festival.ts` | Fireworks at new year, the fire of Newroz |
 | `src/snobbird/season.ts` | Snow, petals and leaves in the lobby, by the month |
 | `src/snobbird/medals.ts`, `portrait.ts` | What the medals ask for, and the poster to save or share |
 | `src/snobbird/route.ts` | Rooms and games as steps in the browser's history, so that Back works |

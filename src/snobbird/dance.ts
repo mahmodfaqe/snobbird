@@ -30,3 +30,11 @@ export const BASS = line(2, 0.8, [-12, -5, -7, 0, -5, -1, -12, -12]);
 export const CHORDS: [number, number[]][] = [
   [1, [3, 7]], [3, [3, 7]], [5, [5, 8]], [7, [5, 8]], [9, [4, 7]], [11, [4, 7]], [13, [3, 7]],
 ];
+
+/** A tune for the halparke, the Kurdish round dance: a shawm that turns around a few tones. */
+export const HALPARKE = line(0.5, 0.46, [
+  12, 13, 16, 13, 12, 12, 10, 12, 13, 16, 17, 16, 13, 13, 12, null,
+  19, 19, 17, 16, 17, 16, 13, 12, 16, 13, 12, 10, 12, null, 12, null,
+]);
+/** The big drum in one bar of two beats: deep on the skin, or dry on the rim. */
+export const DAHOL: [number, 'deep' | 'dry'][] = [[0, 'deep'], [0.5, 'dry'], [0.75, 'dry'], [1, 'deep'], [1.5, 'dry']];

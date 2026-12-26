@@ -1,4 +1,4 @@
-import { BASS, CHORDS, PACE, TEMPO, TUNE, WALK } from '../dance.ts';
+import { BASS, CHORDS, DAHOL, HALPARKE, PACE, TEMPO, TUNE, WALK } from '../dance.ts';
 import { GASP, HAS } from '../laugh.ts';
 
 /** long enough for the last notes, in milliseconds */
@@ -68,9 +68,23 @@ export class Sounds {
     });
   }
 
+  /** The sign with this number, each a step higher on a scale of five notes. */
+  key(n: number): void {
+    const pitch = 262 * 2 ** ([0, 2, 4, 7, 9][n % 5] / 12 + Math.floor(n / 5));
+    this.tone('triangle', pitch, pitch, 0.34, 0.46);
+    this.tone('sine', pitch * 2, pitch * 2, 0.2, 0.14);
+  }
+
   /** One of the last seconds. */
   tick(): void {
     this.tone('triangle', 1480, 1100, 0.07, 0.34);
+  }
+
+  /** A rocket goes off, far away. */
+  boom(): void {
+    this.tone('sine', 120, 45, 0.5, 0.3);
+    this.puff(0.5, 420, 0.5);
+    this.puff(0.7, 5200, 0.12, 0.12);
   }
 
   /** The glare is ready. */
@@ -171,6 +185,31 @@ export class Sounds {
     for (const [at, tones] of CHORDS) {
       for (const tone of tones) this.tone('triangle', pitch(tone), pitch(tone), 0.16, 0.22, when(at), voice);
       this.puff(0.05, 5200, 0.3, when(at), 5200, voice);
+    }
+  }
+
+  /** Shawm and drum for the halparke. */
+  halparke(): void {
+    const voice = this.solo(0.8);
+    if (!voice) return;
+    for (const { at, length, tone } of HALPARKE) {
+      const pitch = 220 * 2 ** (tone / 12);
+      const wait = at / TEMPO;
+      // a short slide from below, as the lips do it
+      this.tone('sawtooth', pitch * 0.94, pitch, 0.05, 0.12, wait, voice);
+      this.tone('sawtooth', pitch, pitch, (length / TEMPO) * 1.25, 0.2, wait + 0.03, voice);
+      this.tone('square', pitch * 2, pitch * 2, (length / TEMPO) * 1.1, 0.06, wait + 0.03, voice);
+    }
+    const last = HALPARKE[HALPARKE.length - 1].at;
+    for (let bar = 0; bar <= last; bar += 2) {
+      for (const [beat, hit] of DAHOL) {
+        const wait = (bar + beat) / TEMPO;
+        if (hit === 'dry') this.puff(0.05, 2600, 0.6, wait, 2600, voice);
+        else {
+          this.tone('sine', 165, 62, 0.24, 0.8, wait, voice);
+          this.tone('triangle', 330, 150, 0.12, 0.35, wait, voice);
+        }
+      }
     }
   }
 
