@@ -1,3 +1,4 @@
+import { figures, t } from '../i18n/index.ts';
 import { find } from '../shared/dom.ts';
 
 export type Feast = 'new year' | 'newroz';
@@ -6,8 +7,9 @@ export type Feast = 'new year' | 'newroz';
 export const LENGTH = 20;
 const GREETING: Record<Feast, () => string> = {
   // on the last day of the year it is the next one that is welcome
-  'new year': () => `Happy new year ${new Date(Date.now() + 7 * 864e5).getFullYear()}`,
-  newroz: () => 'نەورۆزتان پیرۆز بێت',
+  'new year': () => t('Happy new year {year}', { year: figures(String(new Date(Date.now() + 7 * 864e5).getFullYear())) }),
+  // in Kurdish on the English page too
+  newroz: () => t('نەورۆزتان پیرۆز بێت'),
 };
 const FIRES = ['255 132 38', '226 66 24', '255 176 70'];
 const ROCKETS = ['#ffd98a', '#f4845a', '#ff9fb6', '#9fd8ff', '#c6a4ff', '#a8f0b4'];

@@ -185,6 +185,8 @@ export default {
   '{rival} mentioned you': '{rival} أشار إليك',
   'Portrait of {name}': 'صورة {name}',
   'Sir Snobsworth': 'الأمير شامخ',
+  'Happy new year {year}': 'سنة سعيدة {year}',
+  'نەورۆزتان پیرۆز بێت': 'نوروز سعيد',
   'Boy': 'ولد',
   'Girl': 'بنت',
   'Lady Disdain': 'السيدة عزة',

@@ -185,6 +185,8 @@ export default {
   '{rival} mentioned you': '{rival} از تو نام برد',
   'Portrait of {name}': 'پرترهٔ {name}',
   'Sir Snobsworth': 'شازده بهرام',
+  'Happy new year {year}': 'سال نو میلادی مبارک، {year}',
+  'نەورۆزتان پیرۆز بێت': 'نوروزتان پیروز',
   'Boy': 'پسر',
   'Girl': 'دختر',
   'Lady Disdain': 'بانو طناز',

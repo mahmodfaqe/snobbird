@@ -1504,6 +1504,12 @@ dialog:not([open]) {
   font-weight: 600;
 }
 
+/* addresses and passwords run from left to right in every language, and the eye stays behind them */
+.account input,
+.account-secret {
+  direction: ltr;
+}
+
 .account input:focus {
   outline: none;
   box-shadow: inset 0 0 0 2.5px var(--wine);

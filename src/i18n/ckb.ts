@@ -185,6 +185,8 @@ export default {
   '{rival} mentioned you': '{rival} ناوی هێنایت',
   'Portrait of {name}': 'وێنەی {name}',
   'Sir Snobsworth': 'میر شاهۆ',
+  'Happy new year {year}': 'ساڵی نوێتان پیرۆز بێت، {year}',
+  'نەورۆزتان پیرۆز بێت': 'نەورۆزتان پیرۆز بێت',
   'Boy': 'کوڕ',
   'Girl': 'کچ',
   'Lady Disdain': 'خاتوو نازدار',

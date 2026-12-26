@@ -185,6 +185,8 @@ export default {
   '{rival} mentioned you': '{rival} senden bahsetti',
   'Portrait of {name}': '{name} portresi',
   'Sir Snobsworth': 'Asil Bey',
+  'Happy new year {year}': 'Mutlu yıllar {year}',
+  'نەورۆزتان پیرۆز بێت': 'Nevruz kutlu olsun',
   'Boy': 'Erkek',
   'Girl': 'Kız',
   'Lady Disdain': 'Nazlı Hanım',
