@@ -10,6 +10,8 @@ const SHOULDER = new Vector3(0.585, -2.055, -0.02);
 const UPPER = 0.95;
 const LOWER = 0.98;
 const RIBS = 22;
+/** From the wrist back to the middle of the ribs. */
+const CUFF = 0.085;
 /** Radius of the round end that lies in the shoulder. */
 const ROUND = 0.262;
 
@@ -129,6 +131,8 @@ void main() {
 class Arm {
   readonly holder = new Group();
   readonly hand: Hand;
+  /** the ribs of the sleeve, for a bracelet: y runs along the arm and z to where the back of the hand looks */
+  readonly cuff = new Group();
   private readonly joints = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
   private readonly side: number;
 
@@ -138,7 +142,8 @@ class Arm {
     const mesh = new Mesh(shape, wool);
     mesh.frustumCulled = false;
     this.hand = createHand(which, uniforms, thin);
-    this.holder.add(mesh, this.hand.group);
+    this.cuff.matrixAutoUpdate = false;
+    this.holder.add(mesh, this.hand.group, this.cuff);
     this.holder.scale.x = this.side;
   }
 
@@ -172,6 +177,13 @@ class Arm {
     across.crossVectors(way, give);
     hand.setPosition(to);
     this.hand.set(bend, fan);
+    if (this.cuff.children.length === 0) return;
+    const ahead = one.subVectors(to, joint).normalize();
+    const front = two.setFromMatrixColumn(hand, 2);
+    front.addScaledVector(ahead, -front.dot(ahead)).normalize();
+    // what is written on a bracelet must not be mirrored along with the arm
+    this.cuff.matrix.makeBasis(three.crossVectors(ahead, front).multiplyScalar(this.side), ahead, front);
+    this.cuff.matrix.setPosition(four.copy(to).addScaledVector(ahead, -CUFF));
   }
 
   /** Tells the others where this arm throws its shade. */
@@ -192,6 +204,8 @@ class Arm {
 
 const one = new Vector3();
 const two = new Vector3();
+const three = new Vector3();
+const four = new Vector3();
 const quaternion = new Quaternion();
 const other = new Quaternion();
 const mirrored = new Matrix4();
@@ -209,6 +223,12 @@ export class Arms {
     const shape = tube();
     this.arms = [0, 1].map((which) => new Arm(which, shape, uniforms, thin));
     this.group.add(...this.arms.map((arm) => arm.holder));
+  }
+
+  /** Where bracelets and rings are worn: on the arm that lies on top. */
+  get places(): { cuff: Group; finger: Group } {
+    const { cuff, hand } = this.arms[0];
+    return { cuff, finger: hand.finger };
   }
 
   /** trunk is the matrix that the group stands under, head that of the skull. */

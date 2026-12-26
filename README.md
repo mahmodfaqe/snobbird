@@ -9,9 +9,11 @@ The design follows a showreel by the design studio ARKKHE: the layout, the motio
 
 ## The game
 
-Things keep coming at the bird. Hold the pointer, a finger or the arrow keys on one until it pops, but let the hearts and the food through. A look into the mirror slows time down, whatever is made of gold brings five times the fans, and twelve judgements charge the glare, which clears everything in sight (space bar, or the eye in the corner). Three hits end the game. The fans it earns buy sweaters, necklaces and other extras in the shop, and there are twenty medals to win. A rush lasts sixty seconds, which hits shorten and hearts and food make longer. Every third level sends a giant, which takes a long stare.
+Things keep coming at the bird. Hold the pointer, a finger or the arrow keys on one until it pops, but let the hearts and the food through. A look into the mirror slows time down, whatever is made of gold brings five times the fans, and twelve judgements charge the glare, which clears everything in sight (space bar, or the eye in the corner). Three hits end the game. The fans it earns buy sweaters, necklaces and other extras in the shop, and there are twenty-one medals to win. A rush lasts sixty seconds, which hits shorten and hearts and food make longer. Every third level sends a giant, which takes a long stare.
 
 Everything that is judged or eaten, every medal and every mission counts towards the visitor's level. Three missions are open at a time and pay in fans. Fans also furnish the mansion, the room behind the bird; the better pieces are for sale from a certain level on, two birds of the flock wait for a level as well, and the gramophone plays a tune to dance to. In the drama club the bird makes a row of signs, which the visitor repeats on the buttons; every row is one sign longer than the last. Fan mail waits once a day and grows with every day in a row.
+
+A pink box stands in a room of its own, and in it a jar of old jewellery. Once a day a wing goes in for nothing, after that for fans, and what it finds is up to chance: earrings, necklaces, bracelets, rings, a brooch, a clip. Nothing comes twice, the rarer pieces take longer, and the ribbon of the jar comes last. The bird wears all of it, one piece in each place, and the jury on the runway notices. There is no real money anywhere in the game.
 
 A mention is a link with a friend's name and, after a first game, a number of fans to beat. The names stand behind the `#`, so they never reach a server, and it is the visitor who sends the link.
 
@@ -29,7 +31,7 @@ Both pages can be installed from the browser and then open without a connection.
 
 ## Accounts
 
-Without an account everything stays in the browser's own storage and nothing is sent anywhere. With one, fans, sweaters, furniture, medals, missions and dinners are the same on every device: Firebase Authentication knows who somebody is (e-mail and password, or Google), and Cloud Firestore keeps one document for each account. What two devices have done apart is added up, not overwritten.
+Without an account everything stays in the browser's own storage and nothing is sent anywhere. With one, fans, sweaters, furniture, medals, missions and dinners are the same on every device: Firebase Authentication knows who somebody is (e-mail and password, or Google), and Cloud Firestore keeps one document for each account. What two devices have done apart is added up, not overwritten. Every change that is sent carries a mark, by which a device finds out later whether it arrived, so that nothing counts twice when the answer gets lost.
 
 The Firebase project behind this site is `snobbird-game`. Without the two values in `src/account/config.ts` the page offers no accounts. A copy of the site needs a project of its own:
 
@@ -60,12 +62,14 @@ npm run dev
 | `src/snobbird/bird/` | The bird: shape, down, eyes, lids, knitted sweater, arms and hands, legs, necklaces and other extras, food, and the things that fly at it |
 | `src/snobbird/bird/traits.ts` | Moustache and brows for the gentlemen of the flock, a flower and pearls for the ladies |
 | `src/snobbird/performer.ts` | Turns pointer movement, pokes and scenes into poses |
-| `src/snobbird/gestures.ts`, `limb.ts` | What the wings can say, and the springs that take them from one gesture to the next |
+| `src/snobbird/gestures.ts`, `limb.ts` | What the wings can say, as wide as the window lets them, and the springs that take them from one gesture to the next |
 | `src/snobbird/laugh.ts` | When each "ha" of the laugh falls, for the bill, the wings and the sound |
 | `src/snobbird/game/` | Rules, feathers and sounds of the game; `play.ts` runs it on the page |
 | `src/snobbird/rooms.ts` | The rooms of the menu |
 | `src/snobbird/mimic.ts`, `oracle.ts` | The row of signs to copy, and the answers to questions |
 | `src/snobbird/dinner.ts` | Serves a dish and lets the bird eat it; the food itself is in `bird/recipes.ts` |
+| `src/snobbird/trove.ts`, `unboxing.ts` | What is in the mystery box and how often it comes out; the table, the box, and the wing that reaches into the jar |
+| `src/snobbird/bird/trinkets.ts`, `jar.ts` | Models and materials of the jewellery; the jar, the gift box and the table |
 | `src/snobbird/closet.ts` | Birds, sweaters, extras and their prices |
 | `src/snobbird/dance.ts` | The tune, note by note, and its tempo, which the steps go by |
 | `src/snobbird/mail.ts` | The daily fan mail |
@@ -90,4 +94,4 @@ npm run dev
 | `scripts/lettering.ts` | Prints the paths of the VELDRAH title: `npm run lettering` |
 | `studio/` | Repaints the still pictures and the icons; open `/studio/` in the dev server |
 
-Fonts: Titan One, Nunito, Italiana, Cormorant Garamond, Estedad and Noto Naskh Arabic, under the SIL Open Font License. The licences of the fonts and of Three.js are in `public/licenses.txt` and are published with the site.
+Fonts: Titan One, Nunito, Italiana, Cormorant Garamond, Estedad and Noto Naskh Arabic, under the SIL Open Font License. Titan One has no capital I with a dot, which Turkish needs, so `dotted-i.woff2` adds that one letter. The licences of the fonts and of Three.js are in `public/licenses.txt` and are published with the site.

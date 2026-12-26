@@ -1,6 +1,7 @@
 import { figures, t } from '../i18n/language.ts';
 import { CHERRY, PINK, type Coat, type Wool } from './bird/plumes.ts';
 import type { Extra } from './bird/wardrobe.ts';
+import { isTrinket, TROVE } from './trove.ts';
 
 export interface Character {
   id: string;
@@ -107,3 +108,17 @@ export const face = ({ lady }: Character): string =>
 export const kind = ({ lady }: Character): string => t(lady ? 'Girl' : 'Boy');
 
 export const isNecklace = (id: string): boolean => EXTRAS.some((x) => x.id === id && x.neck);
+
+/** The place where an extra is worn. */
+const spot = (id: string): string => {
+  if (isTrinket(id)) return TROVE[id].slot;
+  return isNecklace(id) ? 'neck' : id === 'bow' ? 'hair' : id;
+};
+export const isOnNeck = (id: string): boolean => spot(id) === 'neck';
+
+/** Puts an extra on, instead of whatever had its place, or takes it off again. */
+export const change = (worn: Extra[], id: Extra): Extra[] =>
+  (worn.includes(id) ? worn.filter((x) => x !== id) : [...worn.filter((x) => spot(x) !== spot(id)), id]);
+
+/** What an extra is called, in English. */
+export const called = (id: Extra): string => (isTrinket(id) ? TROVE[id].name : EXTRAS.find((x) => x.id === id)?.name ?? '');

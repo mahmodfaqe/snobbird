@@ -73,6 +73,7 @@
 
     <div class="bird" id="bird">
       <img class="bird-still" src="/src/snobbird/bird-still.webp" alt="" width="1240" height="1080" decoding="async" fetchpriority="high">
+      <button type="button" class="reach" data-pull tabindex="-1" aria-hidden="true"></button>
       <canvas id="canvas" role="img" aria-label="A sulking ostrich in a red turtleneck. Its eyes and head follow your pointer."></canvas>
     </div>
 
@@ -93,6 +94,7 @@
         <button type="button" data-go="dinner" data-words="food pasta shawarma pizza burger dolma gelato ice cream خواردن نان پاستا شاورمە پیتزا بەرگر دۆڵمە طعام عشاء بيتزا yemek makarna غذا شام دلمه">Dinner</button>
         <button type="button" data-go="flock" data-words="birds باڵندە طيور سرب kuş sürü پرنده">The flock</button>
         <button type="button" data-go="shop" data-words="buy sweater necklace دوکان کڕین بلووز ملوانکە متجر شراء كنزة قلادة dükkân mağaza kazak kolye خرید پلیور گردنبند">Shop</button>
+        <button type="button" data-go="box" data-words="mystery surprise jar jewellery earrings ring bracelet gift بۆکسی نهێنی سندوق دیاری خشڵ گوارە ئەنگوستیلە دەستبەند صندوق المفاجآت هدية مجوهرات خاتم أقراط kutu sürpriz hediye takı küpe yüzük جعبه شانسی هدیه جواهر گوشواره انگشتر">Box</button>
         <button type="button" data-go="mansion" data-words="house furniture کۆشک خانوو قصر بيت أثاث konak ev mobilya عمارت مبل">Mansion</button>
         <button type="button" data-go="shame" data-words="medals best مەدالیا أوسمة وسام madalya مدال">Hall of shame</button>
         <button type="button" data-go="mention" data-words="friend invite share dare هاوڕێ بانگهێشت صديق دعوة arkadaş davet دوست دعوت">Mention</button>
@@ -225,6 +227,21 @@
       <h2 class="headline" id="shop-title" aria-label="The shop"><span class="line line-a" data-letters aria-hidden="true" translate="no">THE</span><span class="line line-b" data-letters aria-hidden="true" translate="no">SHOP</span></h2>
       <ul class="knits" id="knits"></ul>
       <ul class="extras" id="extras"></ul>
+    </section>
+
+    <section class="room" data-room="box" aria-labelledby="box-title" hidden>
+      <p class="tag">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-seal"/></svg>
+        <span id="tally">0 of 14 found</span>
+      </p>
+      <h2 class="headline" id="box-title" aria-label="Mystery box"><span class="line line-a" data-letters aria-hidden="true" translate="no">MYSTERY</span><span class="line line-b" data-letters aria-hidden="true" translate="no">BOX</span></h2>
+      <div class="actions">
+        <button type="button" class="start" id="pull" data-pull><span class="start-label"><span id="pull-word">OPEN THE BOX</span></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        <button type="button" class="quiet snap-big" data-sound aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h4.5L15 5.5v17L8.5 17H4z" fill="currentColor"/><path class="waves" d="M19 10.5a5 5 0 0 1 0 7M22 7.5a9.5 9.5 0 0 1 0 13"/><path class="off" d="m19.5 11 5.5 6m0-6-5.5 6"/></svg></button>
+      </div>
+      <p class="price" id="pull-price">Free today</p>
+      <p class="found" id="found" role="status"></p>
+      <ul class="trove" id="trove"></ul>
     </section>
 
     <section class="room" data-room="dinner" aria-labelledby="dinner-title" hidden>

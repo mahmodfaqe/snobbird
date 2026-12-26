@@ -23,14 +23,37 @@ interface Link {
   base: Kept;
   /** the version of the document that was */
   seen: string | null;
+  /** the marks that stood in it */
+  marks?: string[];
+  /** sent, but the answer has not come yet, or never will because the page was closed */
+  sent?: Letter[];
 }
+
+/** What was sent once, and the mark by which it can be found again in the document. */
+interface Letter {
+  mark: string;
+  /** what this device had then, and what it sent, which holds the news of other devices too */
+  here: Kept;
+  kept: Kept;
+}
+
+/** marks that stay in a document, and letters a device waits for */
+const MARKS = 20;
+const LETTERS = 3;
+
+const marksOf = (data: object): string[] => {
+  const { marks } = data as { marks?: unknown };
+  return Array.isArray(marks) ? marks.filter((m): m is string => typeof m === 'string') : [];
+};
 
 export type State = 'out' | 'kept' | 'saving' | 'waiting' | 'again';
 
 function recall(): Link | null {
   try {
     const link = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Link | null;
-    return link?.uid ? { ...link, base: pack(repair(link.base)) } : null;
+    if (!link?.uid) return null;
+    const sent = (link.sent ?? []).map(({ mark, here, kept }) => ({ mark, here: pack(repair(here)), kept: pack(repair(kept)) }));
+    return { ...link, base: pack(repair(link.base)), sent };
   } catch {
     return null;
   }
@@ -41,9 +64,15 @@ function remember(link: Link | null): void {
   else localStorage.removeItem(KEY);
 }
 
-/** Two windows of one browser must not send the same news twice. */
-const alone = <T>(work: () => Promise<T>): Promise<T> =>
-  ('locks' in navigator ? navigator.locks.request(KEY, work) as Promise<T> : work());
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Two windows of one browser must not send the same news twice. Safari before 15.4 can only keep one window in order. */
+const alone = <T>(work: () => Promise<T>): Promise<T> => {
+  if ('locks' in navigator) return navigator.locks.request(KEY, work) as Promise<T>;
+  const mine = queue.then(work);
+  queue = mine.catch(() => undefined);
+  return mine;
+};
 
 /** Keeps the saved state of this device and that of the account the same. */
 export class Account {
@@ -106,6 +135,7 @@ export class Account {
     remember({
       uid: visitor.uid, email: visitor.email, refresh: visitor.refresh, google,
       base: mine ? old.base : pack(fresh()), seen: mine ? old.seen : null,
+      marks: mine ? old.marks : [], sent: mine ? old.sent : [],
     });
     this.token = { value: visitor.token, until: visitor.until };
     this.tell('saving');
@@ -211,25 +241,42 @@ export class Account {
   }
 
   private async trade(link: Link, token: string, pull: boolean): Promise<void> {
-    let { base, seen } = link;
-    let look = pull || seen === null;
+    let { base, seen, marks = [], sent = [] } = link;
+    // without an answer to the last letter nobody knows whether the account has it
+    let look = pull || seen === null || sent.length > 0;
     for (let tries = 0; tries < 5; tries++) {
       let there = base;
       if (look) {
         const stored = await read(token, link.uid);
         there = pack(stored ? repair(stored.data) : fresh());
         seen = stored?.seen ?? null;
+        marks = stored ? marksOf(stored.data) : [];
+        // a letter that did arrive must not be counted once more: catch up with what follows its answer
+        const arrived = sent.filter(({ mark }) => marks.includes(mark)).pop();
+        if (arrived) {
+          this.put(merge(arrived.here, pack(this.save), arrived.kept));
+          base = arrived.kept;
+          sent = sent.slice(sent.indexOf(arrived) + 1);
+          remember({ ...(recall() ?? link), base, seen, marks, sent });
+        }
         // an account that is still empty takes over this device as it is
         if (!stored) base = there;
       }
       const here = pack(this.save);
       const both = merge(base, here, there);
       const known = seen !== null && words(both) === words(there);
-      const now = known ? seen : await write(token, link.uid, both, seen);
+      let now = seen;
+      if (!known) {
+        const mark = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+        sent = [...sent, { mark, here, kept: both }].slice(-LETTERS);
+        remember({ ...(recall() ?? link), sent });
+        marks = [...marks, mark].slice(-MARKS);
+        now = await write(token, link.uid, { ...both, marks }, seen);
+      }
       if (now) {
         // the game went on while this was on its way
         const latest = merge(here, pack(this.save), both);
-        remember({ ...link, refresh: recall()?.refresh ?? link.refresh, base: both, seen: now });
+        remember({ ...link, refresh: recall()?.refresh ?? link.refresh, base: both, seen: now, marks, sent: [] });
         if (words(latest) !== words(pack(this.save))) this.put(latest);
         return;
       }

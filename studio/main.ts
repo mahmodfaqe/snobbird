@@ -1,13 +1,15 @@
-import { Mesh, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { Mesh, PerspectiveCamera, Scene, WebGLRenderer, type Object3D } from 'three';
 import { Bird } from '../src/snobbird/bird/Bird.ts';
 import sculpt from '../src/snobbird/bird/bird.bin?url';
 import { createDish, SERVED } from '../src/snobbird/bird/food.ts';
 import { fetchParts } from '../src/snobbird/bird/parts.ts';
 import { restPose } from '../src/snobbird/bird/pose.ts';
 import { createToy, STANCE } from '../src/snobbird/bird/toys.ts';
+import { createShown } from '../src/snobbird/bird/trinkets.ts';
 import { Wardrobe } from '../src/snobbird/bird/wardrobe.ts';
 import { EXTRAS, FLOCK, KNITS } from '../src/snobbird/closet.ts';
 import { DISHES, TOYS } from '../src/snobbird/game/rules.ts';
+import { TRINKETS, type Trinket } from '../src/snobbird/trove.ts';
 import { Grove } from '../src/veldrah/scene/Grove.ts';
 import { COAL, FIGURE } from './shaders.ts';
 
@@ -137,18 +139,45 @@ function icon(bird: Bird, name: string, size: number, head: number): void {
   offer(name, canvas);
 }
 
-/** Obstacles, extras and food on one sheet, four in a row, in the order the page expects. */
-function thumbs(): void {
+/** view is the height that is to be seen; up and aside move the thing within it. */
+interface Sitter { mesh: Object3D; view: number; up: number; aside?: number }
+
+/** Small pictures on one sheet, so many in a row. */
+function sheet(name: string, columns: number, rows: number, sitters: Sitter[]): void {
   const cell = 176;
   const canvas = document.createElement('canvas');
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(cell, cell, false);
   renderer.setClearColor(0x000000, 0);
   const camera = new PerspectiveCamera(20, 1, 0.5, 20);
-  const sheet = document.createElement('canvas');
-  sheet.width = cell * 4;
-  sheet.height = cell * 6;
-  const c = sheet.getContext('2d')!;
+  const all = document.createElement('canvas');
+  all.width = cell * columns;
+  all.height = cell * rows;
+  const c = all.getContext('2d')!;
+  sitters.forEach(({ mesh, view, up, aside = 0 }, i) => {
+    const scene = new Scene();
+    scene.add(mesh);
+    camera.position.set(-aside, -up, view / 2 / Math.tan((10 * Math.PI) / 180));
+    renderer.render(scene, camera);
+    c.drawImage(canvas, (i % columns) * cell, Math.floor(i / columns) * cell);
+  });
+  offer(name, all);
+}
+
+/** What comes out of the box, in the order the page expects. */
+function trove(): void {
+  const places: Partial<Record<Trinket, [number, number, number?]>> = {
+    lantern: [1.24, 0.03], hoops: [1.68, 0], button: [1.2, 0], charms: [1.42, 0.09], medallions: [1.36, 0.05], bouquet: [1.24, -0.02],
+    wrap: [1.24, 0], love: [1.22, 0], tennis: [1.24, 0], glitter: [1.16, 0.06, 0.17], moonstone: [1.1, 0.01, 0.08], butterfly: [1.4, 0.1], ribbon: [1.34, 0.1],
+  };
+  sheet('trove', 7, 2, TRINKETS.map((name) => {
+    const [view, up, aside] = places[name] ?? [1.15, 0];
+    return { mesh: createShown(name), view, up, aside };
+  }));
+}
+
+/** Obstacles, extras and food, in the order the page expects. */
+function thumbs(): void {
   const wide: Record<string, number> = { shades: 2.2, crown: 0.86, bow: 0.76 };
   const lift: Record<string, number> = { crown: -0.04, bow: 0.02, shades: -0.06 };
   /** height of the middle of each necklace */
@@ -162,7 +191,8 @@ function thumbs(): void {
       mesh.position.set(0, -middle[id], -0.5);
       return { mesh, view: 0.98, up: 0 };
     }
-    const mesh = wardrobe.group.children[0] as Mesh;
+    // the first two hold earrings
+    const mesh = wardrobe.group.children[2] as Mesh;
     mesh.position.set(0, id === 'shades' ? -0.05 : 0, id === 'shades' ? -0.6 : 0);
     mesh.rotation.set(id === 'crown' ? 0.32 : 0.05, id === 'shades' ? 0.38 : 0, 0);
     return { mesh, view: wide[id], up: lift[id] };
@@ -177,14 +207,7 @@ function thumbs(): void {
     mesh.rotation.set(...SERVED[dish]);
     return { mesh, view: dish === 'gelato' ? 1.56 : 1.06, up: { pasta: 0.02, gelato: -0.18, burger: 0.02 }[dish as string] ?? 0 };
   });
-  [...toys, ...extras, ...dishes].forEach(({ mesh, view, up }, i) => {
-    const scene = new Scene();
-    scene.add(mesh);
-    camera.position.set(0, -up, view / 2 / Math.tan((10 * Math.PI) / 180));
-    renderer.render(scene, camera);
-    c.drawImage(canvas, (i % 4) * cell, Math.floor(i / 4) * cell);
-  });
-  offer('thumbs', sheet);
+  sheet('thumbs', 4, 6, [...toys, ...extras, ...dishes]);
 }
 
 /** The tree at sunset, for browsers that cannot draw it. */
@@ -219,6 +242,7 @@ async function watcher(): Promise<void> {
 
 await birdStill();
 thumbs();
+trove();
 await groveStill();
 await watcher();
 offer('coal', paint(COAL, 480, 480, grid(3)));

@@ -13,19 +13,22 @@ const HEIGHT = 1350;
 const CREAM = '#fbf9ef';
 const WINE = '#4a0f24';
 const CORAL = '#f4845a';
-const DISPLAY = '"Titan One", "Estedad Black"';
+const DISPLAY = '"Titan One", "Dotted I", "Estedad Black"';
 const TEXT = '"Nunito", "Estedad"';
 /** The side on which the lines begin, and a place so far from it. */
 const START = joined ? 'right' : 'left';
 const from = (x: number): number => (joined ? WIDTH - x : x);
+/** Letters with dots above or below them need more air between the two lines of a name. */
+const AIR = joined || lang === 'tr' ? 16 : 0;
 const ADDRESS = 'mahmodfaqe.github.io/snobbird';
+const capitals = (words: string): string => words.toLocaleUpperCase(lang === 'tr' ? 'tr' : 'en');
 
 /** Ways to look down on whoever holds the camera. */
 const POSES: Partial<Pose>[] = [
   { yaw: -0.34, roll: 0.05, gazeX: 0.36, leftLid: 0.58, rightLid: 0.5, squint: 0.5 },
   { yaw: -0.24, pitch: 0.04, roll: -0.06, gazeX: 0.3, leftLid: 0.5, rightLid: 0.6, squint: 0.5, ...GESTURES.judge(0, 1) },
   { yaw: 0.12, pitch: 0.17, roll: 0.1, bow: -0.05, gazeX: -0.1, gazeY: -0.14, leftLid: 0.47, rightLid: 0.47, squint: 0.55, ...GESTURES.hips(0) },
-  { yaw: 0.4, pitch: 0.14, roll: 0.05, gazeX: 0.2, leftLid: 0, rightLid: 0, squint: 0.5, ...GESTURES.stop(1, 0) },
+  { yaw: 0.4, pitch: 0.14, roll: 0.05, gazeX: 0.2, leftLid: 0, rightLid: 0, squint: 0.5, ...GESTURES.stop(1, 0, 1) },
 ];
 let turn = 0;
 
@@ -39,8 +42,14 @@ export interface Sitter {
 
 /** Paints a poster of the bird as it is dressed now. */
 async function paint({ bird, character, fans, tally }: Sitter): Promise<HTMLCanvasElement> {
-  const name = t(character.name);
-  await Promise.all([document.fonts.load(`400 100px ${DISPLAY}`, name), document.fonts.load(`800 30px ${TEXT}`, name)]);
+  const name = capitals(t(character.name));
+  const title = capitals(t('A snobbird game'));
+  const facts: [string, string][] = tally
+    ? [['JUDGED', num(tally.judged)], ['NEW FANS', `+${num(tally.score)}`], ['EGO', t(character.ego)]]
+    : [['NECK', metres(character.neck)], ['FANS', short(fans)], ['EGO', t(character.ego)]];
+  // the fonts come in parts, one for each group of letters, so they have to see every word there will be
+  const written = [name, title, ...facts.flatMap(([label, value]) => [t(label), value]), ADDRESS].join(' ');
+  await Promise.all([`400 100px ${DISPLAY}`, ...[700, 800, 900].map((weight) => `${weight} 30px ${TEXT}`)].map((font) => document.fonts.load(font, written)));
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -51,23 +60,20 @@ async function paint({ bird, character, fans, tally }: Sitter): Promise<HTMLCanv
 
   c.direction = joined ? 'rtl' : 'ltr';
   c.textBaseline = 'alphabetic';
-  spaced(c, t('A snobbird game').toLocaleUpperCase(lang === 'tr' ? 'tr' : 'en'), 108, 92, 27, 2.4, CREAM);
+  spaced(c, title, 108, 92, 27, 2.4, CREAM);
   seal(c, from(72), 82, 21);
 
-  const words = name.toLocaleUpperCase(lang === 'tr' ? 'tr' : 'en').split(' ');
+  const words = name.split(' ');
   const last = words.pop()!;
   c.textAlign = START;
   c.fillStyle = CREAM;
   c.font = `400 92px ${DISPLAY}`;
-  c.fillText(words.join(' '), from(66), 1012);
+  c.fillText(words.join(' '), from(66), 1012 - AIR);
   c.fillStyle = WINE;
   let size = 176;
   do c.font = `400 ${size -= 4}px ${DISPLAY}`; while (c.measureText(last).width > WIDTH - 126);
   c.fillText(last, from(60), 1022 + size * 0.76);
 
-  const facts: [string, string][] = tally
-    ? [['JUDGED', num(tally.judged)], ['NEW FANS', `+${num(tally.score)}`], ['EGO', t(character.ego)]]
-    : [['NECK', metres(character.neck)], ['FANS', short(fans)], ['EGO', t(character.ego)]];
   facts.forEach(([label, value], i) => {
     const x = 68 + i * 262;
     spaced(c, t(label), x, 1228, 23, 3.2, 'rgb(255 248 224 / 0.8)');

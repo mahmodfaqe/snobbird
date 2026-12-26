@@ -3,10 +3,12 @@ import { Sharpness } from '../shared/sharpness.ts';
 import type { Bird } from './bird/Bird.ts';
 import sculpt from './bird/bird.bin?url';
 import { fetchParts } from './bird/parts.ts';
-import { smoothstep } from './bird/sdf.ts';
+import { clamp, smoothstep } from './bird/sdf.ts';
 import type { Performer } from './performer.ts';
 
 const MOST_PIXELS = 6e6;
+/** its size after it has stepped back */
+const AWAY = 0.84;
 
 /** Where the bird stands in the window and how sharply it is drawn. */
 export class View {
@@ -24,7 +26,11 @@ export class View {
   private readonly light: boolean;
   private area = { left: 0, top: 0, width: 1, height: 1 };
   private readonly goal = { x: 0, y: 0, unit: 1 };
+  /** how far the wings can go, from 0 where the window ends right beside the bird to 1 */
+  private wide = 1;
   private settled = false;
+  /** it has stepped back, to make room for a table */
+  private away = false;
   private visible = true;
   private readonly sharp = new Sharpness(Math.min(2, Math.max(devicePixelRatio, 1.25)), 1);
 
@@ -64,22 +70,33 @@ export class View {
     this.measure();
   }
 
+  /** Steps back until there is room for a table beside the bird, or comes near again. */
+  withdraw(on: boolean): void {
+    if (this.away === on) return;
+    this.away = on;
+    this.glide(true);
+    this.measure();
+  }
+
   measure(): void {
     const { left, top, width, height } = this.box.getBoundingClientRect();
     this.area = { left, top, width, height };
     const { goal } = this;
+    const away = this.away && !this.playing ? AWAY : 1;
     if (this.compact.matches) {
-      goal.unit = this.playing ? Math.min(height * 0.15, width * 0.2) : Math.min(height * 0.236, width * 0.28);
+      goal.unit = this.playing ? Math.min(height * 0.15, width * 0.2) : Math.min(height * 0.236, width * 0.28) * away;
       goal.y = top + (this.playing ? height * 0.56 : goal.unit * 1.2);
       goal.x = left + width / 2;
       if (this.way !== null) this.stepBack(height / 9.2, top + height * 0.162);
     } else {
       const u = Math.min(innerWidth / 1920, innerHeight / 1080);
-      goal.unit = u * (this.playing ? 205 : 230);
+      goal.unit = u * (this.playing ? 205 : 230) * away;
       goal.y = top + (this.playing ? height * 0.44 : Math.min(height * 0.345, goal.unit * 1.75));
       goal.x = innerWidth * (this.playing ? 0.5 : 0.5182);
       if (this.way !== null) this.stepBack(u * 116, top + u * 214);
     }
+    // both wings spread take 2.6 head units to each side, and 1.8 is the least there ever is
+    this.wide = clamp((Math.min(goal.x - left, left + width - goal.x) / goal.unit - 1.8) / 0.8, 0, 1);
     const from = this.stage.getBoundingClientRect().top;
     this.stage.style.setProperty('--bird-head', `${Math.round(top - from)}px`);
     this.stage.style.setProperty('--bird-mid', `${Math.round(goal.x)}px`);
@@ -120,6 +137,7 @@ export class View {
       this.layout();
     }
     if (!this.bird || !this.visible) return;
+    performer.wide = this.wide;
     this.bird.setPose(performer.update(Math.min(ms / 1000, 0.1)));
     this.bird.render();
     if (!document.hidden && this.sharp.feed(ms)) this.layout();

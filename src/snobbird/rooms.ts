@@ -1,17 +1,26 @@
 import { comma, figures, lang, lower, num, t } from '../i18n/language.ts';
 import { all, find } from '../shared/dom.ts';
-import { EXTRAS, face, FLOCK, isNecklace, kind, KNITS, metres, tint, type Character } from './closet.ts';
+import { change, EXTRAS, face, FLOCK, kind, KNITS, metres, tint, type Character } from './closet.ts';
 import { DISHES, TOYS, type Dish } from './game/rules.ts';
 import { standing } from './level.ts';
-import { openMail, today, worth } from './mail.ts';
+import { day, openMail, today, worth } from './mail.ts';
 import { HOUSE, Mansion } from './mansion.ts';
 import { award, MEDALS, NO_DEEDS } from './medals.ts';
 import { VERDICTS } from './menu.ts';
 import { isDone, open, ready, type Mission } from './missions.ts';
 import type { Act, Mood } from './performer.ts';
 import { keep, short, type Save } from './save.ts';
+import { draw, found, isWrapped, leftover, PRICE, TRINKETS, TROVE, type Trinket } from './trove.ts';
 
-export type RoomName = 'lobby' | 'flock' | 'drama' | 'runway' | 'shame' | 'shop' | 'dinner' | 'missions' | 'mansion' | 'mention' | 'over';
+export type RoomName = 'lobby' | 'flock' | 'drama' | 'runway' | 'shame' | 'shop' | 'box' | 'dinner' | 'missions' | 'mansion' | 'mention' | 'over';
+
+/** What a hand has brought up from the box: a piece, or fans when there is nothing else left. */
+export interface Catch {
+  what: Trinket | null;
+  fans: number;
+  /** it had to be unwrapped first */
+  wrapped: boolean;
+}
 
 export interface RoomHooks {
   /** Puts the saved bird, sweater and extras on the model. */
@@ -20,6 +29,8 @@ export interface RoomHooks {
   say(mood: Mood): void;
   walk(): void;
   serve(dish: Dish): void;
+  /** The visitor wants something out of the box. */
+  pull(): void;
   opened(name: RoomName): void;
   /** Leads to another room, as a click in the menu would. */
   go(room: string): void;
@@ -37,6 +48,10 @@ export class Rooms {
   private level: number;
   private readonly save: Save;
   private readonly hooks: RoomHooks;
+  /** on its way out of the box, so that nobody may see it yet */
+  private coming: Trinket | null = null;
+  /** What a hand will find next. It is chosen early, so that it can be made before anybody reaches for it. */
+  next: Trinket | null = null;
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly rooms = new Map(all<HTMLElement>('[data-room]').map((e) => [e.dataset.room as RoomName, e]));
 
@@ -48,12 +63,16 @@ export class Rooms {
     this.fillShame();
     this.fillMedals();
     this.fillShop();
+    this.fillTrove();
     this.fillMenu();
     this.fillHouse();
     all<HTMLButtonElement>('[data-act]').forEach((button) => {
       button.addEventListener('click', () => hooks.act(button.dataset.act as Act));
     });
     find('#walk').addEventListener('click', () => hooks.walk());
+    for (const button of all('[data-pull]')) button.addEventListener('click', () => hooks.pull());
+    // the one over the jar is there for the pointer only
+    find('.reach').addEventListener('mousedown', (e) => e.preventDefault());
     this.refresh();
   }
 
@@ -103,6 +122,48 @@ export class Rooms {
     line.scrollIntoView({ block: 'nearest', behavior: this.calm ? 'auto' : 'smooth' });
   }
 
+  /** What the visitor has found and may see. */
+  private get shown(): Trinket[] {
+    return found(this.save).filter((id) => id !== this.coming);
+  }
+
+  /** Lets a hand into the box, once a day for nothing and after that for fans. Nothing happens when they do not suffice. */
+  pull(): Catch | null {
+    const { save } = this;
+    const button = find<HTMLElement>('#pull');
+    const wrapped = isWrapped(save);
+    const what = this.next;
+    if (this.coming || (!wrapped && (!what || save.fans < PRICE))) {
+      this.refuse(button);
+      return null;
+    }
+    if (wrapped) save.box = day();
+    else save.fans -= PRICE;
+    const fans = what ? 0 : leftover(save.box);
+    save.fans += fans;
+    if (what) save.owned.push(this.coming = what);
+    award(save, NO_DEEDS);
+    keep(save);
+    this.refresh();
+    find('#found').textContent = '';
+    return { what, fans, wrapped };
+  }
+
+  /** Says what it is, as soon as it can be seen. */
+  reveal({ what, fans }: Catch): void {
+    this.coming = null;
+    const line = find<HTMLElement>('#found');
+    if (what) this.describe(what);
+    else line.textContent = t('Nothing but {n} fans at the bottom.', { n: fans });
+    this.refresh();
+    line.scrollIntoView({ block: 'nearest', behavior: this.calm ? 'auto' : 'smooth' });
+  }
+
+  private describe(id: Trinket): void {
+    const { name, words } = TROVE[id];
+    find('#found').replaceChildren(text('b', `${t(name)}. `), t(words));
+  }
+
   /** Brings every number and mark on the page in line with what is saved. */
   refresh(): void {
     const { save, character } = this;
@@ -147,6 +208,7 @@ export class Rooms {
       b.setAttribute('aria-label', owned ? `${t(name)}: ${lower(t(does ?? 'Yours'))}` : t('{name}, {price} fans, from level {n}', { name: t(name), price, n: level }));
     });
     find('#purse').textContent = short(save.fans);
+    this.treasure();
     all<HTMLButtonElement>('#knits button, #extras button').forEach((b) => {
       const id = b.dataset.id ?? '';
       const worn = save.knit === id || (save.extras as string[]).includes(id);
@@ -157,6 +219,29 @@ export class Rooms {
       find('small', b).textContent = worn ? t('On') : owned ? t('Yours') : short(cost);
       b.setAttribute('aria-label', owned ? `${b.dataset.name}: ${lower(t('Yours'))}` : t('{name}, {price} fans', { name: b.dataset.name ?? '', price: cost }));
     });
+  }
+
+  /** The box: what has come out of it, what is worn, and what the next one costs. */
+  private treasure(): void {
+    const { save, shown } = this;
+    if (!this.next || save.owned.includes(this.next)) this.next = draw(save);
+    all<HTMLButtonElement>('#trove button').forEach((b) => {
+      const id = b.dataset.id as Trinket;
+      const here = shown.includes(id);
+      mark(b, here && save.extras.includes(id));
+      b.classList.toggle('is-hidden', !here);
+      b.setAttribute('aria-label', here ? t(TROVE[id].name) : t('Still in the box'));
+    });
+    const wrapped = isWrapped(save);
+    const empty = found(save).length === TRINKETS.length;
+    const button = find<HTMLButtonElement>('#pull');
+    find('#pull-word').textContent = t(wrapped ? 'OPEN THE BOX' : empty ? 'COME BACK TOMORROW' : 'TAKE ONE OUT');
+    button.classList.toggle('is-over', empty && !wrapped);
+    find('#pull-price').textContent = wrapped ? t('Free today') : empty ? '' : t('{n} fans. You have {all}.', { n: short(PRICE), all: short(save.fans) });
+    find('#tally').textContent = t('{n} of {all} found', { n: shown.length, all: TRINKETS.length });
+    const link = find<HTMLElement>('[data-go="box"]');
+    link.dataset.ready = wrapped ? num(1) : '';
+    link.setAttribute('aria-label', t(wrapped ? 'Box, one to open' : 'Box'));
   }
 
   /** The level, wherever it is shown. During a game the card counts the levels of the game. */
@@ -318,10 +403,29 @@ export class Rooms {
       thumb(picture, TOYS.length + i);
       button.append(picture, text('b', t(x.name)), text('small', ''));
       button.addEventListener('click', () => {
-        const { save } = this;
         if (!this.buy(x.id, x.price, button)) return;
-        const others = save.extras.filter((e) => e !== x.id && !(x.neck && isNecklace(e)));
-        save.extras = save.extras.includes(x.id) ? others : [...others, x.id];
+        this.save.extras = change(this.save.extras, x.id);
+        this.changed('hmph');
+      });
+      return wrap(button);
+    }));
+  }
+
+  private fillTrove(): void {
+    find('#trove').append(...TRINKETS.map((id, i) => {
+      const button = make('button', { type: 'button', 'data-id': id, 'aria-pressed': 'false' });
+      const picture = document.createElement('i');
+      picture.style.setProperty('--x', String(i % 7));
+      picture.style.setProperty('--y', String(Math.floor(i / 7)));
+      button.append(picture);
+      button.addEventListener('click', () => {
+        if (!this.shown.includes(id)) {
+          find('#found').textContent = t('Still in the box.');
+          this.refuse(button);
+          return;
+        }
+        this.save.extras = change(this.save.extras, id);
+        this.describe(id);
         this.changed('hmph');
       });
       return wrap(button);

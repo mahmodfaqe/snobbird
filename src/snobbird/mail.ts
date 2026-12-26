@@ -11,7 +11,7 @@ const FANS = 250;
 const WEEK = 7;
 
 /** The visitor's own calendar day, so many days from now. */
-function day(from = 0): string {
+export function day(from = 0): string {
   const d = new Date();
   d.setDate(d.getDate() + from);
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');

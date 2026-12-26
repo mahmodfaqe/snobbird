@@ -1,5 +1,5 @@
 import { t } from '../i18n/language.ts';
-import { find } from '../shared/dom.ts';
+import { find, verbatim } from '../shared/dom.ts';
 
 const ADDRESS = 'https://mahmodfaqe.github.io/snobbird/';
 const KEY = 'snobbird-handle';
@@ -51,6 +51,8 @@ export function setUpMention({ best, bird, mentioned, missing }: MentionHooks): 
   const friend = find<HTMLInputElement>('#friend');
   const self = find<HTMLInputElement>('#self');
   const note = find<HTMLElement>('#mention-note');
+  verbatim(friend);
+  verbatim(self);
   try {
     self.value = localStorage.getItem(KEY) ?? '';
   } catch {

@@ -141,6 +141,39 @@ export class Sounds {
     this.tone('triangle', 540, 210, 0.13, 0.22, wait + 0.03);
   }
 
+  /** Paper that gives way, and a ribbon that slips off. */
+  unwrap(): void {
+    [0, 0.13, 0.2, 0.36, 0.5].forEach((wait, i) => this.puff(0.1 + (i % 2) * 0.06, 2600 + i * 420, 0.42, wait));
+    this.puff(0.4, 1500, 0.4, 0.3, 4200);
+  }
+
+  /** Feathers among pearls, chains and glass. */
+  rummage(): void {
+    for (let i = 0; i < 17; i++) {
+      const wait = i * 0.05 + Math.random() * 0.04;
+      const pitch = 1900 + Math.random() * 3600;
+      this.tone('sine', pitch, pitch * 0.985, 0.05 + Math.random() * 0.09, 0.05 + Math.random() * 0.09, wait);
+      if (i % 3 === 0) this.puff(0.05, 4200 + Math.random() * 2400, 0.2, wait);
+    }
+    // the glass itself
+    this.tone('triangle', 2480, 2470, 0.4, 0.08, 0.3);
+  }
+
+  /** Something comes to light. The rarer, the more notes. */
+  reveal(rank: number): void {
+    const notes = [[784, 988], [784, 988, 1175, 1568], [659, 831, 988, 1319, 1661, 1976]][rank] ?? [];
+    notes.forEach((f, i) => {
+      this.tone('triangle', f, f, 0.34 + i * 0.05, 0.36, i * 0.085);
+      this.tone('sine', f * 2, f * 2, 0.24, 0.1, i * 0.085 + 0.02);
+    });
+  }
+
+  /** The clasp shuts. */
+  worn(): void {
+    this.tone('triangle', 1320, 1980, 0.09, 0.22);
+    this.tone('sine', 3136, 3130, 0.34, 0.12, 0.06);
+  }
+
   /** The mirror: time slows down. */
   shimmer(): void {
     [1047, 1319, 1568, 2093, 2637].forEach((f, i) => this.tone('sine', f, f * 0.995, 0.75, 0.24, i * 0.085));

@@ -796,8 +796,16 @@ button:disabled {
 /* narrow or low screens: one column over a fixed scene */
 
 @media (max-width: 899px), (max-height: 519px) {
+  /* the camera of a phone that lies on its side covers a part of one edge */
   :root {
     --u: 0.5px;
+    --start: max(20px, env(safe-area-inset-left));
+    --end: max(20px, env(safe-area-inset-right));
+  }
+
+  [dir="rtl"] {
+    --start: max(20px, env(safe-area-inset-right));
+    --end: max(20px, env(safe-area-inset-left));
   }
 
   .stage {
@@ -808,7 +816,8 @@ button:disabled {
     gap: 0 14px;
     height: auto;
     min-height: calc(var(--vh) * 100);
-    padding: 0 20px max(28px, env(safe-area-inset-bottom));
+    padding: 0 0 max(28px, env(safe-area-inset-bottom));
+    padding-inline: var(--start) var(--end);
     overflow: clip;
   }
 
@@ -864,10 +873,12 @@ button:disabled {
 
   .hours {
     order: 3;
-    flex: 0 0 calc(100% + 40px);
+    flex: 0 0 calc(100% + var(--start) + var(--end));
     gap: 24px;
-    margin: 4px -20px 0;
-    padding: 0 20px 6px;
+    margin: 4px 0 0;
+    margin-inline: calc(0px - var(--start)) calc(0px - var(--end));
+    padding: 0 0 6px;
+    padding-inline: var(--start) var(--end);
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -908,7 +919,8 @@ button:disabled {
   .story::before {
     content: "";
     position: absolute;
-    inset: -70px -20px -260px;
+    inset: -70px 0 -260px;
+    inset-inline: calc(0px - var(--start)) calc(0px - var(--end));
     z-index: -1;
     background: linear-gradient(180deg, transparent, rgb(8 3 4 / 0.62) 110px);
     pointer-events: none;

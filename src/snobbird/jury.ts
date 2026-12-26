@@ -2,6 +2,7 @@ import { num, t } from '../i18n/language.ts';
 import { all, find } from '../shared/dom.ts';
 import { EXTRAS, face, FLOCK, KNITS, tint, type Character } from './closet.ts';
 import type { Save } from './save.ts';
+import { isTrinket, TROVE, WORTH } from './trove.ts';
 
 export interface Mark {
   judge: Character;
@@ -38,7 +39,8 @@ export function judge(save: Save): Mark[] {
   const { knit, extras, bird } = save;
   const spent = [...KNITS, ...EXTRAS]
     .filter(({ id }) => id === knit || (extras as string[]).includes(id))
-    .reduce((sum, { price }) => sum + price, 0);
+    .reduce((sum, { price }) => sum + price, 0)
+    + extras.filter(isTrinket).reduce((sum, id) => sum + WORTH[TROVE[id].rank], 0);
   return bench(bird).map((judge) => {
     const liked = (extras as string[]).includes(WEAKNESS[judge.id]) ? FAVOUR : 0;
     const points = Math.min(10, Math.max(1, Math.round(2.5 + Math.min(6, spent / PRICE) + liked + (Math.random() - 0.5) * 2)));

@@ -24,7 +24,10 @@ const MOOD_ARMS: Record<Mood, [Gesture, number]> = {
   hmph: ['flick', 0.75], ugh: ['whatever', 1.5], nope: ['wag', 1.4], pfft: ['flick', 0.8],
 };
 /** What it does with its hands while it waits. */
-const IDLE: [Gesture, number][] = [['drum', 2.2], ['nails', 3.6], ['drum', 1.6], ['judge', 3.4], ['hips', 4.2]];
+const IDLE: [Gesture, number][] = [['drum', 2.2], ['spread', 3.4], ['nails', 3.6], ['drum', 1.6], ['hips', 4.2], ['spread', 3.4], ['judge', 3.4]];
+
+type Sign = (t: number, which: number, wide: number) => Stance;
+const mirrored = ({ arms: [a, b], turn = 0, tip = 0, ...rest }: Stance): Stance => ({ ...rest, arms: [b, a], turn: -turn, tip: -tip });
 
 /** Damped spring that follows a moving target. */
 class Spring {
@@ -104,6 +107,12 @@ export class Performer {
   waiting = true;
   /** With a necklace on, a shock is answered by a hand on the pearls. */
   jewelled = false;
+  /** Room beside the bird from 0 to 1, see GESTURES. */
+  wide = 1;
+  /** Plays the scenes the other way round, for pages whose words stand on the left: the hand that leads is on the side without words. */
+  mirror = false;
+  /** The arm that has something standing beside it. It stays where it is unless it is told to reach there. */
+  beside: number | null = null;
   private readonly calm: boolean;
 
   constructor(calm: boolean) {
@@ -261,7 +270,12 @@ export class Performer {
       if (t > 1) this.shakeFrom = -1;
       else yawTo += Math.sin(t * Math.PI * 2 * 2) * 0.42 * (1 - t);
     }
-    const scene = this.direct(yawTo, pitchTo);
+    const way = this.mirror && this.act ? -1 : 1;
+    const scene = this.direct(yawTo * way, pitchTo);
+    scene.yaw *= way;
+    scene.roll *= way;
+    scene.lean *= way;
+    scene.gazeX *= way;
     const yaw = this.yaw.step(scene.yaw, dt);
     const pitch = this.pitch.step(scene.pitch, dt);
     const roll = this.roll.step(yaw * (0.1 + pitch * 0.4) + scene.roll + Math.sin(time * 0.47) * 0.012 * idle, dt);
@@ -356,15 +370,28 @@ export class Performer {
   }
 
   private stance(): Stance {
+    const stance = this.wish();
+    const { beside } = this;
+    if (beside === null || this.act) return stance;
+    const [out, , ahead] = stance.arms[beside].wrist;
+    if (out < 0.7 || ahead < 0.3) return stance;
+    const arms: Stance['arms'] = [...stance.arms];
+    arms[beside] = GESTURES.folded().arms[beside];
+    return { ...stance, arms };
+  }
+
+  private wish(): Stance {
     const { time, gesture } = this;
+    const wide = this.calm ? 0 : this.wide;
     if (this.act) {
       const t = time - this.actFrom;
       const [name, from, until, which] = ACT_ARMS[this.act];
       if (t >= from && t < until) {
         const shown = name === 'cheeks' && this.jewelled ? 'clutch' : name;
-        return (GESTURES[shown] as (t: number, which: number) => Stance)(t - from, which);
+        const stance = (GESTURES[shown] as Sign)(t - from, which, wide);
+        return this.mirror ? mirrored(stance) : stance;
       }
-    } else if (gesture) return (GESTURES[gesture.name] as (t: number, which: number) => Stance)(time - gesture.from, gesture.which);
+    } else if (gesture) return (GESTURES[gesture.name] as Sign)(time - gesture.from, gesture.which, wide);
     return GESTURES.folded();
   }
 
@@ -448,7 +475,8 @@ export class Performer {
       s.yaw = mix(yaw, -0.1, down);
       s.pitch = mix(pitch, -0.12, down);
       s.roll = (Math.sin(t * 9) * 0.12 * sway - 0.62 * down) * force;
-      s.lean = (Math.sin(t * 9 + 0.6) * 0.09 * sway - 0.5 * down) * force;
+      // beside a narrow window it falls less far, or its head would leave the picture
+      s.lean = (Math.sin(t * 9 + 0.6) * 0.09 * sway - mix(0.28, 0.5, this.wide) * down) * force;
       s.bow = 0.16 * down * force;
       s.eyes = Math.max(sway, down);
       s.gazeY = 0.34;

@@ -1,7 +1,7 @@
 import { figures, t } from '../i18n/language.ts';
 import type { Extra } from './bird/wardrobe.ts';
 import type { Dish, Toy } from './game/rules.ts';
-import type { Mail } from './mail.ts';
+import { day, type Mail } from './mail.ts';
 
 /** What is kept between visits, on this device and in the account if there is one. */
 export interface Save {
@@ -23,13 +23,15 @@ export interface Save {
   /** acts and other things that have happened at least once */
   seen: string[];
   mail: Mail;
+  /** the day on which the box was last unwrapped, as in mail */
+  box: string;
   sound: boolean;
 }
 
 const KEY = 'snobbird';
 
 export const fresh = (): Save => ({
-  fans: 12400, best: 0, rush: 0, copied: 0, judged: {}, eaten: {}, owned: ['cherry'], bird: 'snobsworth', knit: 'cherry', extras: [], medals: [], missions: [], seen: [], mail: { day: '', row: 0 }, sound: true,
+  fans: 12400, best: 0, rush: 0, copied: 0, judged: {}, eaten: {}, owned: ['cherry'], bird: 'snobsworth', knit: 'cherry', extras: [], medals: [], missions: [], seen: [], mail: { day: '', row: 0 }, box: '', sound: true,
 });
 
 export function load(): Save {
@@ -59,7 +61,10 @@ export function repair(kept: Partial<Save>): Save {
   for (const counts of ['judged', 'eaten'] as const) {
     Object.assign(save, { [counts]: Object.fromEntries(Object.entries(save[counts]).filter(([, n]) => Number.isFinite(n) && n > 0)) });
   }
-  if (typeof save.mail.day !== 'string' || !(save.mail.row >= 0)) save.mail = fresh().mail;
+  // a clock that once ran far ahead must not keep the mail and the box away for years
+  const latest = day(1);
+  if (typeof save.mail.day !== 'string' || save.mail.day > latest || !(save.mail.row >= 0)) save.mail = fresh().mail;
+  if (save.box > latest) save.box = '';
   if (kept.sound === false) save.sound = false;
   if (kept.fans === 0) save.fans = 0;
   return save;

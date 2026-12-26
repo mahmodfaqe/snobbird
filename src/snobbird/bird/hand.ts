@@ -23,6 +23,9 @@ const FINGERS: Finger[] = [
 const PALM = { y: 0.12, rx: 0.14, ry: 0.205, rz: 0.082 };
 /** How much of the spread each finger takes. */
 const SPREAD = [0.16, 0.05, -0.09, -0.22, 0.25];
+/** The feather that wears a ring, and how far from its base. */
+const LONGEST = 1;
+const RING = 0.1;
 /** Radians from straight to a fist. */
 const FIST = 2.7;
 
@@ -279,6 +282,8 @@ const plume = (uniforms: Uniforms): ShaderMaterial => new ShaderMaterial({
 
 export interface Hand {
   group: Group;
+  /** the place of a ring on the longest feather: y runs along it, z out of the back of the hand */
+  finger: Group;
   set(bend: ArmPose['bend'], fan: number): void;
 }
 
@@ -296,13 +301,24 @@ export function createHand(own: number, shared: Uniforms, thin: number): Hand {
     mesh.frustumCulled = false;
     group.add(mesh);
   }
+  const finger = new Group();
+  finger.rotation.order = 'ZXY';
+  group.add(finger);
   return {
     group,
+    finger,
     set(bend, fan) {
       FINGERS.forEach((f, i) => {
         crooked[i] = (0.22 + bend[i] * FIST) / f.long;
         seat[i * 4 + 3] = f.fan + SPREAD[i] * fan;
       });
+      // the same bend as in the shader, at one place of one feather
+      const { x, y, z } = FINGERS[LONGEST];
+      const [k, turned] = [crooked[LONGEST], seat[LONGEST * 4 + 3]];
+      const a = k * RING;
+      const ahead = Math.sin(a) / k;
+      finger.position.set(x + Math.sin(turned) * ahead, y + Math.cos(turned) * ahead, z + (Math.cos(a) - 1) / k);
+      finger.rotation.set(-a, 0, -turned);
     },
   };
 }

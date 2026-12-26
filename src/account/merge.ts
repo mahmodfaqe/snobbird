@@ -3,6 +3,7 @@ import { worth } from '../snobbird/mail.ts';
 import { HOUSE } from '../snobbird/mansion.ts';
 import { pay } from '../snobbird/missions.ts';
 import type { Save } from '../snobbird/save.ts';
+import { leftover, PRICE, TRINKETS } from '../snobbird/trove.ts';
 
 /** What an account keeps. Whether there is sound is up to each device. */
 export type Kept = Omit<Save, 'sound'>;
@@ -35,7 +36,7 @@ export function merge(base: Kept, here: Kept, there: Kept): Kept {
   const choose = <K extends 'bird' | 'knit' | 'extras'>(key: K): Kept[K] =>
     (words(here[key]) === words(base[key]) ? there[key] : here[key]);
   // bought on two devices, paid once
-  const back = [...KNITS, ...EXTRAS, ...HOUSE]
+  const back = [...KNITS, ...EXTRAS, ...HOUSE, ...TRINKETS.map((id) => ({ id: id as string, price: PRICE }))]
     .filter(({ id }) => here.owned.includes(id) && there.owned.includes(id) && !base.owned.includes(id))
     .reduce((sum, { price }) => sum + price, 0);
   // and a mission done on both pays once
@@ -45,11 +46,13 @@ export function merge(base: Kept, here: Kept, there: Kept): Kept {
   // the same goes for the fan mail of one day
   const again = here.mail.day === there.mail.day && here.mail.day !== base.mail.day
     ? worth(Math.min(here.mail.row, there.mail.row)) : 0;
+  // and for the fans at the bottom of an empty jar
+  const same = here.box === there.box && here.box !== base.box && TRINKETS.every((id) => base.owned.includes(id)) ? leftover(here.box) : 0;
   const mail = here.mail.day === there.mail.day
     ? (here.mail.row > there.mail.row ? here.mail : there.mail)
     : here.mail.day > there.mail.day ? here.mail : there.mail;
   return copy({
-    fans: Math.max(0, there.fans + here.fans - base.fans + back - twice - again),
+    fans: Math.max(0, there.fans + here.fans - base.fans + back - twice - again - same),
     best: Math.max(here.best, there.best),
     rush: Math.max(here.rush, there.rush),
     copied: Math.max(here.copied, there.copied),
@@ -60,6 +63,7 @@ export function merge(base: Kept, here: Kept, there: Kept): Kept {
     missions: join(there.missions, here.missions),
     seen: join(there.seen, here.seen),
     mail,
+    box: here.box > there.box ? here.box : there.box,
     bird: choose('bird'),
     knit: choose('knit'),
     extras: choose('extras'),

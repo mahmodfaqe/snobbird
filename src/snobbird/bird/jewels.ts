@@ -10,18 +10,20 @@ const GOLD = 0xe3a93a;
 const SILVER = 0xdfe4ec;
 
 /** The line on which a necklace lies, k from -1 to 1. Its ends disappear under the collar. */
-type Line = (k: number) => Vector3;
-const hanging = (deep: number, lift: number): Line => (k) => {
+export type Line = (k: number) => Vector3;
+/** How far something stands out at a place that a necklace lies on. */
+export type Surface = (x: number, y: number) => number;
+export const hanging = (deep: number, lift: number): Line => (k) => {
   const a = k * Math.PI * 0.515;
   const x = Math.sin(a) * 0.4 + Math.sin(a * 2) * 0.07;
   const y = -1.5 - Math.cos(a) * deep;
   return new Vector3(x, y, chest(x, y) + lift);
 };
 
-interface Spot { at: Vector3; ahead: Vector3; out: Vector3 }
+export interface Spot { at: Vector3; ahead: Vector3; out: Vector3 }
 
 /** Places at even distances along the line, the first one in the middle. */
-function along(line: Line, gap: number): Spot[] {
+export function along(line: Line, gap: number, on: Surface = chest): Spot[] {
   const points = new CatmullRomCurve3(Array.from({ length: 81 }, (_, i) => line(i / 40 - 1)));
   const many = Math.floor(points.getLength() / gap / 2) * 2;
   return Array.from({ length: many + 1 }, (_, i) => {
@@ -29,7 +31,7 @@ function along(line: Line, gap: number): Spot[] {
     const at = points.getPointAt(t);
     const e = 0.01;
     const out = new Vector3(
-      -(chest(at.x + e, at.y) - chest(at.x - e, at.y)) / (2 * e), -(chest(at.x, at.y + e) - chest(at.x, at.y - e)) / (2 * e), 1,
+      -(on(at.x + e, at.y) - on(at.x - e, at.y)) / (2 * e), -(on(at.x, at.y + e) - on(at.x, at.y - e)) / (2 * e), 1,
     ).normalize();
     return { at, ahead: points.getTangentAt(t), out };
   });
@@ -39,7 +41,7 @@ const frame = new Matrix4();
 const euler = new Euler();
 
 /** Turns a piece so that its x follows the line and its z looks out of the chest, then rolls it around the line. */
-function laid({ ahead, out }: Spot, roll = 0): Triple {
+export function laid({ ahead, out }: Spot, roll = 0): Triple {
   const y = new Vector3().crossVectors(out, ahead).normalize();
   const z = new Vector3().crossVectors(ahead, y);
   frame.makeBasis(ahead, y, z).multiply(new Matrix4().makeRotationX(roll));
@@ -47,9 +49,9 @@ function laid({ ahead, out }: Spot, roll = 0): Triple {
   return [euler.x, euler.y, euler.z];
 }
 
-const place = ({ at }: Spot, down = 0, off = 0): Triple => [at.x, at.y - down, at.z + off];
+export const place = ({ at }: Spot, down = 0, off = 0): Triple => [at.x, at.y - down, at.z + off];
 
-const thread = (line: Line, thick: number, paint: number): Piece => ({
+export const thread = (line: Line, thick: number, paint: number): Piece => ({
   shape: new TubeGeometry(new CatmullRomCurve3(Array.from({ length: 41 }, (_, i) => line(i / 20 - 1))), 160, thick, 8), paint, gloss: 1,
 });
 
@@ -191,7 +193,7 @@ const MADE: Record<Necklace, { make: () => Piece[]; lines: Line[]; pendant?: [nu
 export const NECKLACES = Object.keys(MADE) as Necklace[];
 
 /** The shade under a necklace: a soft ribbon along each line and a soft disc under the pendant. */
-function shade(lines: Line[], pendant?: [number, number]): Mesh {
+export function shade(lines: Line[], pendant?: [number, number]): Mesh {
   const position: number[] = [];
   const dark: number[] = [];
   const index: number[] = [];

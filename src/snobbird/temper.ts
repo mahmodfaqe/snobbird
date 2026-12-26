@@ -82,7 +82,7 @@ export class Temper {
 
   /** Calls somebody by their name. */
   call(name: string, hold = HOLD): void {
-    this.speak(`@${name}.`, LEAN.hmph, hold);
+    this.speak(`@${name}.`, LEAN.hmph, hold, name.length > 8);
   }
 
   /** A whole sentence, for once. */

@@ -30,6 +30,8 @@ Fonts, Latin and Arabic subsets
 
 Titan One           Copyright (c) 2011 Rodrigo Fuenzalida (hello@rfuenzalida.com),
                     with Reserved Font Name "Titan One"
+Dotted I            one letter made from the I and the dot of Titan One,
+                    which has no capital I with a dot
 Nunito              Copyright 2014 The Nunito Project Authors
                     (https://github.com/googlefonts/nunito)
 Italiana            Copyright (c) 2011 by Santiago Orozco (hi@typemade.mx)

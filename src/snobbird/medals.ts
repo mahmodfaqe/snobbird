@@ -5,6 +5,7 @@ import { HOUSE } from './mansion.ts';
 import { ACTS } from './missions.ts';
 import { names } from '../veldrah/names.ts';
 import { keep, type Save } from './save.ts';
+import { found, TRINKETS } from './trove.ts';
 
 /** What has happened in the game that is running, or in none. */
 export interface Deeds {
@@ -116,6 +117,11 @@ export const MEDALS: Medal[] = [
     id: 'home', name: 'Home at last', how: 'Furnish the whole mansion.',
     sign: 'M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6',
     won: (save) => HOUSE.every(({ id }) => save.owned.includes(id)),
+  },
+  {
+    id: 'magpie', name: 'Magpie', how: 'Find everything in the box.',
+    sign: 'M8 3.5h8M8.8 3.5v3L6 9.6V19a1.8 1.8 0 0 0 1.8 1.8h8.4A1.8 1.8 0 0 0 18 19V9.6l-2.8-3.1v-3M6 13h12M9.5 17h.01M12.4 16h.01M14.8 17.6h.01',
+    won: (save) => found(save).length === TRINKETS.length,
   },
   {
     id: 'week', name: 'Devoted', how: 'Open the fan mail on seven days in a row.',

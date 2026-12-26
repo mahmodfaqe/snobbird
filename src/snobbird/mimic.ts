@@ -93,7 +93,7 @@ export class Mimic {
 
   /** One more sign, never the same twice running. */
   private grow(): void {
-    const last = this.row.at(-1);
+    const last: number | undefined = this.row[this.row.length - 1];
     let n = Math.floor(Math.random() * (SIGNS.length - (last === undefined ? 0 : 1)));
     if (last !== undefined && n >= last) n++;
     this.row.push(n);

@@ -73,7 +73,8 @@ export function t(text: string, places: Record<string, string | number> = {}): s
 export const comma = joined ? '، ' : ', ';
 export const lower = (text: string): string => text.toLocaleLowerCase(lang === 'ckb' ? 'en' : lang);
 
-const SPOKEN = ['aria-label', 'placeholder', 'alt'];
+/** Attributes that hold words. The last two are shown by the style sheet. */
+const SPOKEN = ['aria-label', 'placeholder', 'alt', 'data-yes', 'data-no'];
 
 /** Translates what stands in the page itself. Whatever is not in the book, such as names and numbers, stays. */
 export function translate(root: Element): void {

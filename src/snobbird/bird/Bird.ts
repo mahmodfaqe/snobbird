@@ -11,6 +11,7 @@ import type { Pose } from './pose.ts';
 import { createSkirt, type Skirt } from './skirt.ts';
 import { createCollar, createHem, createTrunk } from './sweater.ts';
 import { LASHES, Traits } from './traits.ts';
+import { twinkle } from './trinkets.ts';
 import { Wardrobe } from './wardrobe.ts';
 
 export interface Frame {
@@ -94,6 +95,10 @@ export class Bird {
 
     this.thin = parts.down.count < 50000 ? 0.6 : 1;
     this.arms = new Arms(this.uniforms, this.thin);
+    const { cuff, finger } = this.arms.places;
+    cuff.add(this.wardrobe.cuff);
+    finger.add(this.wardrobe.finger);
+    this.wardrobe.onEars = (taken) => this.traits.bare(taken);
     this.trunk.add(createCollar(this.uniforms), createTrunk(this.uniforms), this.arms.group, this.wardrobe.chest);
     this.trunk.matrixAutoUpdate = false;
     this.scene.add(this.trunk);
@@ -183,6 +188,7 @@ export class Bird {
     (this.uniforms.uDrag.value as Vector3).set(pose.dragX, pose.dragY, 0);
     this.beak.open(pose.gape > 0.004);
     this.traits.follow(pose.gape, pose.smile);
+    this.wardrobe.sway(pose.roll + pose.lean, pose.pitch - pose.bow, pose.dragX, pose.dragY);
     (this.uniforms.uGape.value as Vector3).set(pose.gape, pose.chew, pose.smile);
     (this.uniforms.uMeal.value as Vector3).set(pose.gulp, pose.lump, pose.stuffed);
 
@@ -243,6 +249,7 @@ export class Bird {
 
   render(): void {
     const { renderer } = this;
+    twinkle();
     renderer.clear();
     renderer.render(this.scene, this.camera);
     if (this.table.children.length > 0) renderer.render(this.table, this.camera);

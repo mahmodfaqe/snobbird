@@ -4,7 +4,7 @@ import { keepOffline, setUpInstall } from '../app/install.ts';
 import { comma, joined, lines, lower, num, setUpLanguages, t, translate } from '../i18n/language.ts';
 import { Cursor } from '../shared/cursor.ts';
 import { all, find } from '../shared/dom.ts';
-import { EXTRAS, isNecklace, KNITS } from './closet.ts';
+import { called, change, isOnNeck, KNITS } from './closet.ts';
 import type { Dinner } from './dinner.ts';
 import type { Dish, Tally } from './game/rules.ts';
 import { Sounds } from './game/sounds.ts';
@@ -26,6 +26,8 @@ import { follow as followStorage, keep, load } from './save.ts';
 import { Festival, feast, LENGTH, type Feast } from './festival.ts';
 import { Weather } from './season.ts';
 import { Temper } from './temper.ts';
+import { found, isWrapped, TROVE } from './trove.ts';
+import type { Unboxing } from './unboxing.ts';
 import { View } from './view.ts';
 
 document.documentElement.classList.add('is-awake');
@@ -35,6 +37,8 @@ const dare = receive();
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touch = matchMedia('(pointer: coarse)').matches;
+/** the side on which the words stand, 1 on the right of the bird and -1 on the left */
+const WORDS = joined ? -1 : 1;
 
 const stage = find<HTMLElement>('#stage');
 const arrow = find<SVGElement>('#arrow');
@@ -46,7 +50,7 @@ for (const line of all<HTMLElement>('[data-letters]')) {
   const heading = line.parentElement?.getAttribute('aria-label') ?? '';
   const words = lines(heading)[second ? 1 : 0] || line.textContent;
   // joined letters have to stay together, so there it is the words that come one by one
-  line.replaceChildren(...(joined ? words.split(/(?<= )/) : [...words]).map((letter, i) => {
+  line.replaceChildren(...(joined ? words.match(/\S+\s*/g) ?? [] : [...words]).map((letter, i) => {
     const span = document.createElement('span');
     span.textContent = letter;
     span.style.setProperty('--i', String(i + offset));
@@ -62,6 +66,7 @@ const save = load();
 // some medals are won on the other page
 award(save, NO_DEEDS);
 const performer = new Performer(calm);
+performer.mirror = joined;
 const temper = new Temper();
 const cursor = new Cursor(find('#cursor'), 'a, button, input');
 const view = new View(touch);
@@ -88,6 +93,9 @@ let dinner: Dinner | null = null;
 let kitchen: 'coming' | 'open' | 'never' = 'coming';
 /** what somebody asked for before the kitchen was open */
 let ordered: Dish | null = null;
+let unboxing: Unboxing | null = null;
+/** the same for the table with the box; without one its things come out unseen */
+let stand: 'coming' | 'open' | 'never' = 'coming';
 
 /** Puts the focus on a button for people with a keyboard. Others would only see a stray ring. */
 function land(button: string, heading: string): void {
@@ -99,8 +107,8 @@ function dress(): void {
   view.bird?.dress(rooms.character, knit.wool);
   sounds.deep = !rooms.character.lady;
   view.bird?.wardrobe.wear(save.extras);
-  performer.jewelled = save.extras.some(isNecklace);
-  const worn = EXTRAS.filter(({ id }) => save.extras.includes(id)).map(({ name }) => lower(t(name)));
+  performer.jewelled = save.extras.some(isOnNeck);
+  const worn = save.extras.map((id) => lower(t(called(id)))).filter(Boolean);
   const extras = worn.length ? t(', with {list}', { list: worn.join(comma) }) : '';
   find('#canvas').setAttribute('aria-label', t('{name}, a sulking ostrich in a knitted turtleneck ({knit}){extras}, wings folded. Eyes and head follow your pointer.', {
       name: t(rooms.character.name), knit: lower(t(knit.name)), extras,
@@ -175,7 +183,7 @@ function score(): void {
   sounds.applause(1 + total / 14);
   turn = [window.setTimeout(sober, 3200)];
   if (total >= 24) witness('jury');
-  performer.react(total >= 18 ? 'pfft' : 'ugh', 1);
+  performer.react(total >= 18 ? 'pfft' : 'ugh', WORDS);
   temper.say(total >= 18 ? 'pfft' : 'ugh');
 }
 
@@ -195,14 +203,60 @@ function walk(): void {
   } else temper.say('nope');
 }
 
-function react(mood: Mood, cost: number, side = 1): void {
+function react(mood: Mood, cost: number, side = WORDS): void {
   performer.react(mood, side);
   temper.say(mood);
   temper.spend(cost);
 }
 
 /** The bird has no eyes for the pointer while it plays, eats or shows its signs. */
-const occupied = (): boolean => play.on || mimic.on || dinner?.busy === true;
+const occupied = (): boolean => play.on || mimic.on || dinner?.busy === true || unboxing?.busy === true;
+
+/** Takes something out of the box, and the bird puts it on. */
+function pull(): void {
+  if (unboxing?.busy) return;
+  const button = find('#pull');
+  if (stand === 'coming') {
+    button.setAttribute('aria-busy', 'true');
+    return;
+  }
+  button.removeAttribute('aria-busy');
+  stopScript();
+  sober();
+  // the sound has to begin with the click itself
+  sounds.wake();
+  const got = rooms.pull();
+  if (!got) return;
+  performer.endAct();
+  temper.hush();
+  const { what } = got;
+  const seen = (): void => {
+    rooms.reveal(got);
+    temper.say(!what ? 'meh' : TROVE[what].rank === 2 ? 'hmph' : TROVE[what].rank ? 'pfft' : 'meh');
+  };
+  const wear = (): void => {
+    if (what && !save.extras.includes(what)) {
+      save.extras = change(save.extras, what);
+      keep(save);
+    }
+    rooms.refresh();
+    dress();
+  };
+  const done = (): void => {
+    sounds.rest();
+    if (pointer && !touch) look(pointer.x, pointer.y);
+    else performer.release();
+    unboxing?.expect(rooms.next);
+  };
+  if (unboxing) unboxing.open(got, found(save).length, seen, wear, done);
+  else for (const step of [seen, wear, done]) step();
+}
+
+/** Shows on the table what the visitor has left of the box. */
+function lay(): void {
+  unboxing?.set(isWrapped(save), found(save).length);
+  if (rooms.current === 'box') unboxing?.expect(rooms.next);
+}
 
 function serve(dish: Dish): void {
   if (!dinner) {
@@ -248,12 +302,20 @@ const rooms = new Rooms(save, {
   dress,
   act: (name) => (mimic.on ? mimic.press(name) : act(name)),
   say: (mood) => {
-    performer.react(mood, 1);
+    performer.react(mood, WORDS);
     temper.say(mood);
   },
   walk,
   serve,
+  pull,
   opened: (name) => {
+    const box = name === 'box';
+    stage.classList.toggle('is-box', box);
+    view.withdraw(box);
+    if (box) {
+      lay();
+      unboxing?.enter();
+    } else unboxing?.leave();
     if (name !== 'drama') mimic.stop();
     if (name !== 'dinner' && (ordered || dinner?.busy)) {
       ordered = null;
@@ -282,7 +344,7 @@ const mimic = new Mimic({
     sounds.wake();
   },
   sign: (gesture, seconds, which, n) => {
-    performer.sign(gesture, seconds, which);
+    performer.sign(gesture, seconds, joined ? 1 - which : which);
     sounds.key(n);
   },
   tell: (words) => temper.announce(words),
@@ -305,6 +367,7 @@ const play = new Play(view, performer, temper, cursor, sounds, save, {
     stopScript();
     sober();
     if (runway.walking) runway.stop();
+    unboxing?.leave();
     dress();
   },
   ended: (result) => {
@@ -363,7 +426,7 @@ function obey(word: string): void {
     const [words, mood] = answer(word);
     sober();
     performer.endAct();
-    performer.react(mood, 1);
+    performer.react(mood, WORDS);
     temper.reply(words);
     witness('question');
     return;
@@ -433,7 +496,8 @@ function visit(room: string): void {
   show(room);
   if (from === 'over' && room === 'lobby') route.leaveGame();
   else route.enter(room);
-  if (room !== 'runway') react('pfft', 3, -1);
+  // the wing beside the box stays where it is
+  if (room !== 'runway') react('pfft', 3, room === 'box' ? WORDS : -WORDS);
   temper.announce(rooms.title);
   if (view.compact.matches) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
 }
@@ -460,7 +524,7 @@ const route = new Route((room) => {
 });
 
 function look(x: number, y: number): void {
-  if (dinner?.busy) return;
+  if (dinner?.busy || unboxing?.busy) return;
   performer.watch((x - head.x) / head.unit, (head.y - y) / head.unit);
 }
 
@@ -672,11 +736,32 @@ function openKitchen(table: Dinner | null): void {
 async function setTable(): Promise<void> {
   const { bird } = view;
   if (!bird) return;
-  const { Dinner: Table } = await import('./dinner.ts');
-  const table = new Table(bird, performer, sounds);
-  await table.prepare();
-  openKitchen(table);
+  const cook = async (): Promise<void> => {
+    const { Dinner: Table } = await import('./dinner.ts');
+    const table = new Table(bird, performer, sounds);
+    await table.prepare();
+    openKitchen(table);
+  };
+  const wrap = async (): Promise<void> => {
+    const { Unboxing: Stand } = await import('./unboxing.ts');
+    const box = new Stand(bird, performer, sounds, -WORDS, calm);
+    await box.prepare();
+    setStand(box);
+  };
+  // first whatever somebody is already waiting for
+  for (const make of rooms.current === 'box' ? [wrap, cook] : [cook, wrap]) await make();
   await bird.grow();
+}
+
+/** The table with the box is there, or it never will be. */
+function setStand(box: Unboxing | null): void {
+  unboxing = box;
+  stand = box ? 'open' : 'never';
+  if (rooms.current === 'box') {
+    lay();
+    unboxing?.enter();
+  }
+  if (find('#pull').hasAttribute('aria-busy')) pull();
 }
 
 let last = performance.now();
@@ -687,6 +772,7 @@ function frame(now: number): void {
   cursor.update(dt);
   play.update(dt);
   dinner?.update(dt);
+  unboxing?.update(dt);
   performer.waiting = !occupied();
   if (occupied() || runway.walking || performer.acting || document.hidden || document.querySelector('dialog[open]')) {
     stirred = Math.max(stirred, now);
@@ -700,7 +786,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
-if (import.meta.env.DEV) Object.assign(window, { snobbird: { play, view, performer, save, rooms, serve, mimic, keep: () => keep(save) } });
+if (import.meta.env.DEV) Object.assign(window, { snobbird: { play, view, performer, save, rooms, serve, mimic, pull, box: () => unboxing, keep: () => keep(save) } });
 
 requestAnimationFrame(frame);
 void Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]).then(() => {
@@ -719,14 +805,15 @@ view.wake(performer).then(() => {
   // without WebGL the still picture stays in place, without the game the bird only says nope
   console.warn(view.bird ? 'Game unavailable' : '3D bird unavailable', error);
   if (game === 'coming') settle('never');
-  openKitchen(null);
+  if (kitchen === 'coming') openKitchen(null);
+  if (stand === 'coming') setStand(null);
 });
 if (dare) {
   const rival = dare.from ? `@${dare.from}` : t('A friend');
   find('#lobby-tag').textContent = dare.beat ? t('{rival} dares you: {n} fans', { rival, n: dare.beat }) : t('{rival} mentioned you', { rival });
   window.setTimeout(() => {
     if (occupied() || rooms.current !== 'lobby') return;
-    performer.react('hmph', 1);
+    performer.react('hmph', WORDS);
     temper.call(dare.to, 4200);
   }, 3300);
 }
@@ -739,7 +826,7 @@ setUpMention({
   best: () => save.best,
   bird: () => t(rooms.character.name),
   mentioned: (name) => {
-    performer.react('hmph', 1);
+    performer.react('hmph', WORDS);
     temper.call(name);
     witness('mention');
   },
@@ -751,6 +838,7 @@ keepOffline('./');
 const catchUp = (): void => {
   rooms.refresh();
   if (!runway.walking) dress();
+  lay();
 };
 followStorage(save, catchUp);
 if (READY) {

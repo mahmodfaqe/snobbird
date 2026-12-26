@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import { random } from '../../shared/random.ts';
 import { linear } from './plumes.ts';
-import { compose, toyMaterial, type Piece } from './toys.ts';
+import { compose, toyMaterial, type Piece, type Triple } from './toys.ts';
 
 /** How long the lashes are, as a part of those the eye was drawn with. */
 export const LASHES = { she: 1.4, he: 0.34 };
@@ -115,7 +115,19 @@ function he(colour: number): Mesh {
   return new Mesh(g, toyMaterial());
 }
 
-/** A flower behind the eye and pearls where ears would be. */
+/** Where a bird would have ears, seen from the middle of its head. */
+export const EAR: Triple = [0.965, -0.25, 0.262];
+
+/** Her own earrings, as long as she wears no others. */
+function pearls(): Mesh {
+  const [x, y, z] = EAR;
+  return new Mesh(compose([-1, 1].flatMap((side): Piece[] => [
+    { shape: new TorusGeometry(0.036, 0.0095, 10, 28), paint: 0xe3a93a, at: [x * side, y - 0.02, z - 0.002], turn: [0, 0.5 * side, 0], gloss: 1 },
+    { shape: new SphereGeometry(0.066, 28, 20), paint: 0xf8f1e6, at: [(x + 0.005) * side, y - 0.12, z + 0.003], gloss: 0.88 },
+  ])), toyMaterial());
+}
+
+/** A flower behind the eye. */
 function she(): Mesh {
   const pieces: Piece[] = [];
   const [x, y, z] = [-0.56, 0.6, 0.3];
@@ -127,13 +139,11 @@ function she(): Mesh {
     });
   }
   pieces.push({ shape: new SphereGeometry(0.058, 20, 16), paint: 0xf6c64a, at: [x - 0.01, y, z + 0.035], size: [1, 1, 0.7], gloss: 0.4 });
-  for (const side of [-1, 1]) {
-    pieces.push(
-      { shape: new TorusGeometry(0.036, 0.0095, 10, 28), paint: 0xe3a93a, at: [0.965 * side, -0.27, 0.26], turn: [0, 0.5 * side, 0], gloss: 1 },
-      { shape: new SphereGeometry(0.066, 28, 20), paint: 0xf8f1e6, at: [0.97 * side, -0.37, 0.265], gloss: 0.88 },
-    );
-  }
-  return new Mesh(compose(pieces), toyMaterial());
+  const mesh = new Mesh(compose(pieces), toyMaterial());
+  const own = pearls();
+  own.frustumCulled = false;
+  mesh.add(own);
+  return mesh;
 }
 
 /** What tells a lady from a gentleman at first sight. Each is built when it is needed. */
@@ -161,6 +171,11 @@ export class Traits {
       this.group.add(mesh);
     }
     mesh.visible = true;
+  }
+
+  /** Makes room for other earrings, or puts her own ones back. */
+  bare(on: boolean): void {
+    if (this.lady) this.lady.children[0].visible = !on;
   }
 
   /** The moustache goes along when the bill smiles or opens. */

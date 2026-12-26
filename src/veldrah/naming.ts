@@ -1,5 +1,5 @@
 import { t } from '../i18n/language.ts';
-import { find, wait } from '../shared/dom.ts';
+import { find, wait, verbatim } from '../shared/dom.ts';
 import type { Grove } from './scene/Grove.ts';
 import { list, names, take } from './names.ts';
 
@@ -14,6 +14,7 @@ export function setUpNaming(calm: boolean, grove: () => Grove | null, onTaken: (
   const coal = find<HTMLButtonElement>('#coal');
   const form = find<HTMLFormElement>('#naming');
   const input = find<HTMLInputElement>('#given');
+  verbatim(input);
   const line = find<HTMLElement>('#kept');
   const written = find<HTMLElement>('#written');
   const says = find<HTMLElement>('#says');

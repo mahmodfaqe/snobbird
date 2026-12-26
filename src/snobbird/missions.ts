@@ -1,6 +1,7 @@
 import { isNecklace } from './closet.ts';
 import type { Dish, Toy } from './game/rules.ts';
 import type { Save } from './save.ts';
+import { found, TRINKETS } from './trove.ts';
 
 export interface Mission {
   id: string;
@@ -38,8 +39,13 @@ const furnish = (goal: number, fans: number): Mission => ({
   has: (save) => save.owned.filter((id) => id.startsWith('home-')).length,
 });
 
+const collect = (goal: number, fans: number): Mission => ({
+  id: `box-${goal}`, what: goal === 1 ? 'Take something out of the box' : 'Find {n} things in the box', goal, fans, room: 'box', has: (save) => found(save).length,
+});
+
 const MISSIONS: Mission[] = [
   crowd(5, 300),
+  collect(1, 500),
   once('laugh', 'Make it laugh', 300, 'drama'),
   eat('pizza', 'Serve a pizza', 300),
   judge('cactus', 'cacti', 10, 600),
@@ -55,6 +61,7 @@ const MISSIONS: Mission[] = [
   { id: 'necklace', what: 'Buy a necklace', goal: 1, fans: 1000, room: 'shop', has: (save) => Number(save.owned.some(isNecklace)) },
   crowd(100, 1500),
   once('gold', 'Judge something made of gold', 1200, 'lobby'),
+  collect(5, 1500),
   once('word', 'Type "dance" into the search', 600, 'lobby'),
   once('question', 'Ask a question in the search', 600, 'lobby'),
   once('portrait', 'Take its portrait', 400, 'lobby'),
@@ -73,6 +80,7 @@ const MISSIONS: Mission[] = [
   furnish(8, 5000),
   score(10000, 4000),
   furnish(12, 8000),
+  collect(TRINKETS.length, 6000),
 ];
 
 /** how many are open at the same time */
