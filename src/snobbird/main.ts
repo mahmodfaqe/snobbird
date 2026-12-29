@@ -11,6 +11,7 @@ import { Sounds } from './game/sounds.ts';
 import { DANCE } from './dance.ts';
 import { APPLAUSE, judge, Jury } from './jury.ts';
 import { BURST, SOBER } from './laugh.ts';
+import { day } from './mail.ts';
 import { award, NO_DEEDS } from './medals.ts';
 import { receive, setUpMention } from './mention.ts';
 import { Mimic } from './mimic.ts';
@@ -817,11 +818,13 @@ if (dare) {
     temper.call(dare.to, 4200);
   }, 3300);
 }
+/** On its own day a feast begins by itself. */
+function keepFeast(): void {
+  const which = feast();
+  if (which && rooms.current === 'lobby' && !play.on) festival.start(which);
+}
 // a mention has the first word
-const today = feast();
-if (today && !dare) window.setTimeout(() => {
-  if (rooms.current === 'lobby' && !play.on) festival.start(today);
-}, 3600);
+if (!dare) window.setTimeout(keepFeast, 3600);
 setUpMention({
   best: () => save.best,
   bird: () => t(rooms.character.name),
@@ -840,7 +843,21 @@ const catchUp = (): void => {
   if (!runway.walking) dress();
   lay();
 };
-followStorage(save, catchUp);
+followStorage(save, () => {
+  award(save, NO_DEEDS);
+  catchUp();
+});
+
+/** the day that mail and box are of; a window may stay open for longer than that */
+let date = day();
+const newDay = (): void => {
+  if (document.hidden || day() === date) return;
+  date = day();
+  catchUp();
+  keepFeast();
+};
+document.addEventListener('visibilitychange', newDay);
+addEventListener('focus', newDay);
 if (READY) {
   import('../account/dialog.ts').then(({ setUpAccount }) => setUpAccount(save, catchUp, reply), (error: unknown) => {
     console.warn('Accounts unavailable', error);

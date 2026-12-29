@@ -1,4 +1,4 @@
-import { lang, num, t } from '../i18n/language.ts';
+import { capital, num, t } from '../i18n/language.ts';
 import { all, find } from '../shared/dom.ts';
 import type { Cursor } from '../shared/cursor.ts';
 import type { Game } from './game/Game.ts';
@@ -142,7 +142,7 @@ export class Play {
           this.tell(t('A giant {kind}! Do not look away', { kind: t(kind) }));
         }
         if (kind === 'heart' && !this.knowsHearts) this.tell(t('Let the hearts in'));
-        if (isDish(kind) && !this.knowsFood) this.tell(t('{dish}! Let it in', { dish: lang === 'en' ? kind.charAt(0).toUpperCase() + kind.slice(1) : t(kind) }));
+        if (isDish(kind) && !this.knowsFood) this.tell(capital(t('{dish}! Let it in', { dish: t(kind) })));
         if (kind === 'mirror' && !this.knowsMirror) this.tell(t('A mirror! Look into it'));
       },
       judged: (kind, x, y, points, row, rare) => {
@@ -191,7 +191,7 @@ export class Play {
         else this.knowsFood = false;
         this.deeds.row = 0;
         this.sounds.crack();
-        this.tell(t('Not the {kind}!', { kind: t(kind === 'heart' ? 'hearts' : kind) }));
+        this.tell(capital(t('Not the {kind}!', { kind: t(kind === 'heart' ? 'hearts' : kind) })));
       },
       admired: () => {
         this.knowsMirror = true;

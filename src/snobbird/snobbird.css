@@ -78,6 +78,7 @@
   --wine: #4a0f24;
   --coral: #f4845a;
   --gold: #b29755;
+  --hot: #f0764c;
   --display: "Titan One", "Dotted I", "Estedad Black", "Arial Black", sans-serif;
   --text: "Nunito", "Estedad", system-ui, sans-serif;
   --settle: cubic-bezier(0.2, 0.9, 0.25, 1);
@@ -98,7 +99,10 @@
   box-sizing: border-box;
 }
 
+/* a browser that darkens every page would darken the light behind the bird */
 html {
+  color-scheme: light;
+  color-scheme: only light;
   background: var(--gold);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -471,8 +475,11 @@ a {
   height: max(20px, calc(var(--u) * 37));
 }
 
+/* large enough as it is; letters that a browser enlarges further would leave the window */
 .headline {
   font: 400 calc(var(--u) * 80) / 1 var(--display);
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
 }
 
 .line {
@@ -681,7 +688,6 @@ a {
 }
 
 [dir="rtl"] .rank {
-  top: calc(var(--u) * -7);
   font-size: max(11px, calc(var(--u) * 15));
 }
 
@@ -711,6 +717,12 @@ a {
 
 .room button {
   touch-action: manipulation;
+}
+
+/* a label that is wider than its card breaks rather than lie on the next one */
+:is(.shame, .extras, .acts) :is(li, button) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .flock,
@@ -1161,7 +1173,8 @@ a {
 
 .result {
   display: flex;
-  gap: calc(var(--u) * 48);
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 14) calc(var(--u) * 48);
   margin: calc(var(--u) * 48) 0 0;
   margin-inline: calc(var(--u) * 9) 0;
 }
@@ -2236,10 +2249,24 @@ dialog:not([open]) {
 }
 
 .who {
-  position: relative;
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 16);
+}
+
+/* number and rank share a line above the name; where they do not fit, the rank gets a line of its own on top */
+.who > div {
+  --between: max(6px, calc(var(--u) * 9));
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap-reverse;
+  align-items: center;
+  gap: var(--between) calc(var(--u) * 10);
+  min-width: 0;
+}
+
+#who-number {
+  flex: 1 1 auto;
 }
 
 .who-mark {
@@ -2249,16 +2276,19 @@ dialog:not([open]) {
 }
 
 .name {
+  flex: 1 0 100%;
+  order: -1;
+  margin-top: calc(0px - var(--between));
   font-size: max(15px, calc(var(--u) * 26.4));
   font-weight: 900;
   line-height: 1.2;
-  white-space: nowrap;
 }
 
 .rank {
-  position: absolute;
-  top: min(calc(var(--u) * 3), calc(var(--u) * 14 - 7px));
-  inset-inline-end: 0;
+  position: relative;
+  top: calc(var(--u) * -3);
+  flex: none;
+  margin-block: calc(var(--u) * -6);
   padding: calc(var(--u) * 6) calc(var(--u) * 13);
   border-radius: 999px;
   background: var(--coral);
@@ -2269,12 +2299,25 @@ dialog:not([open]) {
   letter-spacing: 0.1em;
 }
 
+/* thirds, as long as the number of fans stays clear of the camera in the corner */
 .facts {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  --camera: calc(var(--u) * 32 + max(30px, var(--u) * 48) - max(16px, var(--u) * 32));
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 6) calc(var(--u) * 10);
   margin-top: calc(var(--u) * 24);
   padding-top: calc(var(--u) * 20);
+  padding-inline-end: var(--camera);
   border-top: 1px solid rgb(255 243 205 / 0.2);
+}
+
+.facts > div {
+  flex: 1 1 auto;
+}
+
+.facts > :last-child {
+  flex-grow: 0;
+  min-width: calc(33.3333% - var(--camera) * 0.6667);
 }
 
 .facts dt {
@@ -2292,7 +2335,7 @@ dialog:not([open]) {
 
 .hot,
 .level {
-  color: #f0764c;
+  color: var(--hot);
 }
 
 .stats-head {
@@ -2641,6 +2684,10 @@ dialog:not([open]) {
     transition: background-color 0.7s;
   }
 
+  /* the gold behind the cards is as light as coral here, except when the hall is dark */
+  :root { --hot: #9c2a14; }
+  :is(.is-show, .is-eve) { --hot: #f0764c; }
+
   /* the bars of the phone go dark with the hall */
   html:is(.is-dim, .is-eve) {
     background: #39301b;
@@ -2826,6 +2873,7 @@ dialog:not([open]) {
 
   .actions {
     position: static;
+    flex-wrap: wrap;
     gap: clamp(8px, 2.6vw, 12px);
     margin-top: 16px;
   }
@@ -2887,11 +2935,22 @@ dialog:not([open]) {
   .flock small { font-size: 10.5px; }
 
   .acts { gap: 10px; }
-  .acts button { height: 56px; font-size: 17.5px; }
+  .acts button { height: auto; min-height: 56px; padding: 6px; font-size: 17.5px; line-height: 1.2; }
 
   .look { margin: 14px 0 0; margin-inline: 2px 0; font-size: 20px; }
 
-  .shame { gap: 8px; }
+  /* so many in a row, and fewer where the words need more: ch grows with the letters in browsers that enlarge only those */
+  .shame,
+  .extras,
+  .knits {
+    --many: 4;
+    --between: 8px;
+    --word: 6.5ch;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(max(var(--word), calc((100% - (var(--many) - 1) * var(--between)) / var(--many))), 1fr));
+    gap: var(--between);
+  }
+
   .shame i { width: 100%; }
   .shame li { padding: 6px 8px 7px; border-radius: 18px; }
   .shame b { font-size: 16px; }
@@ -2904,19 +2963,20 @@ dialog:not([open]) {
   .medal { margin: 9px 0 0; margin-inline: 2px 0; font-size: 15px; }
   .best b { font-size: 30px; }
 
-  .knits { gap: 3px; max-width: 420px; }
-  .knits li { flex: 1 1 0; min-width: 0; }
+  .knits { --many: 7; --between: 3px; --word: 3.9ch; max-width: 420px; }
   .knits button { width: 100%; gap: 5px; padding: 7px 0; border-radius: 16px; }
   .knits i { width: min(36px, 78%); }
+  /* two words go below each other before they touch those of the next one */
+  .knits small { padding-inline: 1px; }
   :is(.knits, .extras) small { font-size: 12.5px; }
 
-  .extras { gap: 8px; margin-top: 10px; }
-  .extras button { padding: 7px 3px 9px; border-radius: 18px; }
+  .extras { margin-top: 10px; }
+  .extras button { padding: 7px 2px 9px; border-radius: 18px; }
   .extras i { width: min(64px, 100%); }
   .extras b { font-size: clamp(12.5px, 3.7vw, 15px); }
-  .menu { gap: 9px; margin-top: 16px; }
+  .menu { --many: 3; --between: 9px; --word: 9ch; margin-top: 16px; }
   .menu button { padding: 8px 6px 10px; }
-  .menu i { width: 76px; }
+  .menu i { width: min(76px, 100%); }
   .menu b { font-size: 16px; }
   .verdict { gap: 11px; margin: 14px 0 0; }
   .verdict p { scroll-margin-bottom: 92px; }
@@ -2945,9 +3005,10 @@ dialog:not([open]) {
   .jury span { font-size: 14px; }
   .jury strong { font-size: 32px; }
   :is(.weather, .festival) { position: fixed; height: calc(var(--vh) * 100); }
-  .house button { padding: 8px 3px 10px; }
+  .house button { padding: 8px 1px 10px; }
   .house i { width: min(60px, 100%); }
-  .house b { font-size: clamp(11px, 3.3vw, 15px); }
+  .house b { font-size: clamp(11px, 3.1vw, 15px); }
+  .extras.house { --word: 7.5ch; }
 
   /* the room takes the place of the picture, one part of its height is the measure */
   .home {
@@ -2970,7 +3031,7 @@ dialog:not([open]) {
   .home-cat { --x: 230; --y: 560; --w: 150; }
   .home-gramophone { --x: -440; --y: 700; --w: 175; }
 
-  .result { gap: 26px; margin: 12px 0 0; margin-inline: 2px 0; }
+  .result { gap: 6px 26px; margin: 12px 0 0; margin-inline: 2px 0; }
   .result dt { font-size: 10.5px; }
   .result dd { font-size: 29px; }
 
@@ -3071,14 +3132,15 @@ dialog:not([open]) {
   }
 
   .who { gap: 12px; }
+  .who > div { --between: 8px; column-gap: 8px; }
   .who-mark { width: 46px; height: 46px; }
   .small, .facts dt, .level { font-size: 11.5px; }
   .name { font-size: 19px; }
-  .rank { top: 0; padding: 4px 10px; font-size: 10.5px; }
+  .rank { margin-block: -4px; padding: 4px 10px; font-size: 10.5px; }
   .player { position: relative; inset: auto; }
   .snap { inset-inline-end: 16px; bottom: 16px; width: 42px; height: 42px; }
-  .snap-big { width: 60px; padding: 0; }
-  .facts { margin-top: 16px; padding-top: 14px; }
+  .snap-big { flex: 1 1 44px; max-width: 60px; padding: 0; }
+  .facts { --camera: 46px; gap: 6px 8px; margin-top: 16px; padding-top: 14px; }
   .facts dd { font-size: 20px; }
   .stats-head { margin-bottom: 14px; }
   .stat { font-size: 16px; }
@@ -3125,23 +3187,34 @@ dialog:not([open]) {
   }
 }
 
+/* both buttons beside each other in every language */
+@media (max-width: 389px) {
+  .start { padding: 0 0 0; padding-inline: 19px 17px; }
+  .watch { padding: 0 0 0; padding-inline: 6px 14px; }
+}
+
 @media (max-width: 359px) {
-  .actions { gap: 9px; }
+  .actions { gap: 7px; }
   .start { height: 54px; padding: 0 0 0; padding-inline: 16px 12px; gap: 7px; font-size: 15.5px; }
   .start svg { width: 23px; }
   .watch { height: 54px; padding: 0 0 0; padding-inline: 5px 10px; gap: 7px; font-size: 12px; }
   .watch-play { width: 44px; height: 44px; }
   /* the offer to install stands in the menu as well, and four buttons are too many here */
   .tools .get:not([hidden]) { display: none; }
-  .menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .menu i { width: min(76px, 100%); }
+  .menu button { padding-inline: 4px; }
+  .menu b { font-size: 15px; }
+  .facts dd { font-size: 17.5px; }
 }
 
-/* the outer screen of a folded phone */
+/* the outer screen of a folded phone, and a page enlarged to twice its size */
 @media (max-width: 299px) {
   .brand-name { display: none; }
   .headline { font-size: 11vw; }
-  .actions { flex-wrap: wrap; }
+  .next .claim { white-space: normal; }
+  .missions button { grid-template-columns: 1fr; gap: 3px; }
+  .missions i { order: 1; }
+  .who { flex-wrap: wrap; }
+  .who > div { min-width: min-content; }
 }
 
 /* phones on their side: bird left, text right */
@@ -3217,6 +3290,15 @@ dialog:not([open]) {
   .lead {
     display: none;
   }
+}
+
+/* whoever asks the device for more contrast gets the light of the runway, and no faint words */
+@media (prefers-contrast: more) {
+  :root { --hot: var(--coral); }
+  html { background: #39301b; }
+  .backdrop { filter: brightness(0.34) saturate(0.85); }
+  :is(.line-b, .best b, .found b) { color: var(--coral); }
+  :is(.small, .flock small, .facts dt, .result dt) { color: var(--cream); }
 }
 
 /* high contrast on Windows takes every background away; what shows a state gets another sign */

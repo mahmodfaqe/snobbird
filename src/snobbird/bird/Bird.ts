@@ -87,8 +87,9 @@ export class Bird {
   private sized = '';
 
   constructor(canvas: HTMLCanvasElement, parts: BirdParts) {
+    // without a graphics card a picture takes seconds, and the page is better off with the still one
     this.renderer = new WebGLRenderer({
-      canvas, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance',
+      canvas, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true,
     });
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.autoClear = false;

@@ -45,6 +45,11 @@ export const joined = lang === 'ckb' || lang === 'ar' || lang === 'fa';
 document.documentElement.lang = lang;
 document.documentElement.dir = joined ? 'rtl' : 'ltr';
 
+// the other page has the same choice of languages, and this one may have been kept for the way back
+addEventListener('pageshow', (e) => {
+  if (e.persisted && choose() !== lang) location.reload();
+});
+
 const DIGITS: Partial<Record<Lang, string>> = { ckb: '٠١٢٣٤٥٦٧٨٩', ar: '٠١٢٣٤٥٦٧٨٩', fa: '۰۱۲۳۴۵۶۷۸۹' };
 
 /** The digits and the marks between them as the language writes them; the figures come in the English way. */
@@ -71,7 +76,11 @@ export function t(text: string, places: Record<string, string | number> = {}): s
 }
 
 export const comma = joined ? '، ' : ', ';
-export const lower = (text: string): string => text.toLocaleLowerCase(lang === 'ckb' ? 'en' : lang);
+/** Kurdish is unknown to some browsers here, and it has no capitals anyway. */
+const cased = lang === 'ckb' ? 'en' : lang;
+export const lower = (text: string): string => text.toLocaleLowerCase(cased);
+/** With a capital at the beginning. */
+export const capital = (text: string): string => text.charAt(0).toLocaleUpperCase(cased) + text.slice(1);
 
 /** Attributes that hold words. The last two are shown by the style sheet. */
 const SPOKEN = ['aria-label', 'placeholder', 'alt', 'data-yes', 'data-no'];

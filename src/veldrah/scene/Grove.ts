@@ -48,7 +48,10 @@ export class Grove {
   private high = 1;
 
   constructor(canvas: HTMLCanvasElement) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
+    // without a graphics card a picture takes seconds, and the page is better off with the still one
+    this.renderer = new WebGLRenderer({
+      canvas, antialias: false, alpha: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true,
+    });
     this.renderer.autoClear = false;
     this.skyTarget = new WebGLRenderTarget(8, 8, { minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
     this.uniforms = {

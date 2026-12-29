@@ -12,6 +12,8 @@
 }
 
 html {
+  color-scheme: light;
+  color-scheme: only light;
   background: #a78c50 radial-gradient(60% 52% at 50% 36%, #f5eaa6, #e2cf8a 42%, transparent) no-repeat;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;

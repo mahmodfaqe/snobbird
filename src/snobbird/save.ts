@@ -34,15 +34,17 @@ export const fresh = (): Save => ({
   fans: 12400, best: 0, rush: 0, copied: 0, judged: {}, eaten: {}, owned: ['cherry'], bird: 'snobsworth', knit: 'cherry', extras: [], medals: [], missions: [], seen: [], mail: { day: '', row: 0 }, box: '', sound: true,
 });
 
-export function load(): Save {
+function stored(): Save | null {
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     if (kept && typeof kept === 'object') return repair(kept);
   } catch {
     // private windows may refuse storage; the page then starts afresh each time
   }
-  return fresh();
+  return null;
 }
+
+export const load = (): Save => stored() ?? fresh();
 
 /** Takes over only what has the expected type, so that a damaged entry cannot stop the page. */
 export function repair(kept: Partial<Save>): Save {
@@ -86,10 +88,16 @@ export function keep(save: Save): void {
 
 /** Keeps up with a second window of the same browser, so that neither undoes what the other did. */
 export function follow(save: Save, changed: () => void): void {
-  addEventListener('storage', (e) => {
-    if (e.key !== KEY) return;
-    Object.assign(save, load());
+  const again = (): void => {
+    Object.assign(save, stored());
     changed();
+  };
+  addEventListener('storage', (e) => {
+    if (e.key === KEY) again();
+  });
+  // a page that the browser has kept for the way back has slept through all of that
+  addEventListener('pageshow', (e) => {
+    if (e.persisted) again();
   });
 }
 
