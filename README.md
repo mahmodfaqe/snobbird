@@ -2,8 +2,8 @@
 
 Two animated landing pages in TypeScript and Three.js.
 
-- [snobbird](https://mahmodfaqe.github.io/snobbird/): a sulking ostrich in 3D whose eyes and head follow the pointer and whose wings, usually folded, say the rest. START NOW opens a short game, and every item of the menu has a room of its own. On the runway the whole bird walks up in five outfits, and at dinner it eats with its own hands: pasta, shawarma, pizza, a burger, dolma and gelato.
-- [Veldrah](https://mahmodfaqe.github.io/snobbird/veldrah/): a tree in blossom over still water while the sky turns from night to day, with a story in four chapters. The ashes ask for a name, and the fire takes it into the crown.
+- [snobbird](https://bird.biio.dev/): a sulking ostrich in 3D whose eyes and head follow the pointer and whose wings, usually folded, say the rest. START NOW opens a short game, and every item of the menu has a room of its own. On the runway the whole bird walks up in five outfits, and at dinner it eats with its own hands: pasta, shawarma, pizza, a burger, dolma and gelato.
+- [Veldrah](https://bird.biio.dev/veldrah/): a tree in blossom over still water while the sky turns from night to day, with a story in four chapters. The ashes ask for a name, and the fire takes it into the crown.
 
 The design follows a showreel by the design studio ARKKHE: the layout, the motion and the wording of the two opening views are theirs. The code, the 3D bird, the tree, the lettering and the pictures were made for this project, and so were the game, the rooms behind the menu, the food, the sounds and chapters two to four.
 

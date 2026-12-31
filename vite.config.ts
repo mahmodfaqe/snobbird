@@ -4,8 +4,8 @@ import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
 const here = import.meta.dirname;
-/** Files that nobody needs without a connection: pictures for links and home screens, and the licences. */
-const OUTSIDE = /^((og|icon|touch|shot)-.*|licenses\.txt)$/;
+/** Files that nobody needs without a connection: pictures for links and home screens, the licences, and what search engines read. */
+const OUTSIDE = /^((og|icon|touch|shot)-.*|licenses\.txt|CNAME|robots\.txt|sitemap\.xml|google.*\.html)$/;
 
 /** Tells the worker in src/app/sw.ts which files there are, with a version made from their contents. */
 function offline(): Plugin {

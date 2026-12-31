@@ -20,7 +20,7 @@ const START = joined ? 'right' : 'left';
 const from = (x: number): number => (joined ? WIDTH - x : x);
 /** Letters with dots above or below them need more air between the two lines of a name. */
 const AIR = joined || lang === 'tr' ? 16 : 0;
-const ADDRESS = 'mahmodfaqe.github.io/snobbird';
+const ADDRESS = 'bird.biio.dev';
 const capitals = (words: string): string => words.toLocaleUpperCase(lang === 'tr' ? 'tr' : 'en');
 
 /** Ways to look down on whoever holds the camera. */

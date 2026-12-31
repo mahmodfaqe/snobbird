@@ -1,7 +1,7 @@
 import { t } from '../i18n/language.ts';
 import { find, verbatim } from '../shared/dom.ts';
 
-const ADDRESS = 'https://mahmodfaqe.github.io/snobbird/';
+const ADDRESS = 'https://bird.biio.dev/';
 const KEY = 'snobbird-handle';
 const LONGEST = 16;
 

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bird.biio.dev/sitemap.xml

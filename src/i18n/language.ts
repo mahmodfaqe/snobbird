@@ -1,3 +1,4 @@
+import '../app/moved.ts';
 import { all } from '../shared/dom.ts';
 
 export type Lang = 'en' | 'ckb' | 'ar' | 'tr' | 'fa';
