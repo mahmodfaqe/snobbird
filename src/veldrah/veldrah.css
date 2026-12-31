@@ -707,12 +707,12 @@ a {
   transition: opacity 0.9s linear calc(var(--i, 0) * 0.07s);
 }
 
-.js :is(.top, .dusk, .story, .film, .ashes) {
+.js :is(.top, .dusk, .story, .film, .ashes, .maker) {
   visibility: hidden;
 }
 
 .js .is-named .top,
-.js .is-told :is(.dusk, .story, .film, .ashes) {
+.js .is-told :is(.dusk, .story, .film, .ashes, .maker) {
   visibility: visible;
 }
 
@@ -761,11 +761,11 @@ a {
 
 /* the page steps aside while the film runs or a name burns */
 
-.stage :is(.top, .title, .story, .film, .ashes, .dusk) {
+.stage :is(.top, .title, .story, .film, .ashes, .dusk, .maker) {
   transition: opacity 0.8s linear, visibility 0s;
 }
 
-.js .stage:is(.is-film, .is-burning) :is(.top, .title, .story, .film, .ashes, .dusk) {
+.js .stage:is(.is-film, .is-burning) :is(.top, .title, .story, .film, .ashes, .dusk, .maker) {
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.8s linear, visibility 0s 0.8s;
