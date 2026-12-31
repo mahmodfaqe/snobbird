@@ -1063,3 +1063,24 @@ button:disabled {
     transition-delay: 0s !important;
   }
 }
+
+/* Who made it */
+.maker {
+  position: absolute;
+  z-index: 6;
+  bottom: 14px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  transform: translateX(-50%);
+  color: #fdeee6;
+  font-size: 15px;
+  text-decoration: none;
+}
+.maker svg { width: 22px; height: 22px; }
+.maker .bracket { stroke: #f0764c; }
+@media (max-width: 899px), (max-height: 519px) {
+  .maker { position: static; grid-column: 1 / -1; grid-row: 7; justify-self: center; margin-top: 12px; transform: none; }
+}

@@ -3343,3 +3343,27 @@ dialog:not([open]) {
     transition-duration: 0s !important;
   }
 }
+
+/* Who made it, in the lobby only */
+.maker {
+  position: absolute;
+  z-index: 6;
+  bottom: 18px;
+  inset-inline-end: 34px;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--cream);
+  font-size: 15px;
+  text-decoration: none;
+}
+.pitch:not([hidden]) ~ .maker { display: inline-flex; }
+.is-playing .maker { display: none !important; }
+.maker svg { width: 22px; height: 22px; }
+.maker b { font-weight: 800; }
+.maker b span { color: var(--coral); }
+.maker .bracket { stroke: var(--coral); }
+@media (max-width: 899px), (max-height: 519px), (max-aspect-ratio: 1/1) {
+  .maker { position: static; order: 5; align-self: center; justify-self: center; margin: 4px auto; }
+}
